@@ -1,0 +1,95 @@
+{
+  "timestamp": "2026-11-20T13:55:00+0530",
+  "git": {
+    "commit": "2a48b32bc9e1ead86843eca56d621556e647f667",
+    "branch": "main",
+    "status": "dirty",
+    "modified_files": [
+      "apps/desktop/kokoro-service.py",
+      "apps/mobile/android/app/src/main/assets/index.android.bundle",
+      "apps/mobile/android/app/src/main/java/com/aiva/personal/ai/wakeword/AivaVoiceModule.kt",
+      "apps/mobile/app/index.tsx",
+      "apps/mobile/src/components/aiva-mobile-face.tsx",
+      "apps/mobile/src/components/contextual-sheet.tsx",
+      "apps/mobile/src/services/remote/remote-exec.service.ts",
+      "apps/mobile/src/services/voice/voice.service.ts",
+      "docs/visual/swarm-events.json",
+      "packages/conversational/audio/barge_in.py",
+      "packages/conversational/core/intent_classifier.py",
+      "packages/conversational/engine/conversation_engine.py",
+      "packages/memory/__init__.py",
+      "packages/memory/memory_manager.py",
+      "packages/shared/types/src/aiva-engine.ts",
+      "packages/swarm/adapters/sse_adapter.py",
+      "packages/swarm/orchestrator/swarm_engine.py",
+      "packages/swarm/verification/verifier.py",
+      "packages/tools/code_engine.py",
+      "packages/tools/desktop_tool.py",
+      "packages/tools/document_engine.py",
+      "packages/tools/research_engine.py"
+    ]
+  },
+  "android": {
+    "package": "com.aiva.personal.ai",
+    "device_ip": "10.16.177.243",
+    "adb_serial": "10.16.177.243:5555",
+    "device_model": "I2405 (iQOO Neo 10)",
+    "product": "I2405i",
+    "android_version": "14",
+    "last_known_pid": 385,
+    "current_process_state": "STOPPED",
+    "network_reachable": true,
+    "active_receiver": "com.aiva.action.VOICE_COMMAND"
+  },
+  "pc_b": {
+    "hostname": "Cosmic_004",
+    "ip_address": "10.16.177.59",
+    "os": "Windows 11 Build 26200",
+    "kokoro_daemon_pid": 40868,
+    "kokoro_port": 5050,
+    "status": "ONLINE",
+    "audio_input_device": "Microphone Array (Intel® Smart Sound Technology for Digital Microphones)"
+  },
+  "pc_a": {
+    "configured_ip": "10.16.177.194",
+    "actual_ip": "10.16.177.194",
+    "mac_address": "58-02-05-A6-01-BC",
+    "icmp_ping": "Responsive (14-20ms, TTL=128)",
+    "smb_port_445": "OPEN",
+    "wsman_port_5985": "OPEN (WS-Man 3.0 responding)",
+    "configured_agent_port": 5050,
+    "agent_port_5050_status": "CLOSED",
+    "power_state_in_node_manager": "AWAKE_SERVICE_UNAVAILABLE",
+    "prior_reported_status": "OFFLINE / UNREACHABLE (False Negative)"
+  },
+  "node_registry": {
+    "node_pca": {
+      "ip": "10.16.177.194",
+      "port": 5050,
+      "power_state": "AWAKE_SERVICE_UNAVAILABLE",
+      "health_status": "DEGRADED"
+    },
+    "node_pcb": {
+      "ip": "10.16.177.59",
+      "port": 5050,
+      "power_state": "ONLINE",
+      "health_status": "HEALTHY"
+    },
+    "node_android": {
+      "ip": "10.16.177.243",
+      "port": 8080,
+      "power_state": "AWAKE_SERVICE_UNAVAILABLE",
+      "health_status": "DEGRADED"
+    }
+  },
+  "failure_modes": {
+    "failure_a_android_wake_only": {
+      "symptom": "Physical phone plays wake/ready acknowledgment ('Ready to roll! What's next?'), but the requested action does not execute.",
+      "initial_hypothesis": "Acoustic settling / lifecycle race: wake acknowledgement TTS plays while user is already speaking command; speech recognition does not start until after TTS finishes and acoustic settling delay; user speech is missed, resulting in NO_SPEECH_DETECTED error code -1 and dormancy timeout."
+    },
+    "failure_b_pc_a_false_offline": {
+      "symptom": "PC-A is physically online and responsive, yet AIVA reports it offline.",
+      "initial_hypothesis": "Node manager hardcodes PC-A port as 5050. Port 5050 is not open on PC-A (PC-A uses WinRM 5985 and SMB 445). Probe on 5050 fails; fallback ping or SMB labels node as AWAKE_SERVICE_UNAVAILABLE rather than ONLINE; acceptance test script treated non-5050 status as offline."
+    }
+  }
+}

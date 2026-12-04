@@ -1,0 +1,5 @@
+daily_active_users: 14200
+uptime_pct: 99.98
+average_response_time_ms: 42.5
+error_rate_pct: 0.02
+status: HEALTHY

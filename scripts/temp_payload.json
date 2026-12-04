@@ -1,0 +1,24 @@
+{
+  "node_id": "aiva-node-android",
+  "installation_id": "inst-iqoo-neo10-live-01",
+  "timestamp": 1795771977.8260498,
+  "status": "online",
+  "runtime_version": "1.0.0",
+  "capabilities": [
+    "android_system_info",
+    "android_app_launch",
+    "android_notification",
+    "android_note_action",
+    "android_voice_interaction"
+  ],
+  "telemetry": {
+    "battery_pct": 85,
+    "is_charging": false,
+    "battery_mode": "BALANCED",
+    "available_ram_mb": 7168,
+    "total_ram_mb": 16384,
+    "available_storage_mb": 131072,
+    "network_type": "WIFI",
+    "current_workload": 0
+  }
+}

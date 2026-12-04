@@ -12,6 +12,7 @@
  */
 
 import { NativeModules, NativeEventEmitter, Platform } from 'react-native';
+import { resolvePcbBaseUrl } from '../remote/fabric-discovery';
 
 const { AivaVoiceModule } = NativeModules;
 const voiceEmitter = AivaVoiceModule ? new NativeEventEmitter(AivaVoiceModule) : null;
@@ -70,11 +71,15 @@ class AivaVoiceService {
   private textListeners: Array<(text: string, isFinal: boolean) => void> = [];
   private audioLevelListeners: Array<(level: number) => void> = [];
   private errorListeners: Array<(error: VoiceError) => void> = [];
+  private ttsStartListeners: Array<(data: { utteranceId: string; engine: string; durationMs?: number; envelope?: number[] }) => void> = [];
+  private ttsDoneListeners: Array<(data: { utteranceId: string; engine: string }) => void> = [];
+  private ttsInterruptedListeners: Array<() => void> = [];
   private ttsResolve: (() => void) | null = null;
   private ttsReject: ((err: any) => void) | null = null;
   private watchdogTimer: ReturnType<typeof setTimeout> | null = null;
   private errorRecoveryTimer: ReturnType<typeof setTimeout> | null = null;
   private listenersAttached: boolean = false;
+  private lastPartialTranscript: string = '';
 
   constructor() {
     this.initNativeListeners();
@@ -101,8 +106,9 @@ class AivaVoiceService {
 
     // Handle partial results from both singular and plural event signatures
     const handlePartial = (data: { text?: string; value?: string[] }) => {
-      const transcript = data?.text || data?.value?.[0] || '';
+      const transcript = (data?.text || data?.value?.[0] || '').trim();
       if (transcript) {
+        this.lastPartialTranscript = transcript;
         console.log('[AIVA Voice] Partial transcript:', transcript);
         this.textListeners.forEach((l) => l(transcript, false));
       }
@@ -114,6 +120,7 @@ class AivaVoiceService {
     let lastFinalTranscript = '';
     let lastFinalTime = 0;
     const handleFinal = (data: { text?: string; value?: string[]; isFinal?: boolean }) => {
+      this.lastPartialTranscript = '';
       const transcript = (data?.text || data?.value?.[0] || '').trim();
       const now = Date.now();
       if (transcript) {
@@ -140,6 +147,17 @@ class AivaVoiceService {
       const code = data?.errorCode;
       console.warn('[AIVA Voice] onSpeechError received:', data?.errorMessage, `(code: ${code})`);
 
+      // If Android SpeechRecognizer timed out or errored out but captured partial speech,
+      // salvage the partial transcript so the user's spoken command is executed!
+      if ((code === 7 || code === 8) && this.lastPartialTranscript.trim().length > 0) {
+        const salvaged = this.lastPartialTranscript.trim();
+        console.log('[AIVA Voice] Salvaged partial transcript on code', code, ':', salvaged);
+        this.lastPartialTranscript = '';
+        handleFinal({ text: salvaged, isFinal: true });
+        return;
+      }
+      this.lastPartialTranscript = '';
+
       // Code 7 (ERROR_NO_MATCH / silence) and Code 8 (ERROR_RECOGNIZER_BUSY):
       // Cleanly reset to IDLE without treating as fatal error
       if (code === 7 || code === 8) {
@@ -159,15 +177,17 @@ class AivaVoiceService {
       this.scheduleErrorRecovery(1200);
     });
 
-    voiceEmitter.addListener('onTtsStart', () => {
-      console.log('[EVIDENCE-8] Android TTS starts speaking response');
+    voiceEmitter.addListener('onTtsStart', (data: any) => {
+      console.log('[EVIDENCE-8] Android TTS starts speaking response', data);
       this.setState('SPEAKING');
+      this.ttsStartListeners.forEach((l) => l(data || { utteranceId: '', engine: '' }));
     });
 
-    voiceEmitter.addListener('onTtsDone', () => {
+    voiceEmitter.addListener('onTtsDone', (data: any) => {
       console.log('[EVIDENCE-9] TTS finishes successfully with acoustic settling delay');
       this.setState('IDLE');
       console.log('[EVIDENCE-10] Voice state returns to IDLE');
+      this.ttsDoneListeners.forEach((l) => l(data || { utteranceId: '', engine: '' }));
       if (this.ttsResolve) {
         this.ttsResolve();
         this.ttsResolve = null;
@@ -178,6 +198,7 @@ class AivaVoiceService {
     voiceEmitter.addListener('onTtsError', (data: any) => {
       console.warn('[AIVA Voice] onTtsError received:', data);
       this.setState('ERROR');
+      this.ttsInterruptedListeners.forEach((l) => l());
       if (this.ttsReject) {
         this.ttsReject(new Error(data?.error || 'TTS Error'));
         this.ttsResolve = null;
@@ -189,6 +210,7 @@ class AivaVoiceService {
     voiceEmitter.addListener('onInterrupted', () => {
       console.log('[AIVA Voice] onInterrupted received');
       this.setState('INTERRUPTED');
+      this.ttsInterruptedListeners.forEach((l) => l());
       if (this.ttsResolve) {
         this.ttsResolve();
         this.ttsResolve = null;
@@ -199,6 +221,7 @@ class AivaVoiceService {
     voiceEmitter.addListener('onTtsInterrupted', () => {
       console.log('[AIVA Voice] onTtsInterrupted received');
       this.setState('INTERRUPTED');
+      this.ttsInterruptedListeners.forEach((l) => l());
       if (this.ttsResolve) {
         this.ttsResolve();
         this.ttsResolve = null;
@@ -217,7 +240,7 @@ class AivaVoiceService {
     }, delayMs);
   }
 
-  private armWatchdog(timeoutMs: number = 8000) {
+  private armWatchdog(timeoutMs: number = 30000) {
     this.disarmWatchdog();
     this.watchdogTimer = setTimeout(() => {
       if (this.currentState === 'PROCESSING' || this.currentState === 'SPEAKING') {
@@ -244,8 +267,10 @@ class AivaVoiceService {
     console.log(`[AIVA Voice State] ${this.currentState} -> ${state}`);
     this.currentState = state;
 
-    if (state === 'PROCESSING' || state === 'SPEAKING') {
-      this.armWatchdog(8000);
+    if (state === 'PROCESSING') {
+      this.armWatchdog(25000);
+    } else if (state === 'SPEAKING') {
+      this.armWatchdog(45000);
     } else {
       this.disarmWatchdog();
     }
@@ -260,6 +285,7 @@ class AivaVoiceService {
   async startListening(language: string = 'en-US'): Promise<boolean> {
     if (Platform.OS === 'android' && AivaVoiceModule) {
       try {
+        this.lastPartialTranscript = '';
         this.setState('LISTENING');
         await AivaVoiceModule.startListening(language);
         return true;
@@ -269,6 +295,19 @@ class AivaVoiceService {
           l({ code: 'START_ERROR', message: err?.message || 'Could not start microphone STT' })
         );
         this.scheduleErrorRecovery(1200);
+        return false;
+      }
+    }
+    return false;
+  }
+
+  async setSessionActive(active: boolean): Promise<boolean> {
+    if (Platform.OS === 'android' && AivaVoiceModule?.setSessionActive) {
+      try {
+        await AivaVoiceModule.setSessionActive(active);
+        return true;
+      } catch (err) {
+        console.warn('[AIVA Voice] setSessionActive error:', err);
         return false;
       }
     }
@@ -301,23 +340,37 @@ class AivaVoiceService {
   }
 
   /**
-   * Speak text aloud through device speaker using native TTS with bounded safety timeout
+   * Speak text aloud through device speaker using neural Kokoro voice (af_bella @ 1.05) matching PC quality,
+   * with truthful fallback to local Android TTS if neural link is offline.
    */
-  speak(text: string): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      const clean = text?.trim();
-      if (!clean) {
-        resolve();
-        return;
+  async speak(text: string, options?: { forceFallback?: boolean }): Promise<void> {
+    const clean = text?.trim();
+    if (!clean) return;
+
+    if (Platform.OS === 'android' && AivaVoiceModule) {
+      this.currentUtteranceId = `utt_${Date.now()}`;
+      this.setState('SPEAKING');
+
+      // 1. Primary Path: Neural Kokoro Voice (af_bella @ 1.05) streamed from PC-B
+      if (!options?.forceFallback && AivaVoiceModule.speakNeural) {
+        try {
+          const pcbUrl = await resolvePcbBaseUrl();
+          if (pcbUrl) {
+            console.log(`[AIVA Voice] Using Neural Voice af_bella @ 1.05 from ${pcbUrl}`);
+            await AivaVoiceModule.speakNeural(clean, pcbUrl, 'af_bella', 1.05, this.currentUtteranceId);
+            return;
+          }
+        } catch (neuralErr: any) {
+          console.warn('[AIVA Voice] Neural voice service unreachable or error:', neuralErr?.message || neuralErr);
+          console.warn('[AIVA Voice] Truthful Fallback: Operating in degraded local system voice mode.');
+        }
       }
 
-      if (Platform.OS === 'android' && AivaVoiceModule) {
-        this.currentUtteranceId = `utt_${Date.now()}`;
+      // 2. Truthful Degraded Fallback: Local Android TextToSpeech
+      return new Promise<void>((resolve, reject) => {
         this.ttsResolve = resolve;
         this.ttsReject = reject;
-        this.setState('SPEAKING');
 
-        // Bounded 15s max safety timer on TTS resolution
         const safetyTimer = setTimeout(() => {
           if (this.ttsResolve === resolve) {
             console.warn('[AIVA Voice] Speak safety timeout triggered after 15s');
@@ -328,20 +381,20 @@ class AivaVoiceService {
           }
         }, 15000);
 
-        try {
-          await AivaVoiceModule.speak(clean, this.currentUtteranceId);
-        } catch (err) {
-          clearTimeout(safetyTimer);
-          this.setState('ERROR');
-          this.ttsResolve = null;
-          this.ttsReject = null;
-          this.scheduleErrorRecovery(1200);
-          reject(err);
-        }
-      } else {
-        resolve();
-      }
-    });
+        AivaVoiceModule.speak(clean, this.currentUtteranceId!)
+          .then(() => {
+            // Note: onDone listener will trigger ttsResolve
+          })
+          .catch((err: any) => {
+            clearTimeout(safetyTimer);
+            this.setState('ERROR');
+            this.ttsResolve = null;
+            this.ttsReject = null;
+            this.scheduleErrorRecovery(1200);
+            reject(err);
+          });
+      });
+    }
   }
 
   /**
@@ -565,6 +618,27 @@ class AivaVoiceService {
     this.audioLevelListeners.push(listener);
     return () => {
       this.audioLevelListeners = this.audioLevelListeners.filter((l) => l !== listener);
+    };
+  }
+
+  subscribeTtsStart(listener: (data: { utteranceId: string; engine: string; durationMs?: number; envelope?: number[] }) => void) {
+    this.ttsStartListeners.push(listener);
+    return () => {
+      this.ttsStartListeners = this.ttsStartListeners.filter((l) => l !== listener);
+    };
+  }
+
+  subscribeTtsDone(listener: (data: { utteranceId: string; engine: string }) => void) {
+    this.ttsDoneListeners.push(listener);
+    return () => {
+      this.ttsDoneListeners = this.ttsDoneListeners.filter((l) => l !== listener);
+    };
+  }
+
+  subscribeTtsInterrupted(listener: () => void) {
+    this.ttsInterruptedListeners.push(listener);
+    return () => {
+      this.ttsInterruptedListeners = this.ttsInterruptedListeners.filter((l) => l !== listener);
     };
   }
 

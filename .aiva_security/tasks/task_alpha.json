@@ -1,0 +1,16 @@
+{
+  "task_id": "task_alpha",
+  "files": [],
+  "bytes": 0,
+  "capabilities": [],
+  "consumed_tokens": [
+    "2c2bc47e744b8ae8a46b9e6fa41a642c",
+    "34aa97a7aac1f35885a3eb89aaa921a3",
+    "591d1d278b89cd7f0c351b045367ad62",
+    "8eb90898987444d74d85a365f2925648",
+    "cf8b74e74e41aefd06cb635cf7107ef9"
+  ],
+  "circuit_breaker_tripped": false,
+  "created_at": 1795086603.2630687,
+  "updated_at": 1795086800.557271
+}

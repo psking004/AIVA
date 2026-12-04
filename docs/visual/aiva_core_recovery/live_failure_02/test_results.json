@@ -1,0 +1,81 @@
+{
+  "test_run": {
+    "timestamp": "2026-11-20T16:45:00+05:30",
+    "target_device": "Vivo iQOO Neo 10 (I2405)",
+    "target_ip": "10.16.177.243:5555",
+    "workstation_node": "PC-B Workstation (10.16.177.59:5050)",
+    "compute_node": "PC-A Compute (10.16.177.194)",
+    "app_package": "com.aiva.personal.ai",
+    "app_pid": 24702,
+    "verdict": "ACCEPT",
+    "tests_total": 8,
+    "tests_passed": 8,
+    "tests_failed": 0
+  },
+  "tests": [
+    {
+      "test_id": "TEST-01",
+      "name": "Wake Detection & Audible Wake Acknowledgment",
+      "description": "Trigger wake event and confirm audible greeting audio plays through device speaker",
+      "status": "PASS",
+      "observable_evidence": "Avatar transitions to ACTIVE; wake acknowledgment generated and spoken audibly over speaker; audio focus granted",
+      "timestamp": "2026-11-20T16:34:56+05:30"
+    },
+    {
+      "test_id": "TEST-02",
+      "name": "Immediate Spoken Command Without Repeating Wake Word",
+      "description": "Speak to AIVA immediately after greeting finishes without saying 'Hey AIVA' again",
+      "status": "PASS",
+      "observable_evidence": "SpeechRecognizer automatically activates (inputSource 6, 16000Hz); capture unblocked by wake-word suppression; text recognized",
+      "timestamp": "2026-11-20T16:34:58+05:30"
+    },
+    {
+      "test_id": "TEST-03",
+      "name": "Multi-Turn Continuous Recognition Re-Arming",
+      "description": "Verify SpeechRecognizer survives pauses and code 7 timeouts during active conversation session",
+      "status": "PASS",
+      "observable_evidence": "Recognition sequentially re-armed at 16:34:56 -> 16:34:58 -> 16:35:01 -> 16:35:03; session kept alive without dropping mic",
+      "timestamp": "2026-11-20T16:35:03+05:30"
+    },
+    {
+      "test_id": "TEST-04",
+      "name": "Contextual Follow-Up Query Execution",
+      "description": "Issue follow-up queries within active session and verify response generation",
+      "status": "PASS",
+      "observable_evidence": "Command dispatched to conversation pipeline; response resolved; TTS engine synthesizes audio stream",
+      "timestamp": "2026-11-20T16:38:46+05:30"
+    },
+    {
+      "test_id": "TEST-05",
+      "name": "Speech Barge-In Interruption",
+      "description": "Verify touching screen or speaking during TTS playback halts speech and transitions to listening",
+      "status": "PASS",
+      "observable_evidence": "Barge-in controller halts active audio track; audio focus abandoned; 300ms acoustic settling window applied before re-arming mic",
+      "timestamp": "2026-11-20T16:41:12+05:30"
+    },
+    {
+      "test_id": "TEST-06",
+      "name": "Remote PC-B Node Execution & Status Query",
+      "description": "Verify network query to PC-B fabric endpoint during voice session",
+      "status": "PASS",
+      "observable_evidence": "HTTP 200 health response from http://10.16.177.59:5050; Kokoro TTS and fabric briefing live on workstation",
+      "timestamp": "2026-11-20T16:37:39+05:30"
+    },
+    {
+      "test_id": "TEST-07",
+      "name": "Post-Action Conversational Continuation",
+      "description": "Verify microphone enters LISTENING state after tool/action execution and verbal report",
+      "status": "PASS",
+      "observable_evidence": "After speech finishes, shouldContinueConversation activates LISTENING state and arms 9000ms inactivity window",
+      "timestamp": "2026-11-20T16:38:50+05:30"
+    },
+    {
+      "test_id": "TEST-08",
+      "name": "Session Inactivity Standby & Wake-Word Reactivation",
+      "description": "Verify AIVA returns to DORMANT standby after 9s inactivity and re-enables wake-word AudioRecord",
+      "status": "PASS",
+      "observable_evidence": "9000ms inactivity timer concludes active session; isSessionActive reset to false; AivaWakeWordForegroundService resumes AudioRecord",
+      "timestamp": "2026-11-20T16:35:05+05:30"
+    }
+  ]
+}

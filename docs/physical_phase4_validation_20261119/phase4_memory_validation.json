@@ -1,0 +1,111 @@
+{
+  "timestamp": "2026-11-19T20:28:00+05:30",
+  "verdict": "VERIFIED_OPERATIONAL",
+  "extraction_tests": {
+    "test_1_explicit_preference": {
+      "input": "I prefer concise answers with practical examples.",
+      "extracted_key": "response_format",
+      "extracted_value": "concise",
+      "category": "EXPLICIT_PREFERENCE",
+      "is_explicit": true,
+      "passed": true
+    },
+    "test_2_negation": {
+      "input": "I do not prefer short answers.",
+      "extracted_key": "avoid_short_answers",
+      "is_negative": true,
+      "passed": true
+    },
+    "test_3_other_person": {
+      "input": "My friend prefers concise answers.",
+      "result": null,
+      "passed": true,
+      "rationale": "Third-person preference correctly ignored for user profile"
+    },
+    "test_4_temporary_instruction": {
+      "input": "For this conversation, answer in bullet points.",
+      "result": null,
+      "passed": true,
+      "rationale": "Temporary conversational directive not promoted to durable storage"
+    },
+    "test_5_project_specific": {
+      "input": "For AIVA, use local-first execution.",
+      "extracted_key": "prefer_local-first",
+      "project_id": "AIVA",
+      "scope": "project",
+      "privacy_level": "project",
+      "passed": true
+    },
+    "test_6_explicit_global": {
+      "input": "Going forward, I want you to prioritize complete working implementations over conceptual demonstrations.",
+      "extracted_key": "priority_complete_working_implementatio",
+      "importance": 0.95,
+      "scope": "global",
+      "passed": true
+    },
+    "test_7_correction": {
+      "input": "I previously said I prefer flake8. That was incorrect. I prefer ruff.",
+      "extracted_key": "corrected_preference",
+      "preference": "ruff",
+      "replaces": "flake8",
+      "is_explicit": true,
+      "passed": true
+    },
+    "test_8_ambiguous_statement": {
+      "input": "I used Python yesterday.",
+      "result": null,
+      "passed": true,
+      "rationale": "Descriptive past statement not misclassified as persistent preference"
+    },
+    "test_9_repeated_workflow": {
+      "observation_1": "pending (frequency 1/2)",
+      "observation_2": "promoted to WORKFLOW_PATTERN (key='build_pipeline', frequency 2)",
+      "passed": true
+    },
+    "test_10_contradictory_resolution": {
+      "conflict": "Inferred unittest (conf 0.5) vs Explicit pytest (conf 1.0)",
+      "resolution": "Explicit pytest wins; version=2; provenance history updated",
+      "passed": true
+    }
+  },
+  "retrieval_and_adaptation": {
+    "paired_experiment": {
+      "baseline_execution": {
+        "context_injected": false,
+        "token_overhead": 0
+      },
+      "adapted_execution": {
+        "context_injected": true,
+        "character_length": 369,
+        "injected_directives": ["response_format: concise", "priority: complete working implementations"]
+      },
+      "behavioral_change_demonstrated": true,
+      "passed": true
+    },
+    "generic_query_shield": {
+      "query": "Hello there!",
+      "is_generic_query": true,
+      "retrieved_count": 0,
+      "passed": true
+    },
+    "project_boundary_isolation": {
+      "omega_retrieved": "SQLite embedded database (0 CockroachDB leakage)",
+      "alpha_retrieved": "CockroachDB distributed cluster (0 SQLite leakage)",
+      "passed": true
+    }
+  },
+  "storage_resilience": {
+    "concurrent_writers": 5,
+    "records_written": 100,
+    "errors": 0,
+    "atomic_reload_count": 110,
+    "passed": true
+  },
+  "conversational_adaptation": {
+    "turn_1_preference_statement": "Understood! I'll keep our technical answers short, focused, and straight to the point from now on.",
+    "turn_2_adapted_technical_delivery": "The distributed message bus uses a lightweight async pub-sub pattern routing messages over TCP port 5050 with JSON payloads and sub-millisecond dispatch. (22 words, brief delivery confirmed)",
+    "turn_3_transparency_explanation": "AIVA adapted because this preference has been observed 1 times with a confidence score of 100% via user_correction. (Explicitly confirmed by user).",
+    "turn_4_user_forget": "Done. That preference has been permanently purged from your profile.",
+    "all_turns_passed": true
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "timestamp": "2026-11-19T21:40:00+05:30",
+  "lifecycle_engine": "packages.agent.task_lifecycle.TaskLifecycleEngine",
+  "durable_manager": "packages.agent.durable_task_manager.DurableTaskManager",
+  "states_verified": {
+    "RECEIVED": {
+      "verified": true,
+      "description": "Task objective accepted and persistent task entity created with UUID in DurableTaskManager."
+    },
+    "UNDERSTAND": {
+      "verified": true,
+      "description": "Context assembled from Phase 4 memory, constraints identified, initial progress update emitted."
+    },
+    "PLANNING": {
+      "verified": true,
+      "description": "ReAct model reasons on action path, selects tool and parameters matching schema."
+    },
+    "EXECUTING": {
+      "verified": true,
+      "description": "Action dispatched to UnifiedToolRegistry, security gate checks permission and tokens."
+    },
+    "OBSERVING": {
+      "verified": true,
+      "description": "Tool output captured, formatted into model observations, progress snapshotted."
+    },
+    "COMPLETED_VERIFIED": {
+      "verified": true,
+      "description": "Verification step proves observable outcome (file existence, hash, process PID)."
+    },
+    "FAILED": {
+      "verified": true,
+      "description": "Truthful terminal state when an impossible task fails without hallucinated success."
+    },
+    "INTERRUPTED": {
+      "verified": true,
+      "description": "Cooperative cancellation token transitions active task to clean halted state."
+    }
+  },
+  "transition_invariants": [
+    "Terminal states (COMPLETED_VERIFIED, FAILED, INTERRUPTED) cannot be resumed without explicit user directive.",
+    "Checkpoints persist step results and tool calls across restarts.",
+    "Step results are non-destructive and verifiable on disk."
+  ]
+}

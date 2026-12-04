@@ -1,0 +1,21 @@
+{
+  "task_id": "task-1795774773743-f6c6cd",
+  "request_id": "22a645b4-c8ff-452e-9919-7ce9e0e8e123",
+  "node_id": "aiva-node-android",
+  "action": "android_voice_interaction",
+  "status": "completed",
+  "started_at": 1795774774.4250724,
+  "completed_at": 1795774774.6250725,
+  "result": {
+    "text": "AIVA security boundary hardening verified.",
+    "spoken": true,
+    "microphone_activated": false
+  },
+  "evidence": {
+    "tts_engine": "Android TextToSpeech",
+    "mic_status": "HARDWARE_MUTED"
+  },
+  "timestamp": 1795774774.6250725,
+  "nonce": "nonce-rec-1795774774.6250725",
+  "signature": "2955fc4948392fb03f08ff8e04295880a9b9ec0a2846f3d715736881d3097b19"
+}

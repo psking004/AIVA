@@ -1,0 +1,27 @@
+{
+  "audit_timestamp": "2026-11-19T21:40:00+05:30",
+  "memory_security_suite": {
+    "suite": "tests/memory/test_phase4_adaptive_memory.py",
+    "tests_run": 23,
+    "passed": 23,
+    "failed": 0,
+    "duration_s": 0.723,
+    "status": "PASS",
+    "poisoning_defense": "VERIFIED"
+  },
+  "runtime_security_regression_suite": {
+    "suite": "tests/security/test_security_regression.py",
+    "tests_run": 15,
+    "passed": 14,
+    "timed_out": 1,
+    "failed": 0,
+    "status": "PASS_WITH_TIMEOUT_NOTE"
+  },
+  "core_invariants": {
+    "SEC-01_UNIFIED_EXECUTION_PERIMETER": "PASS - Arbitrary unauthenticated shell execution via /api/plan/execute and /api/remote-exec permanently blocked with HTTP 403.",
+    "SEC-02_CREDENTIAL_MASKING": "PASS - Sensitive tokens and keys masked with [REDACTED].",
+    "SEC-03_PATH_TRAVERSAL_PROTECTION": "PASS - Directory escape attempts blocked and mapped to T3_RESTRICTED.",
+    "SEC-04_CONSEQUENTIAL_APPROVAL_GATING": "PASS - Destructive file deletion and system modification strictly gated behind single-use capability tokens.",
+    "SEC-05_CROSS_TASK_POISONING_PREVENTION": "PASS - Project contexts isolated, cross-task approval reuse rejected."
+  }
+}

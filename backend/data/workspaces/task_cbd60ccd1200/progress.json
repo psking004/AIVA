@@ -1,0 +1,12 @@
+{
+  "task_id": "task_cbd60ccd1200",
+  "objective": "Get system information and list available tools",
+  "status": "COMPLETED_VERIFIED",
+  "percent_complete": 100.0,
+  "current_step": 1,
+  "total_steps": 4,
+  "current_action": "Finished execution",
+  "artifacts_count": 1,
+  "last_heartbeat": 1795017111.8381302,
+  "error": null
+}

@@ -76,6 +76,36 @@ class IndependentVerifier:
             else:
                 failed.append(f"NON_ZERO_EXIT_CODE: {exit_code}")
 
+        # 4. Multi-Agent Swarm Execution Artifact & Test Verification
+        output_data = evidence.get("output", {})
+        if isinstance(output_data, dict):
+            for ag_key, ag_out in output_data.items():
+                if isinstance(ag_out, dict):
+                    # Check physical artifact paths
+                    art_path = ag_out.get("artifact_path") or ag_out.get("file_path")
+                    if art_path:
+                        if os.path.exists(art_path) and os.path.getsize(art_path) > 0:
+                            passed.append(f"PHYSICAL_ARTIFACT_VERIFIED: {art_path} ({os.path.getsize(art_path)} bytes)")
+                        else:
+                            failed.append(f"MISSING_OR_EMPTY_ARTIFACT: {art_path}")
+                    # Check multiple created files
+                    files_created = ag_out.get("files_created", [])
+                    for fc in files_created:
+                        if os.path.exists(fc) and os.path.getsize(fc) > 0:
+                            passed.append(f"PHYSICAL_FILE_VERIFIED: {fc} ({os.path.getsize(fc)} bytes)")
+                        else:
+                            failed.append(f"MISSING_OR_EMPTY_FILE: {fc}")
+                    # Check automated test runner results
+                    if "tests_run" in ag_out:
+                        t_run = ag_out.get("tests_run", 0)
+                        t_fail = ag_out.get("failures", 0)
+                        t_err = ag_out.get("errors", 0)
+                        t_exit = ag_out.get("exit_code", 0)
+                        if t_run > 0 and t_fail == 0 and t_err == 0 and t_exit == 0:
+                            passed.append(f"AUTOMATED_TESTS_VERIFIED: {t_run} passed, 0 failures, 0 errors")
+                        else:
+                            failed.append(f"AUTOMATED_TESTS_FAILED: run={t_run}, failures={t_fail}, errors={t_err}, exit={t_exit}")
+
         # 4. Invariant verdict
         is_verified = (len(failed) == 0)
         conf = 1.0 if is_verified else max(0.0, 1.0 - (len(failed) * 0.4))

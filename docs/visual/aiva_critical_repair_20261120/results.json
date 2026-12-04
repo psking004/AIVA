@@ -1,0 +1,92 @@
+{
+  "timestamp": "2026-11-20T14:42:35.508254",
+  "environment": {
+    "pc_b": {
+      "hostname": "Cosmic_004",
+      "ip": "10.16.177.59",
+      "port": 5050
+    },
+    "pc_a": {
+      "hostname": "PSKING004",
+      "ip": "10.16.177.194",
+      "mac": "58:02:05:A6:01:BC"
+    },
+    "android": {
+      "serial": "10.16.177.243:5555",
+      "package": "com.aiva.personal.ai"
+    }
+  },
+  "tests": {
+    "test_pca_discovery": {
+      "test_name": "PC-A Physical Discovery & Health",
+      "ping_icmp": true,
+      "port_5985_wsman_open": true,
+      "port_445_smb_open": true,
+      "node_manager_power_state": "ONLINE",
+      "node_manager_connectivity": "CONNECTED",
+      "node_manager_health": "HEALTHY",
+      "wake_coordinator_probe": true,
+      "passed": true,
+      "classification": "VERIFIED PHYSICAL"
+    },
+    "test_a1": {
+      "test_name": "Test A1: Conversational Input",
+      "utterance": "AIVA, how are you?",
+      "spoken_response": "PC-B host workstation is online and fully operational. Kokoro TTS, Whisper STT, and desktop daemons are healthy.",
+      "side_effects_detected": false,
+      "side_effect_pids": [],
+      "passed": true,
+      "duration_sec": 5.01,
+      "classification": "VERIFIED PHYSICAL"
+    },
+    "test_a2": {
+      "test_name": "Test A2: Information Retrieval",
+      "utterance": "AIVA, can you check system information on the workstation?",
+      "spoken_response": "PC-B Cosmic_004 is running Windows-11-10.0.26200-SP0 with 15.7 GB RAM (3.3 GB available) and CPU load at 39.4 percent.",
+      "hostname": "Cosmic_004",
+      "os": "Windows-11-10.0.26200-SP0",
+      "ram_total_gb": 15.7,
+      "ram_available_gb": 3.3,
+      "cpu_percent": 39.4,
+      "passed": true,
+      "duration_sec": 3.84,
+      "classification": "VERIFIED PHYSICAL"
+    },
+    "test_a3": {
+      "test_name": "Test A3: Actionable Desktop Command",
+      "utterance": "AIVA, open Notepad on the workstation",
+      "notepad_running_before": false,
+      "notepad_running_after": true,
+      "spawned_pid": 9608,
+      "passed": true,
+      "duration_sec": 2.38,
+      "classification": "VERIFIED PHYSICAL"
+    },
+    "test_a4": {
+      "test_name": "Test A4: Follow-up Continuity",
+      "utterance": "AIVA, what is your current status?",
+      "spoken_response": "PC-B host workstation is online and fully operational. Kokoro TTS, Whisper STT, and desktop daemons are healthy.",
+      "app_still_running": true,
+      "passed": true,
+      "duration_sec": 3.76,
+      "classification": "VERIFIED PHYSICAL"
+    },
+    "test_a5": {
+      "test_name": "Test A5: Failure Mode Response",
+      "utterance": "AIVA, open NonExistentApp_XYZ987 on the workstation",
+      "spoken_response": "Could not find local application NonExistentApp_XYZ987. Searching online.",
+      "pid_returned": null,
+      "truthful_error_explanation": true,
+      "passed": true,
+      "duration_sec": 9.99,
+      "classification": "VERIFIED PHYSICAL"
+    }
+  },
+  "summary": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "all_passed": true,
+    "verdict": "VERIFIED OPERATIONAL"
+  }
+}

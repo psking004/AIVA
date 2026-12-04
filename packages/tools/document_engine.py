@@ -84,15 +84,36 @@ class DocumentEngine:
         except Exception as e:
             return {"success": False, "error": str(e)}
 
-    def generate_markdown_report(self, file_path: str, title: str, sections: Dict[str, str]) -> Dict[str, Any]:
-        """Generates a structured Markdown report file."""
+    def generate_markdown_report(
+        self,
+        file_path: str,
+        title: str = "",
+        sections: Optional[Any] = None,
+        content: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Generates a structured Markdown report file supporting both dict sections and raw content string."""
         target = (self.workspace_root / file_path).resolve()
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
-            lines = [f"# {title}\n", f"**Generated:** {Path(file_path).name}\n\n"]
-            for sec_title, content in sections.items():
-                lines.append(f"## {sec_title}\n\n{content}\n\n")
-            target.write_text("".join(lines), encoding="utf-8")
+            lines = []
+            if title:
+                lines.append(f"# {title}\n\n")
+
+            if content:
+                lines.append(content)
+            elif isinstance(sections, dict):
+                for sec_title, sec_content in sections.items():
+                    lines.append(f"## {sec_title}\n\n{sec_content}\n\n")
+            elif isinstance(sections, list):
+                for item in sections:
+                    lines.append(f"{item}\n\n")
+            elif isinstance(sections, str):
+                lines.append(sections)
+            elif not content and not sections:
+                lines.append(f"*Empty document generated for {file_path}*\n")
+
+            full_text = "".join(lines)
+            target.write_text(full_text, encoding="utf-8")
             return {
                 "success": True,
                 "file": file_path,

@@ -1,0 +1,88 @@
+{
+  "timestamp": "2026-11-19T20:28:00+05:30",
+  "nodes": {
+    "PC-B": {
+      "identity": "Host Workstation Controller",
+      "hostname": "Cosmic_004",
+      "os": "Windows 11 (Version 10.0.26200)",
+      "cpu": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel (10 physical cores, 12 logical threads)",
+      "ram_total_gb": 15.72,
+      "ram_available_gb": 3.22,
+      "ip_address": "10.16.177.59",
+      "mac_address": "EC:4C:8C:E0:8B:0C",
+      "power_state": "ONLINE",
+      "health_status": "HEALTHY",
+      "aiva_daemon": {
+        "status": "ONLINE",
+        "pid": 39380,
+        "port": 5050,
+        "executable": "C:\\Python312\\python.exe",
+        "service_script": "apps/desktop/kokoro-service.py",
+        "endpoints": {
+          "/health": "HTTP 200 (kokoro-v0_19 ready)",
+          "/api/status": "HTTP 200 (node PC-B ONLINE)",
+          "/": "HTTP 200 (Vite frontend dashboard)"
+        }
+      },
+      "ollama_service": {
+        "status": "ONLINE",
+        "port": 11434,
+        "pids": [12344, 38460],
+        "installed_models": [
+          "qwen3:4b",
+          "qwen:7b",
+          "llama3:latest",
+          "qwen3:8b",
+          "glm-5:cloud",
+          "qwen3.5:latest",
+          "sorc/qwen3.5-claude-4.6-opus-q4:latest"
+        ]
+      }
+    },
+    "PC-A": {
+      "identity": "Remote Compute Node",
+      "hostname": "PSKING004",
+      "os": "Windows (TTL=128 confirmed)",
+      "ip_address": "10.16.177.194",
+      "mac_address": "58:02:05:A6:01:BC",
+      "power_state": "AWAKE_SERVICE_UNAVAILABLE",
+      "health_status": "DEGRADED",
+      "ping": {
+        "status": "REACHABLE",
+        "round_trip_avg_ms": 17.0,
+        "packet_loss_percent": 0.0
+      },
+      "port_status": {
+        "port_5050_aiva": "CLOSED",
+        "port_445_smb": "OPEN",
+        "port_139_netbios": "OPEN",
+        "port_135_rpc": "OPEN",
+        "port_3389_rdp": "CLOSED",
+        "port_22_ssh": "CLOSED"
+      },
+      "aiva_daemon_status": "UNAVAILABLE",
+      "operational_verdict": "BLOCKED (Host awake, network reachable, AIVA port 5050 service closed, SMB requires local Windows credentials)"
+    },
+    "Android": {
+      "identity": "Mobile Sovereign Node",
+      "device_model": "iQOO Neo 10 (I2405)",
+      "product": "I2405i",
+      "android_version": "16 (API 36)",
+      "ip_address": "10.16.177.243",
+      "mac_address": "3C:5A:37:D1:88:92",
+      "usb_serial": "10BF6B1T1C001BS (unauthorized transport_id:1)",
+      "wifi_adb_endpoint": "10.16.177.243:5555 (device transport_id:2, AUTHORIZED)",
+      "aiva_package": {
+        "package_name": "com.aiva.personal.ai",
+        "apk_path": "/data/app/~~6UO6lZlqyYLF6qaOCZ01NQ==/com.aiva.personal.ai-efZAH3oTBHDTUEsxqOHETQ==/base.apk",
+        "main_activity": "com.aiva.personal.ai/.MainActivity",
+        "process_pid": 4140,
+        "execution_state": "RUNNING",
+        "wake_word_service": "ACTIVE (AudioRecord 16kHz initialized)",
+        "network_link": "Connected to http://10.16.177.59:5050"
+      },
+      "power_state": "AWAKE",
+      "health_status": "HEALTHY_CLIENT_ACTIVE"
+    }
+  }
+}

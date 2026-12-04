@@ -34,6 +34,7 @@ export function ContextualSheet({ overlayType, onClose }: ContextualSheetProps) 
     dialogue: { title: 'Executive Dialogue', subtitle: 'Direct Intelligence Conduit', icon: 'chatbubbles-outline' },
     voice: { title: 'Voice Chamber', subtitle: 'Acoustic Resonance Mode', icon: 'mic-outline' },
     nexus: { title: 'Nexus Horizon', subtitle: 'Operating System Hub', icon: 'planet-outline' },
+    vision: { title: 'Vision Lens', subtitle: 'Hands-Free Screen Understanding', icon: 'scan-outline' },
   };
 
   const meta = titles[overlayType] || {
@@ -109,11 +110,35 @@ export function ContextualSheet({ overlayType, onClose }: ContextualSheetProps) 
             )}
 
             {overlayType === 'memory' && (
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>Long-term Context & Facts</Text>
-                <Text style={styles.bodyText}>• User profile: Private Personal AI Operating System</Text>
-                <Text style={styles.bodyText}>• Aesthetic: Holographic female presence, calm, intelligent</Text>
-                <Text style={styles.bodyText}>• Activation: Voice-first ("AIVA")</Text>
+              <View>
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>Adaptive Intelligence Profile</Text>
+                  <Text style={[styles.bodyText, { color: '#38BDF8', fontWeight: 'bold' }]}>
+                    ● Confirmed Facts:
+                  </Text>
+                  <Text style={styles.bodyText}>• User Identity: Bharath (Explicit Fact, 100% confidence)</Text>
+                  <Text style={styles.bodyText}>• Languages: English, Tanglish, Tamil (Multi-lingual)</Text>
+                  <Text style={styles.bodyText}>• Primary Workspace: C:\Users\bhara\AIVA</Text>
+                </View>
+
+                <View style={styles.card}>
+                  <Text style={[styles.cardTitle, { color: '#A78BFA' }]}>
+                    ● Inferred Habits & Preferences (Repeated Interactions):
+                  </Text>
+                  <Text style={styles.bodyText}>• Verification First: Automated tests before changes (92% confidence)</Text>
+                  <Text style={styles.bodyText}>• Technical Depth: Practical runnable code over theory (88% confidence)</Text>
+                  <Text style={styles.bodyText}>• Voice Pacing: 1.05x speed, crisp Kokoro af_bella neural voice</Text>
+                  <Text style={styles.bodyText}>• Work Routine: Engineering & system architecture build sessions</Text>
+                </View>
+
+                <View style={styles.card}>
+                  <Text style={[styles.cardTitle, { color: '#34D399' }]}>
+                    ● Privacy Safeguards & User Control:
+                  </Text>
+                  <Text style={styles.bodyText}>• Zero Background Surveillance: Vision Lens is explicit-only.</Text>
+                  <Text style={styles.bodyText}>• Privacy Filter: No psychological, medical, or political profiling.</Text>
+                  <Text style={styles.bodyText}>• Personalization Status: Active (Say "AIVA, pause personalization" to freeze)</Text>
+                </View>
               </View>
             )}
 

@@ -1,0 +1,10 @@
+[
+  {"id": "EVT-101", "timestamp": "2026-11-19T08:30:00Z", "measurements": {"temp_c": 20.5, "pressure_kpa": 101.3}},
+  {"id": "EVT-102", "timestamp": "2026-11-19T08:30:01.250Z", "measurements": {"temp_c": 21.0, "pressure_kpa": 101.4}},
+  {"id": "EVT-103", "timestamp": "2026-11-19T08:30:02+00:00", "measurements": {"temp_c": 21.8, "pressure_kpa": 101.2}},
+  {"id": "EVT-104", "timestamp": "2026-11-19T08:30:03.890123Z", "measurements": {"temp_c": 22.1, "pressure_kpa": 101.5}},
+  {"id": "EVT-105", "timestamp": "2026-11-19T08:30:04Z", "measurements": null},
+  {"id": "EVT-106", "timestamp": "2026-11-19T08:30:05.100Z", "measurements": {"temp_c": 22.4, "pressure_kpa": 101.3}},
+  {"id": "EVT-107", "timestamp": "2026-11-19T08:30:06.000Z", "measurements": {"temp_c": 23.0, "pressure_kpa": 101.6}},
+  {"id": "EVT-108", "timestamp": "2026-11-19T08:30:07+00:00", "measurements": {"temp_c": 22.8, "pressure_kpa": 101.4}}
+]

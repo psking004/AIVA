@@ -12,12 +12,12 @@ import { aivaClient } from '../api/aiva-client';
 import { resolvePcbBaseUrl, getCachedPcbBaseUrl } from './fabric-discovery';
 
 export type NodeTarget = 'MOBILE' | 'PC-A' | 'PC-B' | 'CLOUD';
-export type ExecAction = 'STATUS' | 'BUILD' | 'TEST' | 'CODE' | 'EXEC' | 'LAUNCH_APP' | 'CLOSE_APP' | 'CREATE_FILE' | 'OPEN_FILE' | 'BOOT_OLLAMA' | 'TYPE_TEXT' | 'START_DICTATION' | 'STOP_DICTATION' | 'PLAN' | 'INSTALL_APP' | 'MODIFY_FILE' | 'READ_FILE' | 'SEARCH_WORKSPACE' | 'EXECUTE_SHELL' | 'EXECUTE_PLAN';
+export type ExecAction = 'STATUS' | 'BUILD' | 'TEST' | 'CODE' | 'EXEC' | 'LAUNCH_APP' | 'CLOSE_APP' | 'CREATE_FILE' | 'OPEN_FILE' | 'BOOT_OLLAMA' | 'TYPE_TEXT' | 'START_DICTATION' | 'STOP_DICTATION' | 'PLAN' | 'INSTALL_APP' | 'MODIFY_FILE' | 'READ_FILE' | 'SEARCH_WORKSPACE' | 'EXECUTE_SHELL' | 'EXECUTE_PLAN' | 'CONVERSATION';
 
 export interface RemoteExecIntent {
   isRemoteExec: boolean;
   targetNode: 'MOBILE' | 'PC-A' | 'PC-B' | 'CLOUD';
-  action: 'STATUS' | 'LAUNCH_APP' | 'CLOSE_APP' | 'CREATE_FILE' | 'OPEN_FILE' | 'BOOT_OLLAMA' | 'EXEC' | 'BUILD' | 'TEST' | 'CODE' | 'TYPE_TEXT' | 'START_DICTATION' | 'STOP_DICTATION' | 'PLAN' | 'INSTALL_APP' | 'MODIFY_FILE' | 'READ_FILE' | 'SEARCH_WORKSPACE' | 'EXECUTE_SHELL' | 'EXECUTE_PLAN';
+  action: ExecAction;
   application?: string;
   command?: string;
   text?: string;
@@ -36,7 +36,7 @@ export interface ParsedLaunchCommand {
  * Non-greedy app name and conjunction splitter for voice directives
  */
 export function parseLaunchIntent(query: string): ParsedLaunchCommand {
-  const clean = query.trim().replace(/[.,!?;:]+$/, '');
+  const clean = query.trim().replace(/^(?:hey\s+|ok\s+|hi\s+)?aiva[\s,]+/i, '').replace(/[.,!?;:]+$/, '');
 
   // Match location: on / in / at / for PC-A, PC-B, PC, Workstation, Desktop, Phone, Mobile
   const locationRegex = /\b(?:on|in|at|for)\s+(pc[\s\-]?a|pc[\s\-]?b|pc|workstation|desktop|phone|mobile)\b/i;
@@ -76,6 +76,15 @@ export function parseLaunchIntent(query: string): ParsedLaunchCommand {
 
   // Strip leading 'the ' if present (e.g. "the notes" -> "notes", "the camera" -> "camera")
   appRaw = appRaw.replace(/^the\s+/i, '').trim();
+
+  // Desktop-exclusive applications that default to PC-B Workstation if no node is specified
+  const DESKTOP_EXCLUSIVE_APPS = [
+    'notepad', 'notepad.exe', 'vscode', 'vs code', 'code', 'terminal',
+    'powershell', 'cmd', 'command prompt', 'ollama'
+  ];
+  if (!locMatch && DESKTOP_EXCLUSIVE_APPS.includes(appRaw.toLowerCase())) {
+    targetNode = 'PC-B';
+  }
 
   return {
     isAppLaunch: true,
@@ -141,7 +150,7 @@ const getPcbDaemonUrl = async () => `${await resolvePcbBaseUrl()}/api/remote-exe
  * Prioritized remote execution intent classification with phonetic normalization
  */
 export function detectRemoteExecutionIntent(query: string): RemoteExecIntent {
-  const clean = query.trim().replace(/[.,!?;:]+$/, '');
+  const clean = query.trim().replace(/^(?:hey\s+|ok\s+|hi\s+)?aiva[\s,]+/i, '').replace(/[.,!?;:]+$/, '');
   // 1. Phonetic Normalization (Ollama variants, BCA/TCA transcription errors, and STT file artifacts)
   const normalized = clean
     .toLowerCase()
@@ -152,7 +161,7 @@ export function detectRemoteExecutionIntent(query: string): RemoteExecIntent {
     .replace(/\b([a-z0-9_\-]+)\s+(?:buy|by|pie)\b/gi, '$1.py');
 
   // 2. Extract Location Qualifiers (on, in, at, for, of)
-  const locationRegex = /\b(?:on|in|at|for|of)\s+(pc[\s\-]?a|pc[\s\-]?b|pc|workstation|desktop|phone|mobile)\b/i;
+  const locationRegex = /\b(?:on|in|at|for|of)\s+(?:the\s+)?(pc[\s\-]?a|pc[\s\-]?b|pc|workstation|desktop|phone|mobile)\b/i;
   const locMatch = normalized.match(locationRegex);
 
   let targetNode: 'MOBILE' | 'PC-A' | 'PC-B' = 'MOBILE';
@@ -234,10 +243,10 @@ export function detectRemoteExecutionIntent(query: string): RemoteExecIntent {
     };
   }
 
-  // 4. Explicit Voice Dictation: "type <content>", "dictate <content>", "write line <content>", "add line <content>"
-  const typeMatch = clean.match(/^(?:type|dictate|insert|write\s+line|add\s+line)\s+(.+)$/i);
+  // 4. Explicit Voice Dictation / Keystroke Typing: "write <content> in <app>", "type <content>", "dictate <content>", "write line <content>", "add line <content>"
+  const typeMatch = clean.match(/^(?:type|dictate|insert|write\s+line|add\s+line|write)\s+(.+)$/i);
   if (typeMatch && typeMatch[1]) {
-    const textToType = typeMatch[1].trim();
+    let textToType = typeMatch[1].trim();
     if (/^(?:stop|exit|cancel|close|finish)$/i.test(textToType)) {
       return {
         isRemoteExec: true,
@@ -247,10 +256,19 @@ export function detectRemoteExecutionIntent(query: string): RemoteExecIntent {
         query: clean,
       };
     }
+
+    let targetApp: string | undefined = undefined;
+    const inAppMatch = textToType.match(/^(.+?)\s+(?:in|into|on)\s+(notepad|vs\s*code|vscode|code|terminal|editor|calc|calculator)$/i);
+    if (inAppMatch) {
+      textToType = inAppMatch[1].trim();
+      targetApp = inAppMatch[2].trim();
+    }
+
     return {
       isRemoteExec: true,
       targetNode: targetNode === 'MOBILE' ? 'PC-B' : targetNode,
       action: 'TYPE_TEXT',
+      application: targetApp,
       command: textToType,
       text: textToType,
       query: clean,
@@ -480,6 +498,54 @@ export class RemoteExecService {
       node: 'PC-B',
       spokenResponse: 'PC-B host workstation is active. Kokoro TTS and Whisper STT services are operational.',
     };
+  }
+
+  /**
+   * Dispatches autonomous tasks directly to PC-B Swarm Orchestrator and physical tools.
+   */
+  public async executeFabricTask(query: string): Promise<RemoteExecResult> {
+    console.log(`[RemoteExec] Dispatching fabric task to PC-B Swarm Orchestrator: "${query}"`);
+    try {
+      const baseUrl = await resolvePcbBaseUrl();
+      const response = await axios.post(
+        `${baseUrl}/api/swarm/execute`,
+        { query },
+        {
+          headers: { 'Content-Type': 'application/json' },
+          timeout: 45000,
+        }
+      );
+
+      if (response.data) {
+        const spoken = response.data.spokenResponse || 'Task executed successfully on PC-B workstation.';
+        return {
+          success: response.data.success ?? true,
+          node: 'PC-B',
+          spokenResponse: spoken,
+          raw: response.data,
+        };
+      }
+    } catch (lanErr: any) {
+      console.warn(`[RemoteExec] Fabric task LAN dispatch failed (${lanErr.message}), falling back to cloud chat...`);
+    }
+
+    try {
+      const cloudRes = await aivaClient.sendChatMessage(query);
+      const spoken = (cloudRes.data as any)?.response || cloudRes.response || 'Task completed.';
+      return {
+        success: cloudRes.success,
+        node: 'CLOUD',
+        spokenResponse: spoken,
+        raw: cloudRes,
+      };
+    } catch (cloudErr: any) {
+      return {
+        success: false,
+        node: 'PC-B',
+        spokenResponse: 'I encountered an error connecting to the host workstation. Please ensure PC-B is online.',
+        stderr: cloudErr?.message,
+      };
+    }
   }
 }
 

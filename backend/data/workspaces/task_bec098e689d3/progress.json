@@ -1,0 +1,12 @@
+{
+  "task_id": "task_bec098e689d3",
+  "objective": "Background system diagnostic check.",
+  "status": "COMPLETED",
+  "percent_complete": 100.0,
+  "current_step": 2,
+  "total_steps": 2,
+  "current_action": "Finished execution",
+  "artifacts_count": 0,
+  "last_heartbeat": 1795008881.8211758,
+  "error": null
+}

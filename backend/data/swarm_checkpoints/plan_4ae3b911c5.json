@@ -1,0 +1,425 @@
+{
+  "plan_id": "plan_4ae3b911c5",
+  "objective": "Analyze this application and identify performance and security problems",
+  "plan_status": "APPROVED",
+  "requires_authorization": false,
+  "approval_token": null,
+  "created_at": 1795770206.598723,
+  "updated_at": 1795770206.6698458,
+  "subtasks": [
+    {
+      "subtask_id": "sub_1_code_analysis",
+      "name": "Static Code & AST Analysis",
+      "objective": "Analyze application codebase for anti-patterns and structure",
+      "required_capability": "code_generation",
+      "action": "analyze_code",
+      "parameters": {},
+      "dependencies": [],
+      "priority": 3,
+      "timeout_seconds": 30,
+      "node_affinity": "AUTO",
+      "is_protected_action": false,
+      "protection_reason": null,
+      "resource_locks": [],
+      "resource_requirements": {},
+      "expected_outputs": [],
+      "risk_tier": "T0_READ_ONLY",
+      "requires_approval": false
+    },
+    {
+      "subtask_id": "sub_2_sec_analysis",
+      "name": "Security Vulnerability Audit",
+      "objective": "Audit codebase for injection flaws, privilege leaks, and sensitive data leakage",
+      "required_capability": "security_audit",
+      "action": "audit_security",
+      "parameters": {},
+      "dependencies": [
+        "sub_1_code_analysis"
+      ],
+      "priority": 2,
+      "timeout_seconds": 30,
+      "node_affinity": "AUTO",
+      "is_protected_action": false,
+      "protection_reason": null,
+      "resource_locks": [],
+      "resource_requirements": {},
+      "expected_outputs": [],
+      "risk_tier": "T0_READ_ONLY",
+      "requires_approval": false
+    },
+    {
+      "subtask_id": "sub_3_perf_analysis",
+      "name": "Performance & Resource Profiling",
+      "objective": "Profile memory usage, latency bottlenecks, and CPU execution hotspots",
+      "required_capability": "process_supervision",
+      "action": "profile_performance",
+      "parameters": {},
+      "dependencies": [
+        "sub_1_code_analysis"
+      ],
+      "priority": 2,
+      "timeout_seconds": 30,
+      "node_affinity": "AUTO",
+      "is_protected_action": false,
+      "protection_reason": null,
+      "resource_locks": [],
+      "resource_requirements": {},
+      "expected_outputs": [],
+      "risk_tier": "T0_READ_ONLY",
+      "requires_approval": false
+    },
+    {
+      "subtask_id": "sub_4_arch_review",
+      "name": "Architectural Boundaries Review",
+      "objective": "Evaluate system coupling, cohesion, and scalability boundaries",
+      "required_capability": "architecture_design",
+      "action": "review_architecture",
+      "parameters": {},
+      "dependencies": [
+        "sub_1_code_analysis"
+      ],
+      "priority": 2,
+      "timeout_seconds": 30,
+      "node_affinity": "AUTO",
+      "is_protected_action": false,
+      "protection_reason": null,
+      "resource_locks": [],
+      "resource_requirements": {},
+      "expected_outputs": [],
+      "risk_tier": "T0_READ_ONLY",
+      "requires_approval": false
+    },
+    {
+      "subtask_id": "sub_5_synthesis",
+      "name": "Consensus Findings Synthesis",
+      "objective": "Synthesize security, performance, and architecture findings into prioritized remediation plan",
+      "required_capability": "planning",
+      "action": "synthesize_findings",
+      "parameters": {},
+      "dependencies": [
+        "sub_2_sec_analysis",
+        "sub_3_perf_analysis",
+        "sub_4_arch_review"
+      ],
+      "priority": 1,
+      "timeout_seconds": 30,
+      "node_affinity": "AUTO",
+      "is_protected_action": false,
+      "protection_reason": null,
+      "resource_locks": [],
+      "resource_requirements": {},
+      "expected_outputs": [],
+      "risk_tier": "T0_READ_ONLY",
+      "requires_approval": false
+    }
+  ],
+  "subtask_states": {
+    "sub_1_code_analysis": "COMPLETED",
+    "sub_2_sec_analysis": "COMPLETED",
+    "sub_3_perf_analysis": "COMPLETED",
+    "sub_4_arch_review": "COMPLETED",
+    "sub_5_synthesis": "COMPLETED"
+  },
+  "completed_subtask_ids": [
+    "sub_1_code_analysis",
+    "sub_2_sec_analysis",
+    "sub_3_perf_analysis",
+    "sub_4_arch_review",
+    "sub_5_synthesis"
+  ],
+  "failed_subtask_ids": [],
+  "skipped_subtask_ids": [],
+  "subtask_outcomes": {
+    "sub_1_code_analysis": {
+      "ticket_id": "ticket_d83e1c61",
+      "subtask_id": "sub_1_code_analysis",
+      "agent_id": "agent_coder",
+      "node_id": "LOCAL",
+      "success": true,
+      "output": {
+        "status": "completed",
+        "capability": "code_generation",
+        "action": "analyze_code",
+        "processed_parameters": {}
+      },
+      "evidence": {
+        "executor": "local_thread",
+        "agent_id": "agent_coder"
+      },
+      "execution_time_seconds": 0.0,
+      "attempts": 1,
+      "error": null,
+      "verified": true
+    },
+    "sub_2_sec_analysis": {
+      "ticket_id": "ticket_fee50855",
+      "subtask_id": "sub_2_sec_analysis",
+      "agent_id": "agent_security",
+      "node_id": "LOCAL",
+      "success": true,
+      "output": {
+        "status": "completed",
+        "capability": "security_audit",
+        "action": "audit_security",
+        "processed_parameters": {
+          "_dependency_context": {
+            "sub_1_code_analysis": {
+              "status": "completed",
+              "capability": "code_generation",
+              "action": "analyze_code",
+              "processed_parameters": {}
+            }
+          }
+        }
+      },
+      "evidence": {
+        "executor": "local_thread",
+        "agent_id": "agent_security"
+      },
+      "execution_time_seconds": 0.001,
+      "attempts": 1,
+      "error": null,
+      "verified": true
+    },
+    "sub_3_perf_analysis": {
+      "ticket_id": "ticket_10d71a80",
+      "subtask_id": "sub_3_perf_analysis",
+      "agent_id": "agent_infra",
+      "node_id": "LOCAL",
+      "success": true,
+      "output": {
+        "status": "completed",
+        "capability": "process_supervision",
+        "action": "profile_performance",
+        "processed_parameters": {
+          "_dependency_context": {
+            "sub_1_code_analysis": {
+              "status": "completed",
+              "capability": "code_generation",
+              "action": "analyze_code",
+              "processed_parameters": {}
+            }
+          }
+        }
+      },
+      "evidence": {
+        "executor": "local_thread",
+        "agent_id": "agent_infra"
+      },
+      "execution_time_seconds": 0.0,
+      "attempts": 1,
+      "error": null,
+      "verified": true
+    },
+    "sub_4_arch_review": {
+      "ticket_id": "ticket_ca251e28",
+      "subtask_id": "sub_4_arch_review",
+      "agent_id": "agent_architect",
+      "node_id": "LOCAL",
+      "success": true,
+      "output": {
+        "status": "completed",
+        "capability": "architecture_design",
+        "action": "review_architecture",
+        "processed_parameters": {
+          "_dependency_context": {
+            "sub_1_code_analysis": {
+              "status": "completed",
+              "capability": "code_generation",
+              "action": "analyze_code",
+              "processed_parameters": {}
+            }
+          }
+        }
+      },
+      "evidence": {
+        "executor": "local_thread",
+        "agent_id": "agent_architect"
+      },
+      "execution_time_seconds": 0.0,
+      "attempts": 1,
+      "error": null,
+      "verified": true
+    },
+    "sub_5_synthesis": {
+      "ticket_id": "ticket_3d9bdd5e",
+      "subtask_id": "sub_5_synthesis",
+      "agent_id": "agent_strategic_planner",
+      "node_id": "LOCAL",
+      "success": true,
+      "output": {
+        "status": "completed",
+        "capability": "planning",
+        "action": "synthesize_findings",
+        "processed_parameters": {
+          "_dependency_context": {
+            "sub_2_sec_analysis": {
+              "status": "completed",
+              "capability": "security_audit",
+              "action": "audit_security",
+              "processed_parameters": {
+                "_dependency_context": {
+                  "sub_1_code_analysis": {
+                    "status": "completed",
+                    "capability": "code_generation",
+                    "action": "analyze_code",
+                    "processed_parameters": {}
+                  }
+                }
+              }
+            },
+            "sub_3_perf_analysis": {
+              "status": "completed",
+              "capability": "process_supervision",
+              "action": "profile_performance",
+              "processed_parameters": {
+                "_dependency_context": {
+                  "sub_1_code_analysis": {
+                    "status": "completed",
+                    "capability": "code_generation",
+                    "action": "analyze_code",
+                    "processed_parameters": {}
+                  }
+                }
+              }
+            },
+            "sub_4_arch_review": {
+              "status": "completed",
+              "capability": "architecture_design",
+              "action": "review_architecture",
+              "processed_parameters": {
+                "_dependency_context": {
+                  "sub_1_code_analysis": {
+                    "status": "completed",
+                    "capability": "code_generation",
+                    "action": "analyze_code",
+                    "processed_parameters": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "evidence": {
+        "executor": "local_thread",
+        "agent_id": "agent_strategic_planner"
+      },
+      "execution_time_seconds": 0.0,
+      "attempts": 1,
+      "error": null,
+      "verified": true
+    }
+  },
+  "aggregated_outputs": {
+    "sub_1_code_analysis": {
+      "status": "completed",
+      "capability": "code_generation",
+      "action": "analyze_code",
+      "processed_parameters": {}
+    },
+    "sub_2_sec_analysis": {
+      "status": "completed",
+      "capability": "security_audit",
+      "action": "audit_security",
+      "processed_parameters": {
+        "_dependency_context": {
+          "sub_1_code_analysis": {
+            "status": "completed",
+            "capability": "code_generation",
+            "action": "analyze_code",
+            "processed_parameters": {}
+          }
+        }
+      }
+    },
+    "sub_3_perf_analysis": {
+      "status": "completed",
+      "capability": "process_supervision",
+      "action": "profile_performance",
+      "processed_parameters": {
+        "_dependency_context": {
+          "sub_1_code_analysis": {
+            "status": "completed",
+            "capability": "code_generation",
+            "action": "analyze_code",
+            "processed_parameters": {}
+          }
+        }
+      }
+    },
+    "sub_4_arch_review": {
+      "status": "completed",
+      "capability": "architecture_design",
+      "action": "review_architecture",
+      "processed_parameters": {
+        "_dependency_context": {
+          "sub_1_code_analysis": {
+            "status": "completed",
+            "capability": "code_generation",
+            "action": "analyze_code",
+            "processed_parameters": {}
+          }
+        }
+      }
+    },
+    "sub_5_synthesis": {
+      "status": "completed",
+      "capability": "planning",
+      "action": "synthesize_findings",
+      "processed_parameters": {
+        "_dependency_context": {
+          "sub_2_sec_analysis": {
+            "status": "completed",
+            "capability": "security_audit",
+            "action": "audit_security",
+            "processed_parameters": {
+              "_dependency_context": {
+                "sub_1_code_analysis": {
+                  "status": "completed",
+                  "capability": "code_generation",
+                  "action": "analyze_code",
+                  "processed_parameters": {}
+                }
+              }
+            }
+          },
+          "sub_3_perf_analysis": {
+            "status": "completed",
+            "capability": "process_supervision",
+            "action": "profile_performance",
+            "processed_parameters": {
+              "_dependency_context": {
+                "sub_1_code_analysis": {
+                  "status": "completed",
+                  "capability": "code_generation",
+                  "action": "analyze_code",
+                  "processed_parameters": {}
+                }
+              }
+            }
+          },
+          "sub_4_arch_review": {
+            "status": "completed",
+            "capability": "architecture_design",
+            "action": "review_architecture",
+            "processed_parameters": {
+              "_dependency_context": {
+                "sub_1_code_analysis": {
+                  "status": "completed",
+                  "capability": "code_generation",
+                  "action": "analyze_code",
+                  "processed_parameters": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "recovery_metadata": {
+    "stage": "execution_completed",
+    "success": true
+  }
+}

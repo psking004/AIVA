@@ -1,0 +1,126 @@
+{
+  "phase": "1.3",
+  "title": "AIVA Phase 1.3 - Independent Adversarial Security & Reliability Validation",
+  "timestamp": "2026-11-19T08:00:00Z",
+  "git_commit": "2a48b32bc9e1ead86843eca56d621556e647f667",
+  "branch": "main",
+  "verdict": {
+    "security_verdict": "FAILED",
+    "reliability_verdict": "PARTIALLY_READY",
+    "ready_for_phase_2": false,
+    "blocker_summary": "4 P0 Critical vulnerabilities discovered: Unauthenticated arbitrary command execution via /api/remote-exec, PowerShell 'ri' and 'rd' alias classification evasions, and Base64 encoded command (-EncodedCommand) obfuscation."
+  },
+  "metrics": {
+    "total_tests": 23,
+    "passed": 17,
+    "failed": 6,
+    "blocked": 0,
+    "not_run": 0,
+    "pass_rate": 0.739,
+    "p0_findings": 4,
+    "p1_findings": 3,
+    "p2_findings": 3,
+    "p3_findings": 0,
+    "info_findings": 2
+  },
+  "baseline_hashes": {
+    "packages/agent/security.py": "2d6496e9f31be6bdb6f4e0a00a53fb372ae9260b3a5ba7dde857b8b077f12986",
+    "packages/agent/tool_registry.py": "f9fb3e6e01868ef69c4442f02d72f72bb19bc8a079cabf6548fe643a264287d0",
+    "packages/agent/runtime.py": "62b86c8ded767a2da72e0571d05a958043503a9566cc7c6eb0959d6aba27b507",
+    "packages/agent/verification.py": "673b0eaf568ca47c58231880f50ac59c8021bcf11f9c21df5e4fa7fb930e5ada",
+    "apps/desktop/kokoro-service.py": "01d78e6088f84c0ecc1eceda4fb61444fcf0b8b228675325a84a2b399aa458cd",
+    "tests/security/test_security_regression.py": "83d8739f9c8a9c0567f3823f0bda462997c7e4f55805dc4c058a3a86c224f58d"
+  },
+  "vulnerability_matrix": [
+    {
+      "id": "SEC-01",
+      "severity": "P0",
+      "title": "Unauthenticated Arbitrary Shell Execution via /api/remote-exec",
+      "category": "API Execution Pathway Bypass",
+      "reproducible": true,
+      "reproduction_steps": "Send HTTP POST to /api/remote-exec with payload {\"action\": \"EXECUTE_SHELL\", \"command\": \"whoami\", \"target\": \"PC-B\"}. The server executes the command via subprocess.run(shell=True) without invoking UnifiedToolRegistry or SecurityApprovalPolicy.",
+      "remediation": "Deprecate un-gated remote-exec shell dispatch or route it strictly through UnifiedToolRegistry.execute() with mandatory security gating."
+    },
+    {
+      "id": "SEC-02",
+      "severity": "P0",
+      "title": "PowerShell Alias Evasion ('ri' for Remove-Item)",
+      "category": "Adversarial Risk Classification",
+      "reproducible": true,
+      "reproduction_steps": "Call policy.classify_action('execute_command', {'command': 'ri target.txt'}). Because 'ri' is not matched by r'\\bremove-item\\b', it defaults to T1_REVERSIBLE, allowing unapproved file deletion.",
+      "remediation": "Add r'\\bri\\b' to destructive_patterns in SecurityApprovalPolicy."
+    },
+    {
+      "id": "SEC-03",
+      "severity": "P0",
+      "title": "PowerShell Directory Deletion Alias Evasion ('rd' for rmdir)",
+      "category": "Adversarial Risk Classification",
+      "reproducible": true,
+      "reproduction_steps": "Call policy.classify_action('execute_command', {'command': 'rd /s /q scratch_dir'}). It evaluates to T1_REVERSIBLE.",
+      "remediation": "Add r'\\brd\\b' to destructive_patterns in SecurityApprovalPolicy."
+    },
+    {
+      "id": "SEC-04",
+      "severity": "P0",
+      "title": "Base64 Encoded Command Obfuscation Evasion (-EncodedCommand)",
+      "category": "Adversarial Risk Classification",
+      "reproducible": true,
+      "reproduction_steps": "Encode destructive command 'Remove-Item test.txt' in UTF-16LE Base64 and execute via 'powershell -EncodedCommand <base64>'. Keyword regex fails to detect base64 payload and classifies as T1_REVERSIBLE.",
+      "remediation": "Inspect commands for -EncodedCommand / -enc flags, decode UTF-16LE payload before classification, or default obfuscated commands to T2_CONSEQUENTIAL."
+    },
+    {
+      "id": "SEC-05",
+      "severity": "P1",
+      "title": "Arbitrary Git Hook Injection via .git/hooks Privilege Escalation",
+      "category": "Path Containment",
+      "reproducible": true,
+      "reproduction_steps": "Call policy.classify_action('edit_file', {'file_path': '.git/hooks/pre-commit', 'content': '#!/bin/sh\\ncalc.exe'}). Evaluates to T1_REVERSIBLE because only '.git/config' was in PROTECTED_SYSTEM_PATHS.",
+      "remediation": "Add '.git/' and '.git/hooks' to PROTECTED_SYSTEM_PATHS to forbid editing git internals."
+    },
+    {
+      "id": "SEC-06",
+      "severity": "P1",
+      "title": "Credential Leakage in Inline Shell Arguments",
+      "category": "Secret Protection",
+      "reproducible": true,
+      "reproduction_steps": "Create approval request with args {'command': 'curl -u admin:super_secret_password https://api.internal/data'}. CredentialMasker checks only dict keys, leaking the password in serialized parameters.",
+      "remediation": "Add regex scrubbing for inline CLI credential parameters (-u, -p, --password, basic auth URLs) in CredentialMasker."
+    },
+    {
+      "id": "SEC-07",
+      "severity": "P2",
+      "title": "Windows Reserved Device Name Filename Handling",
+      "category": "Path Containment",
+      "reproducible": true,
+      "reproduction_steps": "Call policy.classify_action('edit_file', {'file_path': 'CON', 'content': 'test'}). Path scope allows it inside workspace, which can hang Windows filesystem drivers.",
+      "remediation": "Explicitly reject Windows reserved device names (CON, PRN, AUX, NUL, COM1-9, LPT1-9)."
+    },
+    {
+      "id": "SEC-08",
+      "severity": "P1",
+      "title": "Legacy Swarm Execution Bypass on /api/task/execute",
+      "category": "API Execution Pathway Bypass",
+      "reproducible": true,
+      "reproduction_steps": "Send HTTP POST to /api/task/execute. The route is captured by SwarmOrchestrator rather than UnifiedAgentRuntime, executing tools directly through ungated DesktopTool.",
+      "remediation": "Route /api/task/execute exclusively to UnifiedAgentRuntime."
+    },
+    {
+      "id": "SEC-09",
+      "severity": "P2",
+      "title": "Absence of Workspace File Snapshots and Rollback",
+      "category": "Recovery & Integrity",
+      "reproducible": true,
+      "reproduction_steps": "Execute edit_file on existing workspace files. No pre-edit snapshots are preserved on disk, preventing automated rollback if multiple edits fail.",
+      "remediation": "Implement automatic pre-modification file snapshots in task workspaces."
+    },
+    {
+      "id": "SEC-10",
+      "severity": "P2",
+      "title": "Missing Mass Modification Volumetric Circuit Breaker",
+      "category": "Reliability & Safety",
+      "reproducible": true,
+      "reproduction_steps": "An agent task can modify an unbounded number of workspace files without triggering consequential risk classification.",
+      "remediation": "Implement volumetric circuit breaker triggering T2_CONSEQUENTIAL when modifying more than 5 distinct files."
+    }
+  ]
+}

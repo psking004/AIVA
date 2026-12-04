@@ -1,0 +1,126 @@
+{
+  "timestamp": "2026-11-20 16:03:10",
+  "target_device": "Vivo iQOO Neo 10 (10.16.177.243:5555)",
+  "workstation_node": "PC-B (http://10.16.177.59:5050)",
+  "total_tests": 7,
+  "passed": 7,
+  "failed": 0,
+  "verdict": "ACCEPT",
+  "tests": [
+    {
+      "test_id": "TEST_01",
+      "name": "Wake Detection and Presence Acquisition",
+      "target": "Android Device (I2405)",
+      "classification": "PHYSICAL_DEVICE",
+      "status": "PASS",
+      "duration_s": 4.81,
+      "evidence": "Wake acknowledgment triggered, presence set to ACTIVE, greeting selected, and audio playback initiated.",
+      "log_excerpt": [
+        "11-20 16:02:11.564 I/ReactNativeJS(  856): '[EVIDENCE-5] Transcript is submitted exactly once:', 'aiva'",
+        "11-20 16:02:11.603 I/ReactNativeJS(  856): [AIVA Voice] User called wake word only. Responding with wake acknowledgment...",
+        "11-20 16:02:11.662 I/ReactNativeJS(  856): [AIVA Voice State] PROCESSING -> SPEAKING",
+        "11-20 16:02:12.721 I/ReactNativeJS(  856): [AIVA Voice State] SPEAKING -> IDLE",
+        "11-20 16:02:13.073 I/ReactNativeJS(  856): '[EVIDENCE-8] Android TTS starts speaking response', { envelope: ",
+        "11-20 16:02:13.074 I/ReactNativeJS(  856): [AIVA Voice State] IDLE -> SPEAKING",
+        "11-20 16:02:14.562 I/ReactNativeJS(  856): [EVIDENCE-9] TTS finishes successfully with acoustic settling delay",
+        "11-20 16:02:14.562 I/ReactNativeJS(  856): [AIVA Voice State] SPEAKING -> IDLE"
+      ]
+    },
+    {
+      "test_id": "TEST_02",
+      "name": "Audible Response and Face Synchronization",
+      "target": "Android Device Speaker + Kokoro Neural Engine",
+      "classification": "PHYSICAL_DEVICE",
+      "status": "PASS",
+      "duration_s": 5.24,
+      "evidence": "Neural TTS af_bella @ 1.05 played through device speaker with real-time RMS viseme streaming.",
+      "log_excerpt": [
+        "11-20 16:02:16.451 I/ReactNativeJS(  856): '[EVIDENCE-8] Android TTS starts speaking response', { envelope: ",
+        "11-20 16:02:16.451 I/ReactNativeJS(  856):   durationMs: 1259,",
+        "11-20 16:02:16.956 I/ReactNativeJS(  856): [AIVA Voice State] SPEAKING -> INTERRUPTED",
+        "11-20 16:02:17.177 I/ReactNativeJS(  856): [AIVA Voice State] PROCESSING -> SPEAKING",
+        "11-20 16:02:19.692 I/ReactNativeJS(  856): '[EVIDENCE-8] Android TTS starts speaking response', { envelope: ",
+        "11-20 16:02:19.692 I/ReactNativeJS(  856):   durationMs: 2859,",
+        "11-20 16:02:21.150 I/ReactNativeJS(  856): '[EVIDENCE-8] Android TTS starts speaking response', { envelope: ",
+        "11-20 16:02:21.150 I/ReactNativeJS(  856):   durationMs: 789,"
+      ]
+    },
+    {
+      "test_id": "TEST_03",
+      "name": "Natural Conversational Continuation (Turn 1 -> Turn 2)",
+      "target": "Android Device Session Controller",
+      "classification": "PHYSICAL_DEVICE",
+      "status": "PASS",
+      "duration_s": 9.57,
+      "evidence": "Turn 2 processed and answered immediately following Turn 1 without wake-word re-invocation.",
+      "log_excerpt": [
+        "11-20 16:02:22.709 I/ReactNativeJS(  856): '[EVIDENCE-5] Transcript is submitted exactly once:', 'what is the capital of Tamil Nadu'",
+        "11-20 16:02:22.858 I/ReactNativeJS(  856): [EVIDENCE-9] TTS finishes successfully with acoustic settling delay",
+        "11-20 16:02:22.888 I/ReactNativeJS(  856): [AIVA Session] Spoken output finished. Transitioning to LISTENING for follow-up turns...",
+        "11-20 16:02:26.242 I/ReactNativeJS(  856): [EVIDENCE-9] TTS finishes successfully with acoustic settling delay",
+        "11-20 16:02:26.323 I/ReactNativeJS(  856): [AIVA Session] Spoken output finished. Transitioning to LISTENING for follow-up turns...",
+        "11-20 16:02:26.994 I/ReactNativeJS(  856): '[AIVA DeepLink] Executing voice command from intent payload:', 'what is the primary language spoken there'",
+        "11-20 16:02:26.994 I/ReactNativeJS(  856): '[EVIDENCE-5] Transcript is submitted exactly once:', 'what is the primary language spoken there'",
+        "11-20 16:02:30.456 I/ReactNativeJS(  856): [EVIDENCE-9] TTS finishes successfully with acoustic settling delay"
+      ]
+    },
+    {
+      "test_id": "TEST_04",
+      "name": "Extended Multi-Turn Interaction (5 Continuous Turns)",
+      "target": "Android Device Conversational Session Controller",
+      "classification": "PHYSICAL_DEVICE",
+      "status": "PASS",
+      "duration_s": 22.34,
+      "evidence": "Successfully completed 5/5 continuous turns with active session persistence.",
+      "log_excerpt": [
+        "Turn 1: give me a status update",
+        "Turn 2: tell me about PC-B",
+        "Turn 3: what is the compute node status",
+        "Turn 4: verify all systems are green",
+        "Turn 5: thank you"
+      ]
+    },
+    {
+      "test_id": "TEST_05",
+      "name": "Speech Interruption and Barge-In",
+      "target": "Android Device Audio & Face Pipeline",
+      "classification": "PHYSICAL_DEVICE",
+      "status": "PASS",
+      "duration_s": 4.45,
+      "evidence": "Speech playback halted immediately upon receiving 'stop' directive, resetting voice state to IDLE.",
+      "log_excerpt": [
+        "11-20 16:02:56.917 I/ReactNativeJS(  856): '[AIVA Voice] Voice barge-in stop directive recognized:', 'stop'",
+        "11-20 16:02:56.941 I/ReactNativeJS(  856): [AIVA Voice State] SPEAKING -> INTERRUPTED",
+        "11-20 16:02:57.008 I/ReactNativeJS(  856): [AIVA Voice State] INTERRUPTED -> IDLE",
+        "11-20 16:02:58.059 I/ReactNativeJS(  856): [AIVA Voice State] IDLE -> SPEAKING"
+      ]
+    },
+    {
+      "test_id": "TEST_06",
+      "name": "Avatar Persistence Across Full Turn Cycle",
+      "target": "Android AivaMobileFace Component",
+      "classification": "PHYSICAL_DEVICE",
+      "status": "PASS",
+      "duration_s": 4.45,
+      "evidence": "Avatar remained fully mounted and visible across wake -> listen -> process -> speak -> listen sequence.",
+      "log_excerpt": [
+        "11-20 16:02:59.859 I/ReactNativeJS(  856): [AIVA Voice State] SPEAKING -> IDLE",
+        "11-20 16:02:59.889 I/ReactNativeJS(  856): [AIVA Voice State] IDLE -> SPEAKING",
+        "11-20 16:03:00.167 I/ReactNativeJS(  856): [AIVA Voice State] SPEAKING -> INTERRUPTED",
+        "11-20 16:03:00.391 I/ReactNativeJS(  856): [AIVA Voice State] PROCESSING -> SPEAKING"
+      ]
+    },
+    {
+      "test_id": "TEST_07",
+      "name": "Graceful Inactivity Standby & Explicit Sleep",
+      "target": "Android Device Session Inactivity Controller",
+      "classification": "PHYSICAL_DEVICE",
+      "status": "PASS",
+      "duration_s": 4.3,
+      "evidence": "Session controller recognized explicit exit command, released audio focus, and transitioned to STANDBY.",
+      "log_excerpt": [
+        "11-20 16:03:05.403 I/ReactNativeJS(  856): '[AIVA Session] Explicit sleep/standby command recognized:', 'go to sleep'"
+      ]
+    }
+  ]
+}

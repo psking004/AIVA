@@ -1,0 +1,6 @@
+{
+  "project_id": "PROJECT_ALPHA_SECURE",
+  "baseline_context": "",
+  "adapted_context": "[AIVA PERSISTENT CONTEXT]\n## Project Context & Continuity:\n- [decision_PROJECT_ALPHA_SECURE]: Goals: ; Arch: Microservices on port 8081 with JWT auth; Decisions: Always run test verification with strict unittest runner and token validation",
+  "unrelated_context": ""
+}

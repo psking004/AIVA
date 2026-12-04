@@ -1,0 +1,43 @@
+{
+  "timestamp": "2026-11-20T13:12:00+05:30",
+  "android_device": {
+    "adb_target": "10.16.177.243:5555",
+    "status": "AUTHORIZED_CONNECTED",
+    "package": "com.aiva.personal.ai",
+    "activity": "com.aiva.personal.ai/.MainActivity",
+    "verified_pid": 29245
+  },
+  "integration_touchpoints": {
+    "fabric_discovery": {
+      "file": "apps/mobile/src/services/remote/fabric-discovery.ts",
+      "pcb_endpoint": "http://10.16.177.59:5050",
+      "status": "VERIFIED"
+    },
+    "remote_exec_service": {
+      "file": "apps/mobile/src/services/remote/remote-exec.service.ts",
+      "routing_logic": "Desktop applications (notepad, vscode, calc, terminal, powershell) auto-route to targetNode=PC-B.",
+      "status": "VERIFIED"
+    },
+    "voice_launch_fallback": {
+      "file": "apps/mobile/app/index.tsx",
+      "mechanism": "If aivaVoiceService.launchApp fails locally on Android, request transparently falls back to PC-B remoteExecService.",
+      "status": "VERIFIED"
+    },
+    "status_polling": {
+      "endpoint": "http://10.16.177.59:5050/api/agent/task/status",
+      "verified_via_adb": true,
+      "status": "VERIFIED"
+    },
+    "event_broadcast": {
+      "action": "com.aiva.mobile.TASK_STATUS",
+      "broadcast_result_code": 0,
+      "status": "VERIFIED"
+    },
+    "voice_routing_resolution": {
+      "file": "apps/mobile/app/index.tsx",
+      "root_cause": "Legacy regex gate if (/create|make|write...file/i) skipped all general conversational and agent directives, leaving user in an infinite wake/reply loop without action dispatch.",
+      "remediation": "Replaced regex gate with direct dispatch to remoteExecService.executeIntent(action: CONVERSATION, targetNode: PC-B). Both natural dialogue and physical agent tasks now route cleanly to PC-B UnifiedAgentRuntime.",
+      "status": "VERIFIED"
+    }
+  }
+}

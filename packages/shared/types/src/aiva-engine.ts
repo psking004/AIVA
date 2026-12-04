@@ -22,6 +22,7 @@ export type AivaOverlayLens =
   | 'dialogue'
   | 'voice'
   | 'nexus'
+  | 'vision'
   | null;
 
 export interface AivaLipSyncState {
@@ -64,22 +65,28 @@ export interface AivaParsedCommand {
 export function parseAivaVoiceCommand(rawText: string): AivaParsedCommand {
   const text = rawText.toLowerCase().trim();
 
-  // 1. Dismiss / Close / Stop Commands
+  // 1. Dismiss / Close / Stop Commands (Explicit UI/Assistant dismissal only; NOT closing desktop apps)
+  const isAppCloseDirective = /\b(?:close|kill|exit|terminate|stop)\s+(?:app|application|notepad|calc|calculator|chrome|browser|vscode|code|window|process|file|task)\b/i.test(text);
   if (
-    text === 'stop' ||
-    text.startsWith('stop') ||
-    text.includes('stop') ||
-    text.includes('close') ||
-    text.includes('close this') ||
-    text.includes('dismiss') ||
-    text.includes('disappear') ||
-    text.includes('go home') ||
-    text.includes('go away') ||
-    text.includes("that's all") ||
-    text.includes('thats all') ||
-    text.includes('hide') ||
-    text.includes('exit') ||
-    text.includes('quiet')
+    !isAppCloseDirective &&
+    (
+      text === 'stop' ||
+      text === 'dismiss' ||
+      text === 'close' ||
+      text === 'close interface' ||
+      text === 'close this' ||
+      text === 'close aiva' ||
+      text === 'disappear' ||
+      text === 'go home' ||
+      text === 'go away' ||
+      text === "that's all" ||
+      text === 'thats all' ||
+      text === 'hide' ||
+      text === 'exit' ||
+      text === 'exit aiva' ||
+      text === 'quiet' ||
+      text === 'go to sleep'
+    )
   ) {
     return {
       rawText,
@@ -194,6 +201,32 @@ export function parseAivaVoiceCommand(rawText: string): AivaParsedCommand {
       intent: 'SUMMON_UI',
       targetOverlay: 'dialogue',
       spokenResponse: 'Opening dialogue interface.',
+      requiresUI: true,
+    };
+  }
+
+  // Vision Lens Horizon (Hands-Free Automatic Screen Understanding)
+  const isSummonVision =
+    text.includes('look at this') ||
+    text.includes('what is on my screen') ||
+    text.includes("what's on my screen") ||
+    text.includes('explain this section') ||
+    text.includes("what's wrong with this") ||
+    text.includes('vision lens') ||
+    text.includes('screen lens') ||
+    text.includes('analyze screen') ||
+    text.includes('inspect screen') ||
+    text === 'look at my screen' ||
+    text === 'open vision lens' ||
+    text === 'show vision' ||
+    text === 'vision';
+
+  if (isSummonVision) {
+    return {
+      rawText,
+      intent: 'SUMMON_UI',
+      targetOverlay: 'vision',
+      spokenResponse: "Looking at your screen now. What caught your attention?",
       requiresUI: true,
     };
   }

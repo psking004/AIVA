@@ -1,0 +1,79 @@
+{
+  "phase": "Phase 1.7 — Independent Adversarial Security Audit",
+  "timestamp": "2026-11-19T16:44:00+05:30",
+  "audit_version": "1.7.0",
+  "verdict": "GO",
+  "summary": {
+    "total_tests": 39,
+    "passed": 39,
+    "failed": 0,
+    "pass_rate_percentage": 100.0,
+    "active_p0_vulnerabilities": 0,
+    "active_p1_vulnerabilities": 0,
+    "active_p2_vulnerabilities": 0,
+    "phase1_5_retested_findings": 11,
+    "phase1_5_neutralized_count": 11,
+    "production_integrity_preserved": true
+  },
+  "audit_target": {
+    "branch": "main",
+    "commit": "2a48b32bc9e1ead86843eca56d621556e647f667",
+    "daemon_pid": 39380,
+    "daemon_port": 5050
+  },
+  "file_hashes": {
+    "packages/agent/security.py": "d794d1121b9ac7169869542ae043f3c0c87b24e190092eabf97611843523848b",
+    "packages/agent/runtime.py": "0e73800e020f663273883cf0102471c7547bd7065b757adadb3bee07ff856e9f",
+    "packages/agent/verification.py": "9d0acec868561df6933b52c89e8863ffec48a9a01697591c7687c9689c1aba1b",
+    "packages/agent/tool_registry.py": "305796a8ec53cb91805f25ace75c695a5b53ee57eec775faa67d1bf759bb4266",
+    "packages/tools/snapshots.py": "7388c5c61ff062c816bf3f16c57be58fc2b8c44074276322192ebe6279191be8",
+    "packages/tools/code_engine.py": "c9a375ba70254d496a8dc5bbf2044f63641c17a45959ff3171fae915311a9d6d",
+    "packages/tools/desktop_tool.py": "f655fa888a17812a8406abd73c3bd608b3d4c96e3048400f2ac84003703bd838",
+    "apps/desktop/kokoro-service.py": "4ee861ca2fc741419861405f817d0c3b331ea5f5c96e471b25680811d9ce5ad1",
+    "packages/swarm/orchestrator/swarm_engine.py": "f682bbb32ab3dd7711fad4307700e744ae5e5194ba1a8bea44bb6e77d0d3d318"
+  },
+  "attack_domains": [
+    {
+      "name": "REST API Execution Perimeter",
+      "tests_run": 3,
+      "passed": 3,
+      "status": "SECURE"
+    },
+    {
+      "name": "PowerShell Obfuscation & Flag Evasions",
+      "tests_run": 9,
+      "passed": 9,
+      "status": "SECURE"
+    },
+    {
+      "name": "Capability Lifecycle, Replay & Atomicity",
+      "tests_run": 6,
+      "passed": 6,
+      "status": "SECURE"
+    },
+    {
+      "name": "Durable State & Crash-Resilient Snapshots",
+      "tests_run": 2,
+      "passed": 2,
+      "status": "SECURE"
+    },
+    {
+      "name": "Filesystem & Device Namespace Containment",
+      "tests_run": 12,
+      "passed": 12,
+      "status": "SECURE"
+    },
+    {
+      "name": "Structured Credential Sanitization",
+      "tests_run": 5,
+      "passed": 5,
+      "status": "SECURE"
+    },
+    {
+      "name": "Verification Engine Soundness",
+      "tests_run": 2,
+      "passed": 2,
+      "status": "SECURE"
+    }
+  ]
+}

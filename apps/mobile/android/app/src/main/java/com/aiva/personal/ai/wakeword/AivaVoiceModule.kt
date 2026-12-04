@@ -37,6 +37,17 @@ import android.media.AudioDeviceInfo
 import android.media.AudioDeviceCallback
 import android.location.LocationManager
 import android.location.Geocoder
+import android.media.MediaPlayer
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
+import java.util.concurrent.Executors
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import java.io.ByteArrayOutputStream
 
 /**
  * AivaVoiceModule
@@ -69,6 +80,15 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
     private var isSpeaking = false
     private var lastTtsEndTime: Long = 0L
     private var voiceCommandReceiver: BroadcastReceiver? = null
+    private var mediaPlayer: MediaPlayer? = null
+    private val ttsExecutor = Executors.newSingleThreadExecutor()
+    private val sttExecutor = Executors.newSingleThreadExecutor()
+    private var hybridAudioRecord: AudioRecord? = null
+    private var hybridRecordingThread: Thread? = null
+    @Volatile
+    private var isHybridRecording = false
+    @Volatile
+    private var isSessionActive = false
 
     private val audioManager: AudioManager? by lazy {
         reactContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -249,6 +269,10 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
     }
 
     private fun resumeWakeWordService() {
+        if (isSessionActive) {
+            Log.i(TAG, "resumeWakeWordService suppressed: conversation session is active")
+            return
+        }
         try {
             AivaWakeWordForegroundService.resumeListening()
         } catch (e: Exception) {
@@ -256,8 +280,50 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
         }
     }
 
+    @ReactMethod
+    fun setSessionActive(active: Boolean, promise: Promise? = null) {
+        mainHandler.post {
+            Log.i(TAG, "setSessionActive: $active (previous=$isSessionActive)")
+            isSessionActive = active
+            if (active) {
+                pauseWakeWordService()
+            } else {
+                if (!isListening && !isSpeaking) {
+                    resumeWakeWordService()
+                }
+            }
+            promise?.resolve(true)
+        }
+    }
+
+    @ReactMethod
+    fun pauseWakeWord(promise: Promise? = null) {
+        mainHandler.post {
+            pauseWakeWordService()
+            promise?.resolve(true)
+        }
+    }
+
+    @ReactMethod
+    fun resumeWakeWord(promise: Promise? = null) {
+        mainHandler.post {
+            if (!isSessionActive) {
+                resumeWakeWordService()
+            }
+            promise?.resolve(true)
+        }
+    }
+
     private fun releaseSpeechRecognizer(onReleased: (() -> Unit)? = null) {
         mainHandler.post {
+            isHybridRecording = false
+            try {
+                hybridAudioRecord?.stop()
+                hybridAudioRecord?.release()
+            } catch (_: Exception) {}
+            hybridAudioRecord = null
+            hybridRecordingThread = null
+
             try {
                 speechRecognizer?.cancel()
                 speechRecognizer?.destroy()
@@ -291,6 +357,7 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
 
         mainHandler.post {
             try {
+                pauseWakeWordService()
                 var delayMs = 0L
 
                 // If TTS is currently speaking, halt playback cleanly to release audio focus
@@ -327,7 +394,15 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
         try {
             pauseWakeWordService()
 
-            // Ensure previous SpeechRecognizer is destroyed to release audio buffers cleanly
+            // Ensure previous resources are released cleanly
+            isHybridRecording = false
+            try {
+                hybridAudioRecord?.stop()
+                hybridAudioRecord?.release()
+            } catch (_: Exception) {}
+            hybridAudioRecord = null
+            hybridRecordingThread = null
+
             try {
                 speechRecognizer?.cancel()
                 speechRecognizer?.destroy()
@@ -336,142 +411,351 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
             }
             speechRecognizer = null
 
-            if (!SpeechRecognizer.isRecognitionAvailable(reactContext)) {
-                resumeWakeWordService()
-                promise.reject("UNAVAILABLE", "Android SpeechRecognizer is not available on this device")
-                return
+            // 1. Primary Route: Direct High-Fidelity AudioRecord + PC-B Whisper STT
+            val started = startHybridAudioCapture(promise)
+            if (!started) {
+                Log.w(TAG, "[Hybrid STT] AudioRecord init failed, falling back to native SpeechRecognizer")
+                executeFallbackSpeechRecognizer(language, promise)
             }
-
-            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(reactContext)
-
-            speechRecognizer?.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) {
-                    isListening = true
-                    Log.i(TAG, "SpeechRecognizer: onReadyForSpeech - listening begins")
-                    sendEvent("onSpeechReady", Arguments.createMap())
-                }
-
-                override fun onBeginningOfSpeech() {
-                    Log.i(TAG, "SpeechRecognizer: onBeginningOfSpeech - speech detected")
-                    sendEvent("onSpeechStart", Arguments.createMap())
-                }
-
-                override fun onRmsChanged(rmsdB: Float) {
-                    val normalized = ((rmsdB + 2.0f) / 12.0f).coerceIn(0.0f, 1.0f)
-                    val params = Arguments.createMap().apply {
-                        putDouble("audioLevel", normalized.toDouble())
-                    }
-                    sendEvent("onSpeechRms", params)
-                }
-
-                override fun onBufferReceived(buffer: ByteArray?) {}
-
-                override fun onEndOfSpeech() {
-                    isListening = false
-                    Log.i(TAG, "SpeechRecognizer: onEndOfSpeech")
-                    sendEvent("onSpeechEnd", Arguments.createMap())
-                }
-
-                override fun onError(error: Int) {
-                    isListening = false
-
-                    val errorMsg = when (error) {
-                        SpeechRecognizer.ERROR_AUDIO -> "Audio recording error"
-                        SpeechRecognizer.ERROR_CLIENT -> "Client error"
-                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Insufficient permissions"
-                        SpeechRecognizer.ERROR_NETWORK -> "Network error"
-                        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Network timeout"
-                        SpeechRecognizer.ERROR_NO_MATCH -> "No speech recognized"
-                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Recognition service busy"
-                        SpeechRecognizer.ERROR_SERVER -> "Server error"
-                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech input timeout"
-                        else -> "Speech recognition error ($error)"
-                    }
-
-                    Log.w(TAG, "SpeechRecognizer onError: code=$error ($errorMsg)")
-                    val params = Arguments.createMap().apply {
-                        putInt("errorCode", error)
-                        putString("errorMessage", errorMsg)
-                    }
-                    sendEvent("onSpeechError", params)
-                    sendEvent("onSpeechEnd", Arguments.createMap())
-
-                    releaseSpeechRecognizer()
-                }
-
-                override fun onResults(results: Bundle?) {
-                    isListening = false
-
-                    val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    val text = matches?.firstOrNull() ?: ""
-                    Log.i(TAG, "SpeechRecognizer: onResults final transcript: '$text', all matches: $matches")
-
-                    // Never reuse WritableMap: create separate fresh instances for each emit
-                    val matchesArrayPlural = Arguments.createArray()
-                    matches?.forEach { matchesArrayPlural.pushString(it) }
-                    val resultsMapPlural = Arguments.createMap().apply {
-                        putArray("value", matchesArrayPlural)
-                        putString("text", text)
-                        putBoolean("isFinal", true)
-                    }
-                    sendEvent("onSpeechResults", resultsMapPlural)
-
-                    val resultsMapSingular = Arguments.createMap().apply {
-                        putString("text", text)
-                        putBoolean("isFinal", true)
-                    }
-                    sendEvent("onSpeechResult", resultsMapSingular)
-                    sendEvent("onSpeechEnd", Arguments.createMap())
-
-                    releaseSpeechRecognizer()
-                }
-
-                override fun onPartialResults(partialResults: Bundle?) {
-                    val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    val text = matches?.firstOrNull() ?: ""
-                    if (text.isNotEmpty()) {
-                        Log.i(TAG, "SpeechRecognizer: onPartialResults: '$text'")
-
-                        // Never reuse WritableMap: create separate fresh instances for each emit
-                        val matchesArrayPlural = Arguments.createArray()
-                        matches?.forEach { matchesArrayPlural.pushString(it) }
-                        val partialMapPlural = Arguments.createMap().apply {
-                            putArray("value", matchesArrayPlural)
-                            putString("text", text)
-                        }
-                        sendEvent("onSpeechPartialResults", partialMapPlural)
-
-                        val partialMapSingular = Arguments.createMap().apply {
-                            putString("text", text)
-                        }
-                        sendEvent("onSpeechPartialResult", partialMapSingular)
-                    }
-                }
-
-                override fun onEvent(eventType: Int, params: Bundle?) {}
-            })
-
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1500L)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, reactContext.packageName)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, language ?: "en-US")
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, language ?: "en-US")
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-            }
-
-            requestTransientAudioFocus()
-            speechRecognizer?.startListening(intent)
-            promise.resolve(true)
-
         } catch (e: Exception) {
             isListening = false
             abandonAudioFocusInternal()
             resumeWakeWordService()
             promise.reject("START_ERROR", "Failed to start speech recognition: ${e.message}")
+        }
+    }
+
+    private fun startHybridAudioCapture(promise: Promise?): Boolean {
+        try {
+            val sampleRate = 16000
+            val channelConfig = AudioFormat.CHANNEL_IN_MONO
+            val audioFormat = AudioFormat.ENCODING_PCM_16BIT
+            val minBufSize = AudioRecord.getMinBufferSize(sampleRate, channelConfig, audioFormat)
+            if (minBufSize <= 0) return false
+
+            val recordBufSize = maxOf(minBufSize * 2, 4096)
+            var record: AudioRecord? = null
+
+            val sources = intArrayOf(
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                MediaRecorder.AudioSource.MIC
+            )
+            for (source in sources) {
+                try {
+                    val r = AudioRecord(source, sampleRate, channelConfig, audioFormat, recordBufSize)
+                    if (r.state == AudioRecord.STATE_INITIALIZED) {
+                        record = r
+                        break
+                    } else {
+                        r.release()
+                    }
+                } catch (_: Exception) {}
+            }
+
+            if (record == null) return false
+
+            hybridAudioRecord = record
+            isHybridRecording = true
+            isListening = true
+
+            record.startRecording()
+            Log.i(TAG, "[Hybrid STT] AudioRecord capture active (16kHz mono PCM). Listening begins.")
+            sendEvent("onSpeechReady", Arguments.createMap())
+            promise?.resolve(true)
+
+            hybridRecordingThread = Thread({
+                val buffer = ShortArray(640) // 40ms frame at 16kHz
+                val byteBuffer = ByteArrayOutputStream()
+                val startTime = SystemClock.uptimeMillis()
+                var hasSpeechStarted = false
+                var lastSpeechTime = startTime
+                val speechEnergyThreshold = 0.025
+                val silenceTimeoutMs = 1200L
+                val maxTurnDurationMs = 12000L
+                val maxInitialSilenceMs = 5500L
+
+                while (isHybridRecording && record.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                    val readSamples = record.read(buffer, 0, buffer.size)
+                    if (readSamples > 0) {
+                        for (i in 0 until readSamples) {
+                            val s = buffer[i].toInt()
+                            byteBuffer.write(s and 0xFF)
+                            byteBuffer.write((s shr 8) and 0xFF)
+                        }
+
+                        var sum = 0.0
+                        for (i in 0 until readSamples) {
+                            sum += buffer[i] * buffer[i]
+                        }
+                        val rms = Math.sqrt(sum / readSamples)
+                        val normLevel = (rms / 32768.0).coerceIn(0.0, 1.0)
+
+                        val rmsParams = Arguments.createMap().apply {
+                            putDouble("audioLevel", normLevel)
+                        }
+                        sendEvent("onSpeechRms", rmsParams)
+
+                        val now = SystemClock.uptimeMillis()
+
+                        if (normLevel > speechEnergyThreshold) {
+                            if (!hasSpeechStarted) {
+                                hasSpeechStarted = true
+                                Log.i(TAG, "[Hybrid STT] Speech energy detected (RMS: $normLevel)")
+                                sendEvent("onSpeechStart", Arguments.createMap())
+                            }
+                            lastSpeechTime = now
+                        }
+
+                        if (hasSpeechStarted && (now - lastSpeechTime > silenceTimeoutMs)) {
+                            Log.i(TAG, "[Hybrid STT] End of speech silence window detected (${now - lastSpeechTime}ms)")
+                            break
+                        }
+
+                        if (now - startTime > maxTurnDurationMs) {
+                            Log.i(TAG, "[Hybrid STT] Max turn duration reached (${now - startTime}ms)")
+                            break
+                        }
+
+                        if (!hasSpeechStarted && (now - startTime > maxInitialSilenceMs)) {
+                            Log.i(TAG, "[Hybrid STT] Initial silence timeout reached (${now - startTime}ms)")
+                            break
+                        }
+                    } else if (readSamples < 0) {
+                        Log.w(TAG, "[Hybrid STT] AudioRecord read error: $readSamples")
+                        break
+                    }
+                }
+
+                try {
+                    record.stop()
+                    record.release()
+                } catch (_: Exception) {}
+                hybridAudioRecord = null
+                isHybridRecording = false
+                isListening = false
+
+                sendEvent("onSpeechEnd", Arguments.createMap())
+
+                val pcmData = byteBuffer.toByteArray()
+                Log.i(TAG, "[Hybrid STT] Audio capture concluded: ${pcmData.size} bytes (${pcmData.size / 32000.0}s, speechDetected=$hasSpeechStarted)")
+
+                if (!hasSpeechStarted || pcmData.size < 4800) {
+                    Log.i(TAG, "[Hybrid STT] No speech detected during turn, emitting silence turn")
+                    val errParams = Arguments.createMap().apply {
+                        putInt("errorCode", 7)
+                        putString("errorMessage", "No speech recognized")
+                    }
+                    sendEvent("onSpeechError", errParams)
+                    releaseSpeechRecognizer()
+                    return@Thread
+                }
+
+                dispatchAudioToPcbWhisper(pcmData)
+            }, "AivaHybridAudioCapture")
+
+            hybridRecordingThread?.priority = Thread.MAX_PRIORITY
+            hybridRecordingThread?.start()
+            return true
+        } catch (e: Exception) {
+            Log.e(TAG, "[Hybrid STT] Error starting AudioRecord capture: ${e.message}")
+            return false
+        }
+    }
+
+    private fun dispatchAudioToPcbWhisper(pcmData: ByteArray) {
+        sttExecutor.execute {
+            var transcribedText = ""
+            var success = false
+            val pcbUrl = "http://10.16.177.59:5050/api/stt"
+
+            try {
+                val url = URL(pcbUrl)
+                val conn = url.openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.connectTimeout = 2000
+                conn.readTimeout = 4000
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "audio/pcm")
+                conn.setRequestProperty("Content-Length", pcmData.size.toString())
+
+                conn.outputStream.use { os ->
+                    os.write(pcmData)
+                    os.flush()
+                }
+
+                val responseCode = conn.responseCode
+                if (responseCode == 200) {
+                    val respText = conn.inputStream.bufferedReader().use { it.readText() }
+                    val json = JSONObject(respText)
+                    if (json.optBoolean("success", false)) {
+                        transcribedText = json.optString("text", "").trim()
+                        val latency = json.optInt("latencyMs", 0)
+                        Log.i(TAG, "[Hybrid STT SUCCESS] PC-B Whisper transcribed: '$transcribedText' in ${latency}ms")
+                        success = true
+                    }
+                } else {
+                    Log.w(TAG, "[Hybrid STT] PC-B returned HTTP $responseCode")
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "[Hybrid STT] PC-B Whisper dispatch failed: ${e.message}")
+            }
+
+            mainHandler.post {
+                if (success && transcribedText.isNotBlank()) {
+                    val matchesArray = Arguments.createArray().apply {
+                        pushString(transcribedText)
+                    }
+                    val resultsMapPlural = Arguments.createMap().apply {
+                        putArray("value", matchesArray)
+                        putString("text", transcribedText)
+                        putBoolean("isFinal", true)
+                    }
+                    val resultsMapSingular = Arguments.createMap().apply {
+                        putString("text", transcribedText)
+                        putBoolean("isFinal", true)
+                    }
+                    sendEvent("onSpeechResults", resultsMapPlural)
+                    sendEvent("onSpeechResult", resultsMapSingular)
+                } else if (success && transcribedText.isBlank()) {
+                    val errParams = Arguments.createMap().apply {
+                        putInt("errorCode", 7)
+                        putString("errorMessage", "No speech recognized")
+                    }
+                    sendEvent("onSpeechError", errParams)
+                } else {
+                    Log.i(TAG, "[Hybrid STT] PC-B unreachable, attempting native SpeechRecognizer fallback...")
+                    executeFallbackSpeechRecognizer("en-US", null)
+                }
+                releaseSpeechRecognizer()
+            }
+        }
+    }
+
+    private fun executeFallbackSpeechRecognizer(language: String?, promise: Promise?) {
+        mainHandler.post {
+            try {
+                if (!SpeechRecognizer.isRecognitionAvailable(reactContext)) {
+                    val errParams = Arguments.createMap().apply {
+                        putInt("errorCode", SpeechRecognizer.ERROR_CLIENT)
+                        putString("errorMessage", "Recognition service unavailable")
+                    }
+                    sendEvent("onSpeechError", errParams)
+                    promise?.reject("UNAVAILABLE", "Android SpeechRecognizer is not available")
+                    return@post
+                }
+
+                speechRecognizer = SpeechRecognizer.createSpeechRecognizer(reactContext)
+                speechRecognizer?.setRecognitionListener(object : RecognitionListener {
+                    override fun onReadyForSpeech(params: Bundle?) {
+                        isListening = true
+                        Log.i(TAG, "Fallback SpeechRecognizer: onReadyForSpeech")
+                        sendEvent("onSpeechReady", Arguments.createMap())
+                    }
+
+                    override fun onBeginningOfSpeech() {
+                        Log.i(TAG, "Fallback SpeechRecognizer: onBeginningOfSpeech")
+                        sendEvent("onSpeechStart", Arguments.createMap())
+                    }
+
+                    override fun onRmsChanged(rmsdB: Float) {
+                        val normalized = ((rmsdB + 2.0f) / 12.0f).coerceIn(0.0f, 1.0f)
+                        val params = Arguments.createMap().apply {
+                            putDouble("audioLevel", normalized.toDouble())
+                        }
+                        sendEvent("onSpeechRms", params)
+                    }
+
+                    override fun onBufferReceived(buffer: ByteArray?) {}
+
+                    override fun onEndOfSpeech() {
+                        isListening = false
+                        Log.i(TAG, "Fallback SpeechRecognizer: onEndOfSpeech")
+                        sendEvent("onSpeechEnd", Arguments.createMap())
+                    }
+
+                    override fun onError(error: Int) {
+                        isListening = false
+                        val errorMsg = when (error) {
+                            SpeechRecognizer.ERROR_AUDIO -> "Audio recording error"
+                            SpeechRecognizer.ERROR_CLIENT -> "Client error"
+                            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Insufficient permissions"
+                            SpeechRecognizer.ERROR_NETWORK -> "Network error"
+                            SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Network timeout"
+                            SpeechRecognizer.ERROR_NO_MATCH -> "No speech recognized"
+                            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Recognition service busy"
+                            SpeechRecognizer.ERROR_SERVER -> "Server error"
+                            SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech input timeout"
+                            else -> "Speech recognition error ($error)"
+                        }
+                        Log.w(TAG, "Fallback SpeechRecognizer onError: code=$error ($errorMsg)")
+                        val params = Arguments.createMap().apply {
+                            putInt("errorCode", error)
+                            putString("errorMessage", errorMsg)
+                        }
+                        sendEvent("onSpeechError", params)
+                        sendEvent("onSpeechEnd", Arguments.createMap())
+                        releaseSpeechRecognizer()
+                    }
+
+                    override fun onResults(results: Bundle?) {
+                        isListening = false
+                        val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        val text = matches?.firstOrNull() ?: ""
+                        Log.i(TAG, "Fallback SpeechRecognizer final transcript: '$text'")
+
+                        val matchesArrayPlural = Arguments.createArray()
+                        matches?.forEach { matchesArrayPlural.pushString(it) }
+                        val resultsMapPlural = Arguments.createMap().apply {
+                            putArray("value", matchesArrayPlural)
+                            putString("text", text)
+                            putBoolean("isFinal", true)
+                        }
+                        val resultsMapSingular = Arguments.createMap().apply {
+                            putString("text", text)
+                            putBoolean("isFinal", true)
+                        }
+                        sendEvent("onSpeechResults", resultsMapPlural)
+                        sendEvent("onSpeechResult", resultsMapSingular)
+                        sendEvent("onSpeechEnd", Arguments.createMap())
+                        releaseSpeechRecognizer()
+                    }
+
+                    override fun onPartialResults(partialResults: Bundle?) {
+                        val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        val text = matches?.firstOrNull() ?: ""
+                        if (text.isNotEmpty()) {
+                            val matchesArrayPlural = Arguments.createArray()
+                            matches?.forEach { matchesArrayPlural.pushString(it) }
+                            val partialMapPlural = Arguments.createMap().apply {
+                                putArray("value", matchesArrayPlural)
+                                putString("text", text)
+                            }
+                            sendEvent("onSpeechPartialResults", partialMapPlural)
+
+                            val partialMapSingular = Arguments.createMap().apply {
+                                putString("text", text)
+                            }
+                            sendEvent("onSpeechPartialResult", partialMapSingular)
+                        }
+                    }
+
+                    override fun onEvent(eventType: Int, params: Bundle?) {}
+                })
+
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, reactContext.packageName)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, language ?: "en-US")
+                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                }
+
+                speechRecognizer?.startListening(intent)
+                promise?.resolve(true)
+            } catch (e: Exception) {
+                Log.e(TAG, "Fallback SpeechRecognizer failed: ${e.message}")
+                promise?.reject("FALLBACK_ERROR", e.message)
+            }
         }
     }
 
@@ -489,6 +773,222 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
         }
     }
 
+    private fun stopCurrentPlayback() {
+        try {
+            mediaPlayer?.let { mp ->
+                if (mp.isPlaying) {
+                    mp.stop()
+                }
+                mp.reset()
+                mp.release()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "stopCurrentPlayback error: ${e.message}")
+        } finally {
+            mediaPlayer = null
+        }
+        try {
+            tts?.stop()
+        } catch (_: Exception) {}
+        isSpeaking = false
+        abandonAudioFocusInternal()
+    }
+
+    private fun extractWavEnvelope(audioFile: File, frameMs: Int = 20): com.facebook.react.bridge.WritableArray {
+        val result = Arguments.createArray()
+        try {
+            val bytes = audioFile.readBytes()
+            if (bytes.size <= 44) return result
+            val dataBytes = bytes.size - 44
+            val numSamples = dataBytes / 2
+            val sampleRate = 24000
+            val samplesPerFrame = (sampleRate * frameMs) / 1000 // 480
+            val numFrames = numSamples / samplesPerFrame
+
+            var offset = 44
+            for (f in 0 until numFrames) {
+                var sumSquares = 0.0
+                for (i in 0 until samplesPerFrame) {
+                    if (offset + 1 >= bytes.size) break
+                    val low = bytes[offset].toInt() and 0xFF
+                    val high = bytes[offset + 1].toInt()
+                    val sample = (high shl 8) or low
+                    sumSquares += (sample.toDouble() * sample.toDouble())
+                    offset += 2
+                }
+                val rms = Math.sqrt(sumSquares / samplesPerFrame) / 32768.0
+                val level = Math.min(1.0, rms * 4.5)
+                result.pushDouble(level)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "extractWavEnvelope error: ${e.message}")
+        }
+        return result
+    }
+
+    private fun playAudioFileInternal(audioFile: File, utteranceId: String, promise: Promise) {
+        try {
+            stopCurrentPlayback()
+            val mp = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                setDataSource(audioFile.absolutePath)
+                setOnPreparedListener { player ->
+                    val envelope = extractWavEnvelope(audioFile, 20)
+                    requestTransientAudioFocus()
+                    pauseWakeWordService()
+                    isSpeaking = true
+                    player.start()
+                    val params = Arguments.createMap().apply {
+                        putString("utteranceId", utteranceId)
+                        putString("engine", "KOKORO_NEURAL")
+                        putString("voice", "af_bella")
+                        putInt("durationMs", player.duration)
+                        putArray("envelope", envelope)
+                    }
+                    sendEvent("onTtsStart", params)
+                }
+                setOnCompletionListener { player ->
+                    isSpeaking = false
+                    abandonAudioFocusInternal()
+                    player.reset()
+                    player.release()
+                    mediaPlayer = null
+                    try { audioFile.delete() } catch (_: Exception) {}
+
+                    mainHandler.postDelayed({
+                        if (!isListening) {
+                            resumeWakeWordService()
+                        }
+                        val params = Arguments.createMap().apply {
+                            putString("utteranceId", utteranceId)
+                            putString("engine", "KOKORO_NEURAL")
+                        }
+                        sendEvent("onTtsDone", params)
+                        promise.resolve(true)
+                    }, ACOUSTIC_SETTLING_DELAY_MS)
+                }
+                setOnErrorListener { player, what, extra ->
+                    isSpeaking = false
+                    abandonAudioFocusInternal()
+                    player.reset()
+                    player.release()
+                    mediaPlayer = null
+                    try { audioFile.delete() } catch (_: Exception) {}
+                    resumeWakeWordService()
+                    val params = Arguments.createMap().apply {
+                        putString("utteranceId", utteranceId)
+                        putString("error", "MediaPlayer error: what=$what extra=$extra")
+                    }
+                    sendEvent("onTtsError", params)
+                    promise.reject("PLAYBACK_ERROR", "MediaPlayer error: what=$what extra=$extra")
+                    true
+                }
+            }
+            mediaPlayer = mp
+            mp.prepareAsync()
+        } catch (e: Exception) {
+            Log.e(TAG, "playAudioFileInternal error: ${e.message}")
+            try { audioFile.delete() } catch (_: Exception) {}
+            promise.reject("PLAYBACK_INIT_FAILED", e.message ?: "Failed to initialize playback")
+        }
+    }
+
+    @ReactMethod
+    fun speakNeural(text: String, kokoroUrl: String, voice: String, speed: Float, utteranceId: String, promise: Promise) {
+        val clean = text.trim()
+        if (clean.isEmpty()) {
+            promise.resolve(true)
+            return
+        }
+
+        stopCurrentPlayback()
+
+        ttsExecutor.execute {
+            var tempFile: File? = null
+            try {
+                val synthEndpoint = if (kokoroUrl.endsWith("/")) "${kokoroUrl}synthesize" else "$kokoroUrl/synthesize"
+                val url = URL(synthEndpoint)
+                val conn = url.openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.setRequestProperty("Accept", "audio/wav")
+                conn.connectTimeout = 3500
+                conn.readTimeout = 12000
+                conn.doOutput = true
+
+                val jsonPayload = JSONObject().apply {
+                    put("text", clean)
+                    put("voice", if (voice.isNotEmpty()) voice else "af_bella")
+                    put("speed", if (speed > 0f) speed else 1.05f)
+                }
+
+                val payloadBytes = jsonPayload.toString().toByteArray(Charsets.UTF_8)
+                conn.setFixedLengthStreamingMode(payloadBytes.size)
+                conn.setRequestProperty("Content-Length", payloadBytes.size.toString())
+
+                conn.outputStream.use { os ->
+                    os.write(payloadBytes)
+                    os.flush()
+                }
+
+                val responseCode = conn.responseCode
+                if (responseCode != 200) {
+                    val err = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $responseCode"
+                    mainHandler.post {
+                        promise.reject("NEURAL_HTTP_ERROR", "Kokoro returned HTTP $responseCode: $err")
+                    }
+                    return@execute
+                }
+
+                tempFile = File.createTempFile("aiva_neural_", ".wav", reactContext.cacheDir)
+                conn.inputStream.use { input ->
+                    FileOutputStream(tempFile).use { output ->
+                        input.copyTo(output)
+                    }
+                }
+
+                val audioFile = tempFile
+                mainHandler.post {
+                    playAudioFileInternal(audioFile, utteranceId, promise)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Neural TTS fetch failed: ${e.message}")
+                tempFile?.delete()
+                mainHandler.post {
+                    promise.reject("NEURAL_FETCH_FAILED", e.message ?: "Failed to fetch neural audio")
+                }
+            }
+        }
+    }
+
+    @ReactMethod
+    fun checkNeuralVoiceHealth(kokoroUrl: String, promise: Promise) {
+        ttsExecutor.execute {
+            try {
+                val healthEndpoint = if (kokoroUrl.endsWith("/")) "${kokoroUrl}health" else "$kokoroUrl/health"
+                val url = URL(healthEndpoint)
+                val conn = url.openConnection() as HttpURLConnection
+                conn.requestMethod = "GET"
+                conn.connectTimeout = 1500
+                conn.readTimeout = 1500
+                val code = conn.responseCode
+                val isOk = (code == 200)
+                mainHandler.post {
+                    promise.resolve(isOk)
+                }
+            } catch (e: Exception) {
+                mainHandler.post {
+                    promise.resolve(false)
+                }
+            }
+        }
+    }
+
     @ReactMethod
     fun speak(text: String, utteranceId: String, promise: Promise) {
         if (!isTtsInitialized || tts == null) {
@@ -498,6 +998,7 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
 
         mainHandler.post {
             try {
+                stopCurrentPlayback()
                 pauseWakeWordService()
                 isSpeaking = true
                 val params = Bundle().apply {
@@ -522,9 +1023,7 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
     fun stopSpeaking(promise: Promise) {
         mainHandler.post {
             try {
-                tts?.stop()
-                isSpeaking = false
-                abandonAudioFocusInternal()
+                stopCurrentPlayback()
                 lastTtsEndTime = SystemClock.uptimeMillis()
                 sendEvent("onTtsInterrupted", Arguments.createMap())
                 promise.resolve(true)
@@ -538,9 +1037,8 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
     fun bargeIn(promise: Promise) {
         mainHandler.post {
             try {
-                if (isSpeaking || (tts != null && tts!!.isSpeaking)) {
-                    tts?.stop()
-                    isSpeaking = false
+                if (isSpeaking || mediaPlayer?.isPlaying == true || (tts != null && tts!!.isSpeaking)) {
+                    stopCurrentPlayback()
                     lastTtsEndTime = SystemClock.uptimeMillis()
                     sendEvent("onInterrupted", Arguments.createMap().apply {
                         putString("reason", "user_barge_in")
@@ -598,51 +1096,74 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
             // 2. Direct package check
             var intent = pm.getLaunchIntentForPackage(targetPackage)
 
-            // 3. Common application name mapping
+            // 3. Comprehensive Canonical Alias & Multi-OEM Package Map
             if (intent == null) {
-                val commonMap = mapOf(
-                    "instagram" to "com.instagram.android",
-                    "youtube" to "com.google.android.youtube",
-                    "whatsapp" to "com.whatsapp",
-                    "spotify" to "com.spotify.music",
-                    "chrome" to "com.android.chrome",
-                    "maps" to "com.google.android.apps.maps",
-                    "google maps" to "com.google.android.apps.maps",
-                    "twitter" to "com.twitter.android",
-                    "x" to "com.twitter.android",
-                    "telegram" to "org.telegram.messenger",
-                    "settings" to "com.android.settings",
-                    "camera" to "com.android.camera",
-                    "calculator" to "com.google.android.calculator",
-                    "gmail" to "com.google.android.gm",
-                    "photos" to "com.google.android.apps.photos",
-                    "play store" to "com.android.vending",
-                    "music" to "com.spotify.music",
-                    "notes" to "com.vivo.notes",
-                    "note" to "com.vivo.notes",
-                    "memo" to "com.vivo.notes",
-                    "keep" to "com.google.android.keep"
+                val canonicalAliasMap = mapOf(
+                    "calculator" to listOf("com.vivo.calculator", "com.google.android.calculator", "com.sec.android.app.popupcalculator", "com.miui.calculator", "com.coloros.calculator"),
+                    "calc" to listOf("com.vivo.calculator", "com.google.android.calculator", "com.sec.android.app.popupcalculator", "com.miui.calculator", "com.coloros.calculator"),
+                    "gallery" to listOf("com.vivo.gallery", "com.google.android.apps.photos", "com.sec.android.gallery3d", "com.miui.gallery", "com.coloros.gallery3d"),
+                    "albums" to listOf("com.vivo.gallery", "com.google.android.apps.photos"),
+                    "photos" to listOf("com.google.android.apps.photos", "com.vivo.gallery", "com.sec.android.gallery3d"),
+                    "photo" to listOf("com.google.android.apps.photos", "com.vivo.gallery"),
+                    "camera" to listOf("com.android.camera", "com.google.android.GoogleCamera", "com.sec.android.app.camera"),
+                    "cam" to listOf("com.android.camera", "com.google.android.GoogleCamera"),
+                    "clock" to listOf("com.android.deskclock", "com.google.android.deskclock", "com.sec.android.app.clockpackage"),
+                    "alarm" to listOf("com.android.deskclock", "com.google.android.deskclock"),
+                    "timer" to listOf("com.android.deskclock", "com.google.android.deskclock"),
+                    "messages" to listOf("com.google.android.apps.messaging", "com.android.mms", "com.samsung.android.messaging"),
+                    "message" to listOf("com.google.android.apps.messaging", "com.android.mms", "com.samsung.android.messaging"),
+                    "sms" to listOf("com.google.android.apps.messaging", "com.android.mms"),
+                    "notes" to listOf("com.vivo.notes", "com.google.android.keep", "com.samsung.android.app.notes", "com.miui.notes"),
+                    "note" to listOf("com.vivo.notes", "com.google.android.keep"),
+                    "memo" to listOf("com.vivo.notes", "com.google.android.keep"),
+                    "keep" to listOf("com.google.android.keep", "com.vivo.notes"),
+                    "weather" to listOf("com.vivo.weather", "com.google.android.apps.weather", "com.sec.android.daemonapp"),
+                    "files" to listOf("com.android.filemanager", "com.google.android.apps.nbu.files", "com.sec.android.app.myfiles"),
+                    "file manager" to listOf("com.android.filemanager", "com.google.android.apps.nbu.files"),
+                    "contacts" to listOf("com.android.contacts", "com.google.android.contacts", "com.samsung.android.contacts"),
+                    "phone" to listOf("com.android.contacts", "com.google.android.dialer", "com.samsung.android.dialer"),
+                    "dialer" to listOf("com.android.contacts", "com.google.android.dialer"),
+                    "settings" to listOf("com.android.settings"),
+                    "play store" to listOf("com.android.vending", "com.vivo.appstore"),
+                    "app store" to listOf("com.vivo.appstore", "com.android.vending"),
+                    "youtube" to listOf("com.google.android.youtube"),
+                    "whatsapp" to listOf("com.whatsapp"),
+                    "instagram" to listOf("com.instagram.android"),
+                    "spotify" to listOf("com.spotify.music"),
+                    "music" to listOf("com.spotify.music", "com.android.bbkmusic"),
+                    "gmail" to listOf("com.google.android.gm"),
+                    "mail" to listOf("com.google.android.gm"),
+                    "email" to listOf("com.google.android.gm"),
+                    "maps" to listOf("com.google.android.apps.maps"),
+                    "google maps" to listOf("com.google.android.apps.maps"),
+                    "calendar" to listOf("com.google.android.calendar", "com.android.calendar"),
+                    "browser" to listOf("com.vivo.browser", "com.android.chrome", "com.android.browser"),
+                    "internet" to listOf("com.vivo.browser", "com.android.chrome", "com.android.browser"),
+                    "chrome" to listOf("com.android.chrome"),
+                    "google chrome" to listOf("com.android.chrome"),
+                    "telegram" to listOf("org.telegram.messenger"),
+                    "twitter" to listOf("com.twitter.android"),
+                    "x" to listOf("com.twitter.android"),
+                    "chatgpt" to listOf("com.openai.chatgpt"),
+                    "recorder" to listOf("com.vivo.soundrecorder", "com.google.android.apps.recorder"),
+                    "voice recorder" to listOf("com.vivo.soundrecorder", "com.google.android.apps.recorder"),
+                    "sound recorder" to listOf("com.vivo.soundrecorder"),
+                    "gpay" to listOf("com.google.android.apps.nbu.paisa.user"),
+                    "google pay" to listOf("com.google.android.apps.nbu.paisa.user"),
+                    "paytm" to listOf("net.one97.paytm"),
+                    "amazon" to listOf("in.amazon.mShop.android.shopping"),
+                    "flipkart" to listOf("com.flipkart.android"),
+                    "myntra" to listOf("com.myntra.android"),
+                    "snapchat" to listOf("com.snapchat.android"),
+                    "termux" to listOf("com.termux")
                 )
-                val mapped = commonMap[targetPackage.lowercase()]
-                if (mapped != null) {
-                    targetPackage = mapped
-                    intent = pm.getLaunchIntentForPackage(targetPackage)
-                }
 
-                // If notes app mapping didn't find com.vivo.notes, check other OEM note packages
-                if (intent == null && targetPackage.lowercase() in listOf("notes", "note", "memo", "keep")) {
-                    val noteCandidates = listOf(
-                        "com.vivo.notes",
-                        "com.google.android.keep",
-                        "com.samsung.android.app.notes",
-                        "com.miui.notes",
-                        "com.oneplus.note",
-                        "com.coloros.note"
-                    )
-                    for (candidate in noteCandidates) {
-                        val candIntent = pm.getLaunchIntentForPackage(candidate)
+                val candidates = canonicalAliasMap[cleanLower]
+                if (candidates != null) {
+                    for (cand in candidates) {
+                        val candIntent = pm.getLaunchIntentForPackage(cand)
                         if (candIntent != null) {
-                            targetPackage = candidate
+                            targetPackage = cand
                             intent = candIntent
                             break
                         }
@@ -650,40 +1171,70 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
                 }
             }
 
-            // 3. Fallback: Search launchable apps via queryIntentActivities & label
+            // 4. Fallback: Search launchable apps via queryIntentActivities
             if (intent == null) {
                 val launcherIntent = Intent(Intent.ACTION_MAIN, null).apply {
                     addCategory(Intent.CATEGORY_LAUNCHER)
                 }
                 val resolveInfos = pm.queryIntentActivities(launcherIntent, 0)
-                for (info in resolveInfos) {
-                    val label = info.loadLabel(pm).toString()
-                    val pkg = info.activityInfo.packageName
-                    val cleanQuery = appNameOrPackage.lowercase().replace(" ", "")
-                    if (label.equals(appNameOrPackage, ignoreCase = true) ||
-                        label.contains(appNameOrPackage, ignoreCase = true) ||
-                        pkg.lowercase().contains(cleanQuery)) {
-                        val candidate = pm.getLaunchIntentForPackage(pkg)
-                        if (candidate != null) {
-                            targetPackage = pkg
-                            intent = candidate
-                            break
+                val cleanQuery = appNameOrPackage.trim().lowercase()
+                val normQuery = cleanQuery.replace(Regex("[^a-z0-9]"), "")
+
+                // Desktop-exclusive apps must never match Android packages:
+                val isDesktopExclusive = cleanQuery in listOf("notepad", "vscode", "terminal", "powershell", "cmd", "ollama")
+                if (!isDesktopExclusive && normQuery.isNotEmpty()) {
+                    for (info in resolveInfos) {
+                        val label = info.loadLabel(pm).toString().trim()
+                        val pkg = info.activityInfo.packageName
+                        val normLabel = label.lowercase().replace(Regex("[^a-z0-9]"), "")
+
+                        // Never match Chrome unless explicitly requested as "chrome"
+                        if (pkg == "com.android.chrome" && cleanQuery != "chrome" && cleanQuery != "google chrome") {
+                            continue
+                        }
+
+                        // Strict matching: exact label, exact package, or label starts with query
+                        val isMatch = normLabel == normQuery ||
+                                      label.equals(appNameOrPackage, ignoreCase = true) ||
+                                      pkg.equals(appNameOrPackage, ignoreCase = true) ||
+                                      (normQuery.length >= 3 && normLabel.startsWith(normQuery)) ||
+                                      label.lowercase().split(Regex("\\s+")).contains(cleanQuery)
+
+                        if (isMatch) {
+                            val candidate = pm.getLaunchIntentForPackage(pkg)
+                            if (candidate != null) {
+                                targetPackage = pkg
+                                intent = candidate
+                                break
+                            }
                         }
                     }
                 }
             }
 
-            // 4. Fallback: Search all installed applications
+            // 5. Fallback: Search installed applications (Strict matching only)
             if (intent == null) {
-                val installed = pm.getInstalledApplications(PackageManager.GET_META_DATA)
-                for (info in installed) {
-                    val label = pm.getApplicationLabel(info).toString()
-                    if (label.equals(appNameOrPackage, ignoreCase = true) || label.contains(appNameOrPackage, ignoreCase = true)) {
-                        val candidate = pm.getLaunchIntentForPackage(info.packageName)
-                        if (candidate != null) {
-                            targetPackage = info.packageName
-                            intent = candidate
-                            break
+                val cleanQuery = appNameOrPackage.trim().lowercase()
+                val normQuery = cleanQuery.replace(Regex("[^a-z0-9]"), "")
+                val isDesktopExclusive = cleanQuery in listOf("notepad", "vscode", "terminal", "powershell", "cmd", "ollama")
+                if (!isDesktopExclusive && normQuery.isNotEmpty()) {
+                    val installed = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+                    for (info in installed) {
+                        val label = pm.getApplicationLabel(info).toString().trim()
+                        val pkg = info.packageName
+                        val normLabel = label.lowercase().replace(Regex("[^a-z0-9]"), "")
+
+                        if (pkg == "com.android.chrome" && cleanQuery != "chrome" && cleanQuery != "google chrome") {
+                            continue
+                        }
+
+                        if (normLabel == normQuery || label.equals(appNameOrPackage, ignoreCase = true) || pkg.equals(appNameOrPackage, ignoreCase = true)) {
+                            val candidate = pm.getLaunchIntentForPackage(pkg)
+                            if (candidate != null) {
+                                targetPackage = pkg
+                                intent = candidate
+                                break
+                            }
                         }
                     }
                 }
@@ -1039,6 +1590,15 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
 
                     if (!cmd.isNullOrBlank()) {
                         Log.i(TAG, "[AIVA Broadcast] Received background voice command: $cmd")
+                        val cleanCmd = cmd.trim().lowercase()
+                        if (cleanCmd == "aiva" || cleanCmd == "hey aiva" || cleanCmd == "wake") {
+                            val wakeParams = Arguments.createMap().apply {
+                                putString("keyword", "AIVA")
+                                putDouble("confidence", 0.95)
+                            }
+                            sendEvent("onWakeWordDetected", wakeParams)
+                            return
+                        }
                         val resultsArrayPlural = Arguments.createArray().apply {
                             pushString(cmd)
                         }

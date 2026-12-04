@@ -1,0 +1,90 @@
+{
+  "timestamp": "2026-11-19T20:28:00+05:30",
+  "executions": [
+    {
+      "test_name": "Test A — PC-B Local Verified Execution",
+      "task_id": "test_pcb_exec_1795099942",
+      "node": "PC-B (Cosmic_004)",
+      "executor": "TerminalSessionManager",
+      "session_id": "term_36080b225e02",
+      "command": "C:\\Python312\\python.exe C:\\Users\\bhara\\AIVA\\scratch\\validation_artifacts\\worker.py",
+      "worker_pid": 36916,
+      "exit_code": 0,
+      "artifact_path": "C:\\Users\\bhara\\AIVA\\scratch\\validation_artifacts\\test_pcb_exec_1795099942_output.txt",
+      "artifact_sha256": "624a4983a4d77c381f20e0482311028e85e6919de2e02cd29279303a0f681ae0",
+      "verified": true,
+      "verdict": "VERIFIED_PHYSICAL_PASS"
+    },
+    {
+      "test_name": "Test B — PC-A Remote Execution",
+      "task_id": "test_pca_exec_attempt",
+      "node": "PC-A (PSKING004)",
+      "ip_address": "10.16.177.194",
+      "ping_status": "REACHABLE (17ms average round-trip)",
+      "port_5050_status": "CLOSED",
+      "barrier": "AWAKE_SERVICE_UNAVAILABLE — No AIVA daemon listening on port 5050; SMB requires Windows user credentials",
+      "verified": false,
+      "verdict": "BLOCKED_SERVICE_UNAVAILABLE"
+    },
+    {
+      "test_name": "Test C — Android Physical Device Execution",
+      "task_id": "test_android_exec_1795099973",
+      "node": "Android (iQOO Neo 10, 10.16.177.243:5555)",
+      "executor": "ADB Remote Subshell (Wi-Fi ADB Transport)",
+      "command": "echo 'AIVA_PHYSICAL_EXECUTION_VERIFIED_ON_ANDROID_IQOO_NEO_10_TIMESTAMP_1795099973.2590709' > /sdcard/aiva_exec_verification_test_android_exec_1795099973.txt",
+      "exit_code": 0,
+      "artifact_path": "/sdcard/aiva_exec_verification_test_android_exec_1795099973.txt",
+      "artifact_sha256": "c81bad9d117e3b64b30cf85e0b4be371192c50d0599fb932839403a7ccea5e3e",
+      "verified": true,
+      "verdict": "VERIFIED_PHYSICAL_PASS"
+    },
+    {
+      "test_name": "Test D — Cross-Node Task Routing",
+      "router": "DistributedNodeManager.route_task",
+      "routing_evaluations": [
+        {
+          "objective": "Build and docker deploy",
+          "required_tools": ["docker", "git"],
+          "routed_node": "PC-B",
+          "rationale": "PC-B has active docker/git tools and is healthy online"
+        },
+        {
+          "objective": "Android notifications",
+          "required_tools": ["android_notifications"],
+          "routed_node": null,
+          "rationale": "Truthful rejection: Android agent HTTP service is currently UNAVAILABLE"
+        },
+        {
+          "objective": "Affinity to PC-B",
+          "affinity": "PC-B",
+          "routed_node": "PC-B",
+          "rationale": "Affinity respected"
+        }
+      ],
+      "verdict": "VERIFIED_OPERATIONAL"
+    },
+    {
+      "test_name": "Test E — Concurrent Multi-Node Execution",
+      "tasks": [
+        {
+          "task_id": "conc_pcb_1795100026",
+          "node": "PC-B",
+          "duration_ms": 2264.6,
+          "exit_code": 0,
+          "sha256": "c65bbc6d63c77c1a993adb8706bb5b2b7c913e557b07e6cad33d7334ad2afac5",
+          "verified": true
+        },
+        {
+          "task_id": "conc_and_1795100026",
+          "node": "Android",
+          "duration_ms": 1076.86,
+          "exit_code": 0,
+          "sha256": "3f6289c82160973d3ebc3105f93b1b9103472073a3546eb4c60b53f6beda77e1",
+          "verified": true
+        }
+      ],
+      "all_passed": true,
+      "verdict": "VERIFIED_PHYSICAL_PASS"
+    }
+  ]
+}

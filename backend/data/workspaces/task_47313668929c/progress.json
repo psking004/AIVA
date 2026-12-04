@@ -1,0 +1,12 @@
+{
+  "task_id": "task_47313668929c",
+  "objective": "Research quantum error correction in topological materials",
+  "status": "COMPLETED",
+  "percent_complete": 100.0,
+  "current_step": 3,
+  "total_steps": 3,
+  "current_action": "Finished execution",
+  "artifacts_count": 1,
+  "last_heartbeat": 1795013107.0084903,
+  "error": null
+}

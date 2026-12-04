@@ -11,7 +11,8 @@ class AivaWakeWordPackage : ReactPackage {
     override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> {
         return listOf(
             AivaWakeWordModule(reactContext),
-            AivaVoiceModule(reactContext)
+            AivaVoiceModule(reactContext),
+            com.aiva.personal.ai.node.AivaNodeModule(reactContext)
         )
     }
 

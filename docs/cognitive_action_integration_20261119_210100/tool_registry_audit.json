@@ -1,0 +1,1006 @@
+{
+  "audit_timestamp": "2026-11-19T21:40:00+05:30",
+  "total_registered_tools": 44,
+  "tools": [
+    {
+      "name": "research_topic",
+      "description": "Researches a technical or factual subject using Wikipedia REST API and verified sources, returning cited content.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "The topic or query to research"
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 15,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Standard workspace operation."
+    },
+    {
+      "name": "browse_url",
+      "description": "Navigates to a web URL, fetches HTML document, extracts clean text and hyperlinks.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Full HTTP/HTTPS URL to navigate"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 15,
+      "risk_tier": "T0_READ_ONLY",
+      "classification_reason": "Read-only inspection operation."
+    },
+    {
+      "name": "read_file",
+      "description": "Reads content of a file within the workspace with line-range support.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "Relative path to the workspace file"
+          },
+          "start_line": {
+            "type": "number",
+            "description": "Line number to start reading from (1-indexed)",
+            "default": 1
+          },
+          "end_line": {
+            "type": "number",
+            "description": "Line number to stop reading (inclusive)"
+          }
+        },
+        "required": [
+          "file_path"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T0_READ_ONLY",
+      "classification_reason": "Read-only inspection operation."
+    },
+    {
+      "name": "search_code",
+      "description": "Searches workspace files for a specific text string or symbol pattern.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "Text or symbol to search for"
+          },
+          "file_ext": {
+            "type": "string",
+            "description": "File extension to filter (e.g. .py, .ts)",
+            "default": ".py"
+          },
+          "max_results": {
+            "type": "number",
+            "description": "Maximum number of matches to return",
+            "default": 20
+          }
+        },
+        "required": [
+          "pattern"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 15,
+      "risk_tier": "T0_READ_ONLY",
+      "classification_reason": "Read-only inspection operation."
+    },
+    {
+      "name": "edit_file",
+      "description": "Atomically creates or edits a file in the workspace, validating Python AST syntax first, creating pre-modification snapshot backup, and generating diff.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "Relative path of file to create or edit"
+          },
+          "content": {
+            "type": "string",
+            "description": "New file content to write"
+          }
+        },
+        "required": [
+          "file_path",
+          "content"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "rollback_task",
+      "description": "Restores all workspace files modified during a task to their exact pre-task snapshot backups.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target_task_id": {
+            "type": "string",
+            "description": "Task ID whose modifications should be rolled back",
+            "default": ""
+          }
+        },
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Standard workspace operation."
+    },
+    {
+      "name": "execute_command",
+      "description": "Executes a safe PowerShell command inside the workspace directory, capturing stdout, stderr, and exit code.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The command to run in the workspace"
+          },
+          "timeout_sec": {
+            "type": "number",
+            "description": "Command timeout in seconds",
+            "default": 30
+          }
+        },
+        "required": [
+          "command"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 40,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Standard shell execution within workspace."
+    },
+    {
+      "name": "run_tests",
+      "description": "Executes an automated test command (e.g. pytest, unittest) and inspects test output and return code.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "test_command": {
+            "type": "string",
+            "description": "Test runner command (e.g. 'python -m unittest tests/test_math.py')"
+          }
+        },
+        "required": [
+          "test_command"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 60,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "create_document",
+      "description": "Generates a structured markdown document or report and verifies the file exists on disk.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "Relative path for the document (e.g. docs/summary.md)"
+          },
+          "title": {
+            "type": "string",
+            "description": "Document title",
+            "default": "Report"
+          },
+          "sections": {
+            "type": "object",
+            "description": "Dictionary of section headers and body markdown text, or list/text"
+          },
+          "content": {
+            "type": "string",
+            "description": "Raw Markdown content text if sections are not used",
+            "default": ""
+          }
+        },
+        "required": [
+          "file_path"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "get_system_info",
+      "description": "Returns real OS version, hostname, CPU architecture, working directory, and active listening ports.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 5,
+      "risk_tier": "T0_READ_ONLY",
+      "classification_reason": "Read-only inspection operation."
+    },
+    {
+      "name": "browser_open",
+      "description": "Navigates to a web page, parses accessibility elements (forms, links, buttons), and extracts clean text.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Target URL to open"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 20,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "browser_click",
+      "description": "Clicks an interactive element, link, or button on the active browser page.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "selector_or_name": {
+            "type": "string",
+            "description": "CSS selector, element ID, or visible text of element"
+          }
+        },
+        "required": [
+          "selector_or_name"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 15,
+      "risk_tier": "T2_CONSEQUENTIAL",
+      "classification_reason": "Consequential web transaction or form submission."
+    },
+    {
+      "name": "browser_type",
+      "description": "Enters text into an input or textarea element on the active web page.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "selector_or_name": {
+            "type": "string",
+            "description": "CSS selector, element ID, or name of input"
+          },
+          "text": {
+            "type": "string",
+            "description": "Text string to enter"
+          }
+        },
+        "required": [
+          "selector_or_name",
+          "text"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "browser_download",
+      "description": "Downloads a file from a URL safely into the task workspace downloads directory.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "URL of file to download"
+          },
+          "filename": {
+            "type": "string",
+            "description": "Optional target filename"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 30,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "desktop_inspect_screen",
+      "description": "Takes a real screenshot of the physical desktop display for visual inspection.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "output_filename": {
+            "type": "string",
+            "description": "Filename for screenshot"
+          }
+        },
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T0_READ_ONLY",
+      "classification_reason": "Read-only inspection operation."
+    },
+    {
+      "name": "desktop_list_windows",
+      "description": "Lists all visible running desktop applications with titles, bounds, and active focus status.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T0_READ_ONLY",
+      "classification_reason": "Read-only inspection operation."
+    },
+    {
+      "name": "desktop_inspect_project",
+      "description": "Recursively scans a development project directory, returning tree structure, file count, and key manifests.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project_path": {
+            "type": "string",
+            "description": "Path to project directory"
+          },
+          "max_depth": {
+            "type": "number",
+            "description": "Maximum recursion depth",
+            "default": 3
+          }
+        },
+        "required": [
+          "project_path"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 15,
+      "risk_tier": "T0_READ_ONLY",
+      "classification_reason": "Read-only inspection operation."
+    },
+    {
+      "name": "desktop_modify_and_test",
+      "description": "Applies verified code edits to a file and executes unit tests to observe outcomes.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "File to modify"
+          },
+          "content": {
+            "type": "string",
+            "description": "New file content"
+          },
+          "test_command": {
+            "type": "string",
+            "description": "Test command to execute"
+          },
+          "cwd": {
+            "type": "string",
+            "description": "Working directory for test"
+          }
+        },
+        "required": [
+          "file_path",
+          "content",
+          "test_command"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 40,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "browser_get_page_info",
+      "description": "Returns URL, page title, status code, interactive elements count, forms count, and untrusted content provenance.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tab_id": {
+            "type": "string",
+            "description": "Optional target tab ID"
+          }
+        },
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T0_READ_ONLY",
+      "classification_reason": "Read-only inspection operation."
+    },
+    {
+      "name": "browser_extract_content",
+      "description": "Extracts structured semantic content: headings, paragraphs, tables (in Markdown), and links with prompt-injection defense tags.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tab_id": {
+            "type": "string",
+            "description": "Optional target tab ID"
+          }
+        },
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 15,
+      "risk_tier": "T0_READ_ONLY",
+      "classification_reason": "Read-only inspection operation."
+    },
+    {
+      "name": "browser_inspect_elements",
+      "description": "Filters and inspects interactive buttons, inputs, links, and forms matching role, tag, or text query.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "description": "Optional accessibility role (e.g. button, link, input)"
+          },
+          "tag": {
+            "type": "string",
+            "description": "Optional HTML tag (e.g. button, a, input, select)"
+          },
+          "query": {
+            "type": "string",
+            "description": "Optional text search query to match element name or selector"
+          },
+          "tab_id": {
+            "type": "string",
+            "description": "Optional target tab ID"
+          }
+        },
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T0_READ_ONLY",
+      "classification_reason": "Read-only inspection operation."
+    },
+    {
+      "name": "browser_summarize_page",
+      "description": "Provides an executive structured summary of the active webpage, main interactive options, and key links.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tab_id": {
+            "type": "string",
+            "description": "Optional target tab ID"
+          }
+        },
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T0_READ_ONLY",
+      "classification_reason": "Read-only inspection operation."
+    },
+    {
+      "name": "browser_select",
+      "description": "Selects an option from a <select> dropdown element on the active page.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "selector_or_name": {
+            "type": "string",
+            "description": "CSS selector, ID, or name of the select dropdown"
+          },
+          "value": {
+            "type": "string",
+            "description": "Option value or text to select"
+          },
+          "tab_id": {
+            "type": "string",
+            "description": "Optional target tab ID"
+          }
+        },
+        "required": [
+          "selector_or_name",
+          "value"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "browser_toggle",
+      "description": "Toggles the checked state of a checkbox or radio button element.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "selector_or_name": {
+            "type": "string",
+            "description": "CSS selector, ID, or name of the checkbox/radio"
+          },
+          "tab_id": {
+            "type": "string",
+            "description": "Optional target tab ID"
+          }
+        },
+        "required": [
+          "selector_or_name"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "browser_scroll",
+      "description": "Scrolls up or down on the active webpage by a specified pixel amount.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "direction": {
+            "type": "string",
+            "description": "Scroll direction: 'up' or 'down'",
+            "default": "down"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Pixel amount to scroll (default 500)",
+            "default": 500
+          },
+          "tab_id": {
+            "type": "string",
+            "description": "Optional target tab ID"
+          }
+        },
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "browser_submit_form",
+      "description": "Submits form data to the target action URL. Evaluated by security policy for consequential actions.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "form_id_or_action": {
+            "type": "string",
+            "description": "Form ID or action URL"
+          },
+          "data": {
+            "type": "object",
+            "description": "Dictionary of form input field key-value pairs"
+          },
+          "tab_id": {
+            "type": "string",
+            "description": "Optional target tab ID"
+          }
+        },
+        "required": [
+          "form_id_or_action",
+          "data"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 20,
+      "risk_tier": "T2_CONSEQUENTIAL",
+      "classification_reason": "Consequential web transaction or form submission."
+    },
+    {
+      "name": "browser_new_tab",
+      "description": "Opens a new browser tab with optional initial URL and makes it active.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Initial URL for new tab (default 'about:blank')",
+            "default": "about:blank"
+          }
+        },
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 15,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "browser_switch_tab",
+      "description": "Switches the active browser tab pointer to the specified tab ID.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tab_id": {
+            "type": "string",
+            "description": "Target tab ID to activate"
+          }
+        },
+        "required": [
+          "tab_id"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 5,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "browser_close_tab",
+      "description": "Closes the specified or currently active browser tab.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tab_id": {
+            "type": "string",
+            "description": "Optional target tab ID (defaults to active tab)"
+          }
+        },
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 5,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "browser_list_tabs",
+      "description": "Lists metadata for all currently open browser tabs.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 5,
+      "risk_tier": "T0_READ_ONLY",
+      "classification_reason": "Read-only inspection operation."
+    },
+    {
+      "name": "browser_upload",
+      "description": "Stages and validates an authorized local workspace file for upload via an input element.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "selector_or_name": {
+            "type": "string",
+            "description": "CSS selector or element name for file input"
+          },
+          "file_path": {
+            "type": "string",
+            "description": "Path to file inside workspace to upload"
+          },
+          "tab_id": {
+            "type": "string",
+            "description": "Optional target tab ID"
+          }
+        },
+        "required": [
+          "selector_or_name",
+          "file_path"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 15,
+      "risk_tier": "T2_CONSEQUENTIAL",
+      "classification_reason": "Uploading local workspace files to external web service requires explicit authorization."
+    },
+    {
+      "name": "browser_search",
+      "description": "Performs multi-source web search with real attribution links, titles, and extracted article snippets.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search query keywords"
+          },
+          "num_results": {
+            "type": "number",
+            "description": "Maximum results to retrieve (default 5)",
+            "default": 5
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 15,
+      "risk_tier": "T0_READ_ONLY",
+      "classification_reason": "Read-only inspection operation."
+    },
+    {
+      "name": "browser_back",
+      "description": "Navigates back to the preceding URL in the active tab history.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tab_id": {
+            "type": "string",
+            "description": "Optional target tab ID"
+          }
+        },
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 15,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "browser_forward",
+      "description": "Navigates forward in the active tab history.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tab_id": {
+            "type": "string",
+            "description": "Optional target tab ID"
+          }
+        },
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 15,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "browser_refresh",
+      "description": "Reloads the active webpage in the specified tab.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tab_id": {
+            "type": "string",
+            "description": "Optional target tab ID"
+          }
+        },
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 15,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "desktop_focus_window",
+      "description": "Brings the window matching the title or keyword to foreground and activates it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title_or_keyword": {
+            "type": "string",
+            "description": "Application window title or search keyword"
+          }
+        },
+        "required": [
+          "title_or_keyword"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "desktop_mouse_click",
+      "description": "Simulates a physical mouse click at specific (x, y) desktop screen coordinates with optional target window verification.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number",
+            "description": "X coordinate on the desktop"
+          },
+          "y": {
+            "type": "number",
+            "description": "Y coordinate on the desktop"
+          },
+          "button": {
+            "type": "string",
+            "description": "Mouse button: 'left', 'right', or 'middle'",
+            "default": "left"
+          },
+          "clicks": {
+            "type": "number",
+            "description": "Number of clicks (1 for single, 2 for double)",
+            "default": 1
+          },
+          "expected_window_title": {
+            "type": "string",
+            "description": "Optional expected target window title to verify before clicking"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "desktop_mouse_move",
+      "description": "Moves the mouse cursor to specific (x, y) desktop screen coordinates.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number",
+            "description": "Target X coordinate"
+          },
+          "y": {
+            "type": "number",
+            "description": "Target Y coordinate"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "desktop_type_text",
+      "description": "Types text keystrokes into the currently focused window with target context verification and structured credential masking.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text string to type"
+          },
+          "interval": {
+            "type": "number",
+            "description": "Keystroke interval in seconds",
+            "default": 0.01
+          },
+          "expected_window_title": {
+            "type": "string",
+            "description": "Optional expected target window title to verify before typing"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 15,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "desktop_press_key",
+      "description": "Presses a keyboard key or hotkey combination (e.g. 'enter', 'tab', 'esc', 'ctrl+s').",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Key name or hotkey combination (e.g. 'enter', 'tab', 'ctrl+c')"
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "desktop_scroll",
+      "description": "Simulates vertical mouse wheel scrolling on the active desktop window.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "clicks": {
+            "type": "number",
+            "description": "Number of scroll clicks (default 3)",
+            "default": 3
+          },
+          "direction": {
+            "type": "string",
+            "description": "Direction: 'up' or 'down'",
+            "default": "down"
+          }
+        },
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T1_REVERSIBLE",
+      "classification_reason": "Reversible workspace or browser operation within authorized bounds."
+    },
+    {
+      "name": "desktop_inspect_ui_state",
+      "description": "Returns screen resolution, currently active window title, visible windows count, and top window titles.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T0_READ_ONLY",
+      "classification_reason": "Read-only inspection operation."
+    },
+    {
+      "name": "desktop_launch_app",
+      "description": "Launches a desktop executable or application by path or command.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "app_name": {
+            "type": "string",
+            "description": "Application path, command, or executable name"
+          },
+          "args": {
+            "type": "array",
+            "description": "Optional command-line arguments list"
+          }
+        },
+        "required": [
+          "app_name"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 15,
+      "risk_tier": "T2_CONSEQUENTIAL",
+      "classification_reason": "Starting or terminating desktop applications alters host environment."
+    },
+    {
+      "name": "desktop_close_app",
+      "description": "Gracefully closes or terminates an application process by process name.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "process_name": {
+            "type": "string",
+            "description": "Name of the process to terminate"
+          }
+        },
+        "required": [
+          "process_name"
+        ]
+      },
+      "requires_permission": false,
+      "timeout_sec": 10,
+      "risk_tier": "T2_CONSEQUENTIAL",
+      "classification_reason": "Starting or terminating desktop applications alters host environment."
+    }
+  ]
+}

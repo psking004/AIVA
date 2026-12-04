@@ -1,0 +1,12 @@
+{
+  "task_id": "task_9c79a97fe45d",
+  "files": [
+    "docs/visual/aiva_acceptance/live_voice/artifacts/acceptance_test_report.md"
+  ],
+  "bytes": 933,
+  "capabilities": [],
+  "consumed_tokens": [],
+  "circuit_breaker_tripped": false,
+  "created_at": 1795162132.1314635,
+  "updated_at": 1795162132.1352522
+}

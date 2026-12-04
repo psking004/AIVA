@@ -1,0 +1,151 @@
+{
+  "task_id": "task_59d765c0cd79",
+  "user_objective": "Inspect the AIVA memory subsystem in packages/memory, inspect the files, and identify its main components and architectural classes.",
+  "status": "COMPLETED_VERIFIED",
+  "steps": [
+    {
+      "step_id": "step_1",
+      "description": "I need to inspect the AIVA memory subsystem in `packages/memory`. I will start by searching for files or listing directory contents in `packages/memory` to see what classes and components exist.",
+      "tool_id": "execute_command",
+      "tool_args": {
+        "command": "dir packages\\memory /s",
+        "timeout_sec": 30
+      },
+      "status": "FAILED",
+      "result": {
+        "success": false,
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "dir : Second path fragment must not be a drive or UNC name.\nParameter name: path2\nAt line:1 char:1\n+ dir packages\\memory /s\n+ ~~~~~~~~~~~~~~~~~~~~~~\n    + CategoryInfo          : InvalidArgument: (C:\\Users\\bhara\\AIVA\\packages\\memory:String) [Get-ChildItem], ArgumentE \n   xception\n    + FullyQualifiedErrorId : DirArgumentError,Microsoft.PowerShell.Commands.GetChildItemCommand",
+        "duration_ms": 350.9
+      },
+      "observation": "Action FAILED: dir : Second path fragment must not be a drive or UNC name.\nParameter name: path2\nAt line:1 char:1\n+ dir packages\\memory /s\n+ ~~~~~~~~~~~~~~~~~~~~~~\n    + CategoryInfo          : InvalidArgument: (C:\\Users\\bhara\\AIVA\\packages\\memory:String) [Get-ChildItem], ArgumentE \n   xception\n    + FullyQualifiedErrorId : DirArgumentError,Microsoft.PowerShell.Commands.GetChildItemCommand",
+      "error": "dir : Second path fragment must not be a drive or UNC name.\nParameter name: path2\nAt line:1 char:1\n+ dir packages\\memory /s\n+ ~~~~~~~~~~~~~~~~~~~~~~\n    + CategoryInfo          : InvalidArgument: (C:\\Users\\bhara\\AIVA\\packages\\memory:String) [Get-ChildItem], ArgumentE \n   xception\n    + FullyQualifiedErrorId : DirArgumentError,Microsoft.PowerShell.Commands.GetChildItemCommand",
+      "started_at": 1795103002.209541,
+      "completed_at": 1795103002.574929
+    },
+    {
+      "step_id": "step_2",
+      "description": "The PowerShell command `dir packages\\memory /s` failed because of how PowerShell interprets path arguments in this context. I will use `search_code` or `execute_command` with `cmd /c dir packages\\memory /s` or list files properly.",
+      "tool_id": "execute_command",
+      "tool_args": {
+        "command": "cmd /c dir packages\\memory /s",
+        "timeout_sec": 30
+      },
+      "status": "COMPLETED",
+      "result": {
+        "success": true,
+        "exit_code": 0,
+        "stdout": "Volume in drive C is Windows\n Volume Serial Number is 12FE-C32B\n\n Directory of C:\\Users\\bhara\\AIVA\\packages\\memory\n\n19-11-2026  19:56    <DIR>          .\n18-11-2026  18:40    <DIR>          ..\n18-11-2026  17:53             6,827 adaptation_engine.py\n18-11-2026  17:52            22,015 adaptive_profile.py\n19-11-2026  19:56             5,237 context_assembler.py\n19-11-2026  20:36            16,201 ingestion.py\n19-11-2026  20:36            16,295 memory_manager.py\n19-11-2026  20:01             5,384 models.py\n19-11-2026  20:04             7,161 retrieval.py\n19-11-2026  19:53             7,168 storage.py\n19-11-2026  19:56             7,935 sync.py\n18-11-2026  17:53             4,078 vision_lens_integrator.py\n19-11-2026  19:57             1,550 __init__.py\n19-11-2026  20:43    <DIR>          __pycache__\n              11 File(s)         99,851 bytes\n\n Directory of C:\\Users\\bhara\\AIVA\\packages\\memory\\__pycache__\n\n19-11-2026  20:43    <DIR>          .\n19-11-2026  19:56    <DIR>          ..\n18-11-2026  17:58             8,156 adaptation_engine.cpython-312.pyc\n18-11-2026  17:58            27,023 adaptive_profile.cpython-312.pyc\n19-11-2026  20:01             6,524 context_assembler.cpython-312.pyc\n19-11-2026  20:43            16,336 ingestion.cpython-312.pyc\n19-11-2026  20:43            21,150 memory_manager.cpython-312.pyc\n19-11-2026  20:01             7,384 models.cpython-312.pyc\n19-11-2026  20:04             8,283 retrieval.cpython-312.pyc\n19-11-2026  20:01            11,330 storage.cpython-312.pyc\n19-11-2026  20:01             9,362 sync.cpython-312.pyc\n18-11-2026  17:58             4,237 vision_lens_integrator.cpython-312.pyc\n19-11-2026  20:01             1,419 __init__.cpython-312.pyc\n              11 File(s)        121,204 bytes\n\n     Total Files Listed:\n              22 File(s)        221,055 bytes\n               5 Dir(s)  613,681,352,704 bytes free",
+        "stderr": "",
+        "duration_ms": 314.18
+      },
+      "observation": "STDOUT:\nVolume in drive C is Windows\n Volume Serial Number is 12FE-C32B\n\n Directory of C:\\Users\\bhara\\AIVA\\packages\\memory\n\n19-11-2026  19:56    <DIR>          .\n18-11-2026  18:40    <DIR>          ..\n18-11-2026  17:53             6,827 adaptation_engine.py\n18-11-2026  17:52            22,015 adaptive_profile.py\n19-11-2026  19:56             5,237 context_assembler.py\n19-11-2026  20:36            16,201 ingestion.py\n19-11-2026  20:36            16,295 memory_manager.py\n19-11-2026  20:01             5,384 models.py\n19-11-2026  20:04             7,161 retrieval.py\n19-11-2026  19:53             7,168 storage.py\n19-11-2026  19:56             7,935 sync.py\n18-11-2026  17:53             4,078 vision_lens_integrator.py\n19-11-2026  19:57             1,550 __init__.py\n19-11-2026  20:43    <DIR>          __pycache__\n              11 File(s)         99,851 bytes\n\n Directory of C:\\Users\\bhara\\AIVA\\packages\\memory\\__pycache__\n\n19-11-2026  20:43    <DIR>          .\n19-11-2026  19:56    <DIR>          ..\n18-",
+      "error": null,
+      "started_at": 1795103018.697401,
+      "completed_at": 1795103019.028778
+    },
+    {
+      "step_id": "step_3",
+      "description": "I have successfully listed the files in `packages/memory`. Now I will inspect `__init__.py`, `memory_manager.py`, and other key files to identify the main components and architectural classes of the AIVA memory subsystem.",
+      "tool_id": "read_file",
+      "tool_args": {
+        "file_path": "packages/memory/__init__.py",
+        "start_line": 1,
+        "end_line": 100
+      },
+      "status": "COMPLETED",
+      "result": {
+        "success": true,
+        "file": "packages/memory/__init__.py",
+        "total_lines": 57,
+        "start_line": 1,
+        "end_line": 57,
+        "content": "\"\"\"AIVA Memory & Adaptive Intelligence Architecture Package.\"\"\"\n\nfrom packages.memory.memory_manager import MemoryManager\nfrom packages.memory.adaptive_profile import (\n    AdaptiveProfile,\n    LearnedObservation,\n    ObservationCategory,\n    ObservationSource,\n    ObservationStatus,\n)\nfrom packages.memory.adaptation_engine import PersonalAdaptationEngine\nfrom packages.memory.vision_lens_integrator import VisionLensIntegrator\n\n# Phase 4 Structured Memory\nfrom packages.memory.models import (\n    MemoryCategory,\n    MemoryRecord,\n    MemorySourceType,\n    PrivacyLevel,\n    PROHIBITED_PROFILE_PATTERNS,\n)\nfrom packages.memory.storage import DurableMemoryStore\nfrom packages.memory.ingestion import MemoryIngestionEngine\nfrom packages.memory.retrieval import (\n    IntelligentMemoryRetriever,\n    RetrievalReceipt,\n    ScoredMemory,\n)\nfrom packages.memory.context_assembler import ContextAssembler\nfrom packages.memory.sync import (\n    CrossNodeMemorySynchronizer,\n    MemoryTombstone,\n)\n\n__all__ = [\n    \"MemoryManager\",\n    \"AdaptiveProfile\",\n    \"LearnedObservation\",\n    \"ObservationCategory\",\n    \"ObservationSource\",\n    \"ObservationStatus\",\n    \"PersonalAdaptationEngine\",\n    \"VisionLensIntegrator\",\n    \"MemoryCategory\",\n    \"MemoryRecord\",\n    \"MemorySourceType\",\n    \"PrivacyLevel\",\n    \"PROHIBITED_PROFILE_PATTERNS\",\n    \"DurableMemoryStore\",\n    \"MemoryIngestionEngine\",\n    \"IntelligentMemoryRetriever\",\n    \"RetrievalReceipt\",\n    \"ScoredMemory\",\n    \"ContextAssembler\",\n    \"CrossNodeMemorySynchronizer\",\n    \"MemoryTombstone\",\n]\n"
+      },
+      "observation": "{\n  \"success\": true,\n  \"file\": \"packages/memory/__init__.py\",\n  \"total_lines\": 57,\n  \"start_line\": 1,\n  \"end_line\": 57,\n  \"content\": \"\\\"\\\"\\\"AIVA Memory & Adaptive Intelligence Architecture Package.\\\"\\\"\\\"\\n\\nfrom packages.memory.memory_manager import MemoryManager\\nfrom packages.memory.adaptive_profile import (\\n    AdaptiveProfile,\\n    LearnedObservation,\\n    ObservationCategory,\\n    ObservationSource,\\n    ObservationStatus,\\n)\\nfrom packages.memory.adaptation_engine import PersonalAdaptationEngine\\nfrom packages.memory.vision_lens_integrator import VisionLensIntegrator\\n\\n# Phase 4 Structured Memory\\nfrom packages.memory.models import (\\n    MemoryCategory,\\n    MemoryRecord,\\n    MemorySourceType,\\n    PrivacyLevel,\\n    PROHIBITED_PROFILE_PATTERNS,\\n)\\nfrom packages.memory.storage import DurableMemoryStore\\nfrom packages.memory.ingestion import MemoryIngestionEngine\\nfrom packages.memory.retrieval import (\\n    IntelligentMemoryRetriever,\\n    RetrievalReceipt,\\n    ScoredMemory",
+      "error": null,
+      "started_at": 1795103091.4888709,
+      "completed_at": 1795103091.5056913
+    },
+    {
+      "step_id": "step_4",
+      "description": "I will now read the rest of `packages/memory/__init__.py` to see all exports.",
+      "tool_id": "read_file",
+      "tool_args": {
+        "file_path": "packages/memory/__init__.py",
+        "start_line": 40,
+        "end_line": 100
+      },
+      "status": "COMPLETED",
+      "result": {
+        "success": true,
+        "file": "packages/memory/__init__.py",
+        "total_lines": 57,
+        "start_line": 40,
+        "end_line": 57,
+        "content": "    \"ObservationSource\",\n    \"ObservationStatus\",\n    \"PersonalAdaptationEngine\",\n    \"VisionLensIntegrator\",\n    \"MemoryCategory\",\n    \"MemoryRecord\",\n    \"MemorySourceType\",\n    \"PrivacyLevel\",\n    \"PROHIBITED_PROFILE_PATTERNS\",\n    \"DurableMemoryStore\",\n    \"MemoryIngestionEngine\",\n    \"IntelligentMemoryRetriever\",\n    \"RetrievalReceipt\",\n    \"ScoredMemory\",\n    \"ContextAssembler\",\n    \"CrossNodeMemorySynchronizer\",\n    \"MemoryTombstone\",\n]\n"
+      },
+      "observation": "{\n  \"success\": true,\n  \"file\": \"packages/memory/__init__.py\",\n  \"total_lines\": 57,\n  \"start_line\": 40,\n  \"end_line\": 57,\n  \"content\": \"    \\\"ObservationSource\\\",\\n    \\\"ObservationStatus\\\",\\n    \\\"PersonalAdaptationEngine\\\",\\n    \\\"VisionLensIntegrator\\\",\\n    \\\"MemoryCategory\\\",\\n    \\\"MemoryRecord\\\",\\n    \\\"MemorySourceType\\\",\\n    \\\"PrivacyLevel\\\",\\n    \\\"PROHIBITED_PROFILE_PATTERNS\\\",\\n    \\\"DurableMemoryStore\\\",\\n    \\\"MemoryIngestionEngine\\\",\\n    \\\"IntelligentMemoryRetriever\\\",\\n    \\\"RetrievalReceipt\\\",\\n    \\\"ScoredMemory\\\",\\n    \\\"ContextAssembler\\\",\\n    \\\"CrossNodeMemorySynchronizer\\\",\\n    \\\"MemoryTombstone\\\",\\n]\\n\"\n}",
+      "error": null,
+      "started_at": 1795103106.0290163,
+      "completed_at": 1795103106.0479171
+    },
+    {
+      "step_id": "step_5",
+      "description": "Let's read `memory_manager.py` to see the core orchestration class `MemoryManager`.",
+      "tool_id": "read_file",
+      "tool_args": {
+        "file_path": "packages/memory/memory_manager.py",
+        "start_line": 1,
+        "end_line": 150
+      },
+      "status": "COMPLETED",
+      "result": {
+        "success": true,
+        "file": "packages/memory/memory_manager.py",
+        "total_lines": 415,
+        "start_line": 1,
+        "end_line": 150,
+        "content": "\"\"\"AIVA 2.0 / Phase 4 - Multi-Tier Memory & Adaptive Intelligence Architecture.\n\nManages 6 distinct cognitive memory layers + Phase 4 Persistent Context:\n1. Short-Term Conversation Memory (recent conversational turns)\n2. Working Memory (active task scratchpad and intermediate execution facts)\n3. Long-Term Preferences (user habits, preferred language, voice pitch, traits)\n4. Project Memory (workspace paths, repo stack, architectural decisions)\n5. Task Execution Memory (historical task success rates, tool latencies, retry logs)\n6. Adaptive Intelligence & Behavioral Profile (evidence-based habit learning,\n   transparent user control, anticipatory assistance, and Vision Lens integration)\n\nPhase 4 Enhancements:\n- Durable, structured MemoryRecord storage with atomic JSON writes\n- MemoryIngestionEngine (explicit preferences, project continuity, anti-poisoning)\n- IntelligentMemoryRetriever (multi-criteria ranking, project isolation, budget capping)\n- ContextAssembler (bounded context injection for Dialogue, Agent, and Swarm)\n- CrossNodeMemorySynchronizer (tombstones, conflict resolution, offline resilience)\n\"\"\"\n\nfrom __future__ import annotations\n\nimport json\nimport logging\nimport os\nimport threading\nimport time\nfrom pathlib import Path\nfrom typing import Any, Dict, List, Optional\n\nfrom packages.memory.adaptive_profile import (\n    AdaptiveProfile,\n    LearnedObservation,\n    ObservationCategory,\n    ObservationSource,\n    ObservationStatus,\n)\nfrom packages.memory.adaptation_engine import PersonalAdaptationEngine\nfrom packages.memory.vision_lens_integrator import VisionLensIntegrator\n\n# Phase 4 Modules\nfrom packages.memory.models import (\n    MemoryCategory,\n    MemoryRecord,\n    MemorySourceType,\n    PrivacyLevel,\n)\nfrom packages.memory.storage import DurableMemoryStore\nfrom packages.memory.ingestion import MemoryIngestionEngine\nfrom packages.memory.retrieval import IntelligentMemoryRetriever, RetrievalReceipt\nfrom packages.memory.context_assembler import ContextAssembler\nfrom packages.memory.sync import CrossNodeMemorySynchronizer, MemoryTombstone\n\nlogger = logging.getLogger(\"MemoryManager\")\n\n\nclass MemoryManager:\n    \"\"\"Unified memory manager across hierarchical cognitive tiers and Phase 4 persistent context.\"\"\"\n\n    def __init__(self, storage_dir: Optional[str] = None, node_id: str = \"PC-B\"):\n        base_dir = Path(__file__).resolve().parent.parent.parent\n        self.storage_dir = Path(storage_dir) if storage_dir else base_dir / \"backend\" / \"data\" / \"memory\"\n        self.storage_dir.mkdir(parents=True, exist_ok=True)\n        self.node_id = node_id\n        self._lock = threading.Lock()\n\n        # In-memory structures\n        self.short_term: List[Dict[str, Any]] = []\n        self.working_memory: Dict[str, Any] = {}\n        self.long_term_prefs: Dict[str, Any] = {\n            \"user_name\": \"Bharath\",\n            \"assistant_name\": \"AIVA\",\n            \"voice_id\": \"af_bella\",\n            \"voice_speed\": 1.05,\n            \"preferred_languages\": [\"en-US\", \"ta-IN\", \"tanglish\"],\n            \"communication_style\": \"warm_direct_intelligent\",\n            \"conciseness\": \"adaptive\",\n        }\n        self.project_memory: Dict[str, Any] = {\n            \"workspace_root\": r\"C:\\Users\\bhara\\AIVA\",\n            \"primary_node\": \"PC-B (10.16.177.59)\",\n            \"compute_node\": \"PC-A (10.16.177.194)\",\n            \"mobile_node\": \"iQOO Neo 10 (10.16.177.243)\",\n            \"architecture\": \"Tri-Node Sovereign Distributed Fabric\",\n        }\n\n        # Tier 6: Adaptive Profile & Intelligence Engines\n        self.adaptive_profile = AdaptiveProfile(\n            storage_path=self.storage_dir / \"adaptive_profile.json\"\n        )\n        self.adaptation_engine = PersonalAdaptationEngine(self.adaptive_profile)\n        self.vision_lens = VisionLensIntegrator(self.adaptive_profile)\n\n        # Phase 4: Durable Memory Store, Ingestion, Retrieval, Assembly & Sync\n        self.durable_store = DurableMemoryStore(\n            storage_path=str(self.storage_dir / \"durable_memory.json\")\n        )\n        self.ingestion = MemoryIngestionEngine(self.durable_store)\n        self.retriever = IntelligentMemoryRetriever(self.durable_store)\n        self.assembler = ContextAssembler(self.retriever)\n        self.synchronizer = CrossNodeMemorySynchronizer(self.durable_store, node_id=self.node_id)\n\n        self._load_persisted()\n\n    def _load_persisted(self) -> None:\n        \"\"\"Loads persisted long-term preferences and project memory from disk.\"\"\"\n        prefs_file = self.storage_dir / \"preferences.json\"\n        if prefs_file.exists():\n            try:\n                self.long_term_prefs.update(json.loads(prefs_file.read_text(encoding=\"utf-8\")))\n            except Exception as e:\n                logger.warning(f\"Failed to load preferences: {e}\")\n\n        proj_file = self.storage_dir / \"project_memory.json\"\n        if proj_file.exists():\n            try:\n                self.project_memory.update(json.loads(proj_file.read_text(encoding=\"utf-8\")))\n            except Exception as e:\n                logger.warning(f\"Failed to load project memory: {e}\")\n\n    def _persist(self) -> None:\n        \"\"\"Saves persistent legacy tiers to disk atomically.\"\"\"\n        try:\n            (self.storage_dir / \"preferences.json\").write_text(json.dumps(self.long_term_prefs, indent=2), encoding=\"utf-8\")\n            (self.storage_dir / \"project_memory.json\").write_text(json.dumps(self.project_memory, indent=2), encoding=\"utf-8\")\n        except Exception as e:\n            logger.error(f\"Memory persistence error: {e}\")\n\n    # Tier 1: Short-term conversation memory\n    def add_turn(self, role: str, text: str, metadata: Optional[Dict[str, Any]] = None) -> None:\n        with self._lock:\n            self.short_term.append({\n                \"role\": role,\n                \"text\": text,\n                \"timestamp\": time.time(),\n                \"metadata\": metadata or {},\n            })\n            if len(self.short_term) > 30:\n                self.short_term = self.short_term[-30:]\n\n        # Also inspect user turns for explicit preferences or corrections\n        if role.lower() in (\"user\", \"human\"):\n            try:\n                self.ingestion.ingest_user_statement(text, source=\"conversation\")\n            except Exception as ex:\n                logger.debug(f\"Turn ingestion pass-through: {ex}\")\n\n    def get_recent_turns(self, count: int = 6) -> List[Dict[str, Any]]:\n        with self._lock:\n            return list(self.short_term[-count:])\n\n"
+      },
+      "observation": "{\n  \"success\": true,\n  \"file\": \"packages/memory/memory_manager.py\",\n  \"total_lines\": 415,\n  \"start_line\": 1,\n  \"end_line\": 150,\n  \"content\": \"\\\"\\\"\\\"AIVA 2.0 / Phase 4 - Multi-Tier Memory & Adaptive Intelligence Architecture.\\n\\nManages 6 distinct cognitive memory layers + Phase 4 Persistent Context:\\n1. Short-Term Conversation Memory (recent conversational turns)\\n2. Working Memory (active task scratchpad and intermediate execution facts)\\n3. Long-Term Preferences (user habits, preferred language, voice pitch, traits)\\n4. Project Memory (workspace paths, repo stack, architectural decisions)\\n5. Task Execution Memory (historical task success rates, tool latencies, retry logs)\\n6. Adaptive Intelligence & Behavioral Profile (evidence-based habit learning,\\n   transparent user control, anticipatory assistance, and Vision Lens integration)\\n\\nPhase 4 Enhancements:\\n- Durable, structured MemoryRecord storage with atomic JSON writes\\n- MemoryIngestionEngine (explicit preferences, project cont",
+      "error": null,
+      "started_at": 1795103169.5707102,
+      "completed_at": 1795103169.5983846
+    },
+    {
+      "step_id": "step_6",
+      "description": "Let's read further in `memory_manager.py` to see the methods and architecture.",
+      "tool_id": "read_file",
+      "tool_args": {
+        "file_path": "packages/memory/memory_manager.py",
+        "start_line": 151,
+        "end_line": 300
+      },
+      "status": "COMPLETED",
+      "result": {
+        "success": true,
+        "file": "packages/memory/memory_manager.py",
+        "total_lines": 415,
+        "start_line": 151,
+        "end_line": 300,
+        "content": "    # Tier 2: Working memory (Scratchpad for active tasks)\n    def set_working_fact(self, key: str, value: Any) -> None:\n        with self._lock:\n            self.working_memory[key] = {\n                \"value\": value,\n                \"updated_at\": time.time(),\n            }\n\n    def get_working_fact(self, key: str) -> Optional[Any]:\n        with self._lock:\n            item = self.working_memory.get(key)\n            return item[\"value\"] if item else None\n\n    def clear_working_memory(self) -> None:\n        with self._lock:\n            self.working_memory.clear()\n\n    # Tier 3: Long-term preferences\n    def set_preference(self, key: str, value: Any) -> None:\n        with self._lock:\n            self.long_term_prefs[key] = value\n            self._persist()\n\n        # Mirror into Phase 4 Durable Store\n        try:\n            rec = MemoryRecord(\n                category=MemoryCategory.EXPLICIT_PREFERENCE,\n                key=key,\n                content=value,\n                source=\"set_preference\",\n                source_type=MemorySourceType.USER_INSTRUCTION,\n                is_explicit=True,\n                privacy_level=PrivacyLevel.SENSITIVE,\n            )\n            self.durable_store.save_memory(rec)\n        except Exception as ex:\n            logger.debug(f\"Durable preference mirror: {ex}\")\n\n    def get_preference(self, key: str, default: Any = None) -> Any:\n        with self._lock:\n            val = self.long_term_prefs.get(key)\n            if val is not None:\n                return val\n        # Check durable store\n        rec = self.durable_store.get_by_key(MemoryCategory.EXPLICIT_PREFERENCE, key)\n        if rec:\n            if isinstance(rec.content, dict):\n                return rec.content.get(\"preference\") or rec.content.get(\"preferred\") or rec.content\n            return rec.content\n        return default\n\n    # Tier 4: Project memory\n    def record_project_fact(self, key: str, value: Any) -> None:\n        with self._lock:\n            self.project_memory[key] = value\n            self._persist()\n\n    def get_project_fact(self, key: str) -> Optional[Any]:\n        with self._lock:\n            return self.project_memory.get(key)\n\n    # Tier 6: Adaptive Intelligence Accessors\n    def learn_user_preference(\n        self,\n        key: str,\n        category: ObservationCategory,\n        description: str,\n        value: Any,\n        source: ObservationSource = ObservationSource.CONVERSATION,\n        evidence: Optional[str] = None,\n        is_explicit: bool = False,\n    ) -> Optional[LearnedObservation]:\n        \"\"\"Observes and updates user preferences, habits, or behavioral patterns.\"\"\"\n        return self.adaptive_profile.record_observation(\n            key=key,\n            category=category,\n            description=description,\n            value=value,\n            source=source,\n            evidence=evidence,\n            is_explicit_fact=is_explicit,\n        )\n\n    # =========================================================================\n    # Phase 4: Core Memory API\n    # =========================================================================\n\n    def ingest_user_statement(\n        self,\n        text: str,\n        source: str = \"conversation\",\n        project_id: Optional[str] = None,\n    ) -> Optional[MemoryRecord]:\n        \"\"\"Ingests explicit user preference, style, or correction from conversation.\"\"\"\n        return self.ingestion.ingest_user_statement(text, source=source, project_id=project_id)\n\n    def record_project_decision(\n        self,\n        project_id: str,\n        architecture: str,\n        decisions: str,\n        constraints: Optional[str] = None,\n        goals: Optional[str] = None,\n        key_files: Optional[List[str]] = None,\n    ) -> MemoryRecord:\n        \"\"\"Ingests architectural decisions and project continuity facts.\"\"\"\n        return self.ingestion.record_project_decision(\n            project_id=project_id,\n            architecture=architecture,\n            decisions=decisions,\n            constraints=constraints,\n            goals=goals,\n            key_files=key_files,\n        )\n\n    def record_task_outcome(\n        self,\n        task_description: str,\n        success: bool,\n        outcome_summary: str,\n        verification_details: str,\n        lessons_learned: Optional[str] = None,\n        project_id: Optional[str] = None,\n        task_id: Optional[str] = None,\n    ) -> MemoryRecord:\n        \"\"\"Ingests verified task receipts and lessons learned.\"\"\"\n        return self.ingestion.record_task_outcome(\n            task_description=task_description,\n            success=success,\n            outcome_summary=outcome_summary,\n            verification_details=verification_details,\n            lessons_learned=lessons_learned,\n            project_id=project_id,\n            task_id=task_id,\n        )\n\n    def record_workflow_observation(\n        self,\n        workflow_name: str,\n        procedure: str,\n        tools_used: Optional[List[str]] = None,\n        project_id: Optional[str] = None,\n    ) -> Optional[MemoryRecord]:\n        \"\"\"Records a repeated workflow observation, promoting it if frequency >= 2.\"\"\"\n        return self.ingestion.record_workflow_observation(\n            workflow_name=workflow_name,\n            procedure=procedure,\n            tools_used=tools_used,\n            project_id=project_id,\n        )\n"
+      },
+      "observation": "{\n  \"success\": true,\n  \"file\": \"packages/memory/memory_manager.py\",\n  \"total_lines\": 415,\n  \"start_line\": 151,\n  \"end_line\": 300,\n  \"content\": \"    # Tier 2: Working memory (Scratchpad for active tasks)\\n    def set_working_fact(self, key: str, value: Any) -> None:\\n        with self._lock:\\n            self.working_memory[key] = {\\n                \\\"value\\\": value,\\n                \\\"updated_at\\\": time.time(),\\n            }\\n\\n    def get_working_fact(self, key: str) -> Optional[Any]:\\n        with self._lock:\\n            item = self.working_memory.get(key)\\n            return item[\\\"value\\\"] if item else None\\n\\n    def clear_working_memory(self) -> None:\\n        with self._lock:\\n            self.working_memory.clear()\\n\\n    # Tier 3: Long-term preferences\\n    def set_preference(self, key: str, value: Any) -> None:\\n        with self._lock:\\n            self.long_term_prefs[key] = value\\n            self._persist()\\n\\n        # Mirror into Phase 4 Durable Store\\n        try:\\n ",
+      "error": null,
+      "started_at": 1795103205.483999,
+      "completed_at": 1795103205.4917445
+    }
+  ],
+  "current_step_index": 5,
+  "artifacts": [],
+  "recovery_state": {},
+  "created_at": 1795102880.7414372,
+  "updated_at": 1795103205.5140991,
+  "error": "Execution timeout exceeded (300.0s)",
+  "metadata": {
+    "start_time": 1795102878.6839957,
+    "provider": "ollama"
+  }
+}

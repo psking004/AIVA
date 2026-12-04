@@ -1,0 +1,41 @@
+{
+  "task_id": "test_task_03_create_doc",
+  "created_at": 1795008839.6899948,
+  "artifacts": [
+    {
+      "name": "AUTONOMOUS_DELIVERABLE.md",
+      "type": "report",
+      "path": "C:\\Users\\bhara\\AIVA\\backend\\data\\workspaces\\test_task_03_create_doc\\artifacts\\AUTONOMOUS_DELIVERABLE.md",
+      "size_bytes": 288,
+      "created_at": 1795008839.6899948
+    },
+    {
+      "name": "AUTONOMOUS_DELIVERABLE.md",
+      "type": "report",
+      "path": "C:\\Users\\bhara\\AIVA\\backend\\data\\workspaces\\test_task_03_create_doc\\artifacts\\AUTONOMOUS_DELIVERABLE.md",
+      "size_bytes": 288,
+      "created_at": 1795008867.436134
+    },
+    {
+      "name": "AUTONOMOUS_DELIVERABLE.md",
+      "type": "report",
+      "path": "C:\\Users\\bhara\\AIVA\\backend\\data\\workspaces\\test_task_03_create_doc\\artifacts\\AUTONOMOUS_DELIVERABLE.md",
+      "size_bytes": 288,
+      "created_at": 1795008879.7731125
+    },
+    {
+      "name": "AUTONOMOUS_DELIVERABLE.md",
+      "type": "report",
+      "path": "C:\\Users\\bhara\\AIVA\\backend\\data\\workspaces\\test_task_03_create_doc\\artifacts\\AUTONOMOUS_DELIVERABLE.md",
+      "size_bytes": 288,
+      "created_at": 1795009304.554297
+    },
+    {
+      "name": "AUTONOMOUS_DELIVERABLE.md",
+      "type": "report",
+      "path": "C:\\Users\\bhara\\AIVA\\backend\\data\\workspaces\\test_task_03_create_doc\\artifacts\\AUTONOMOUS_DELIVERABLE.md",
+      "size_bytes": 288,
+      "created_at": 1795009602.3984606
+    }
+  ]
+}

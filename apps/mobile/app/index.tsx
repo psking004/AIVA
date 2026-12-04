@@ -24,6 +24,7 @@ import {
   PermissionsAndroid,
   KeyboardAvoidingView,
   Linking,
+  DeviceEventEmitter,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -43,6 +44,9 @@ import {
   parseLaunchIntent,
   parseNoteFollowUp,
 } from '../src/services/remote/remote-exec.service';
+import { ApprovalModal, L2ApprovalRequest } from '../src/components/approval-modal';
+import { androidNodeIdentityService } from '../src/services/remote/android-node-identity.service';
+import { resolveGatewayUrl } from '../src/services/remote/fabric-discovery';
 
 // 100% English wake greetings (Cold Start Default)
 export const WAKE_ACKNOWLEDGMENTS_EN = [
@@ -96,6 +100,12 @@ export default function MobileHomeScreen() {
   // Language session flag: default false guarantees 100% English greetings on cold start
   const userSpokeTamilRef = useRef<boolean>(false);
 
+  // Active Conversational Session Controller
+  const [sessionActive, setSessionActive] = useState<boolean>(false);
+  const sessionActiveRef = useRef<boolean>(false);
+  const sessionInactivityTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isExitCommandRef = useRef<boolean>(false);
+
   // Inactivity tracking for stale wake briefing engine (> 30 minutes threshold)
   const lastInteractionTimeRef = useRef<number>(Date.now());
   const STALE_INACTIVITY_THRESHOLD_MS = 30 * 60 * 1000;
@@ -110,6 +120,197 @@ export default function MobileHomeScreen() {
   const speakingStartTimeRef = useRef<number>(0);
   const speakingEndTimeRef = useRef<number>(0);
 
+  // STAGE 2: Atomic session guard & duplicate suppression refs
+  const isWakingRef = useRef<boolean>(false);
+  const lastWakeTimestampRef = useRef<number>(0);
+  const sessionIdRef = useRef<string>(`session_${Date.now()}`);
+  const chatTurnsRef = useRef<Array<{ role: string; text: string }>>([]);
+  const listenTransitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recognitionRetryCountRef = useRef<number>(0);
+
+  // Local user approval state for incoming L2 tasks
+  const [approvalRequest, setApprovalRequest] = useState<L2ApprovalRequest | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS === 'android') {
+      resolveGatewayUrl().then(async (gwUrl) => {
+        try {
+          const status = await androidNodeIdentityService.getPublicStatus();
+          if (status?.registration_state !== 'REGISTERED') {
+            await androidNodeIdentityService.registerWithGateway(gwUrl);
+          }
+          await androidNodeIdentityService.startHeartbeat(gwUrl);
+          await androidNodeIdentityService.startTaskWorker(gwUrl);
+          console.log('[AIVA Node] Node registered, heartbeat and task worker active.');
+        } catch (e: any) {
+          console.log('[AIVA Node] Node initialization warning:', e?.message);
+        }
+      });
+
+      const sub = DeviceEventEmitter.addListener(
+        'AivaL2ApprovalRequested',
+        (event: any) => {
+          try {
+            const rawParams = typeof event.parameters === 'string'
+              ? JSON.parse(event.parameters)
+              : event.parameters || {};
+            setApprovalRequest({
+              taskId: event.task_id,
+              capability: event.capability,
+              action: event.action,
+              parameters: rawParams,
+            });
+          } catch (_e) {
+            setApprovalRequest({
+              taskId: event.task_id,
+              capability: event.capability,
+              action: event.action,
+              parameters: {},
+            });
+          }
+        }
+      );
+
+      return () => {
+        sub.remove();
+      };
+    }
+  }, []);
+
+  const handleApprove = useCallback(async (req: L2ApprovalRequest) => {
+    try {
+      await androidNodeIdentityService.createApprovalGrant(req.taskId, req.capability, req.action);
+    } catch (e: any) {
+      console.warn('[ApprovalUI] Error approving task:', e?.message);
+    } finally {
+      setApprovalRequest(null);
+    }
+  }, []);
+
+  const handleDeny = useCallback(async (req: L2ApprovalRequest) => {
+    try {
+      await androidNodeIdentityService.recordDenial(req.taskId, req.capability, req.action);
+    } catch (e: any) {
+      console.warn('[ApprovalUI] Error denying task:', e?.message);
+    } finally {
+      setApprovalRequest(null);
+    }
+  }, []);
+
+  const clearSessionInactivityTimer = useCallback(() => {
+    if (sessionInactivityTimerRef.current) {
+      clearTimeout(sessionInactivityTimerRef.current);
+      sessionInactivityTimerRef.current = null;
+    }
+  }, []);
+
+  const clearTimers = useCallback(() => {
+    if (dormancyTimerRef.current) {
+      clearTimeout(dormancyTimerRef.current);
+      dormancyTimerRef.current = null;
+    }
+    if (silenceTimeoutRef.current) {
+      clearTimeout(silenceTimeoutRef.current);
+      silenceTimeoutRef.current = null;
+    }
+    if (listenTransitionTimerRef.current) {
+      clearTimeout(listenTransitionTimerRef.current);
+      listenTransitionTimerRef.current = null;
+    }
+  }, []);
+
+  const endActiveSession = useCallback(() => {
+    console.log('[AIVA Session] Concluding active conversational session. Transitioning to STANDBY.');
+    isWakingRef.current = false;
+    sessionActiveRef.current = false;
+    recognitionRetryCountRef.current = 0;
+    if (listenTransitionTimerRef.current) {
+      clearTimeout(listenTransitionTimerRef.current);
+      listenTransitionTimerRef.current = null;
+    }
+    setSessionActive(false);
+    aivaVoiceService.setSessionActive(false);
+    clearSessionInactivityTimer();
+    clearTimers();
+    aivaVoiceService.stopListening().catch(() => { });
+    setVoiceState('DORMANT');
+    setFaceState('IDLE');
+    setPresenceState('DORMANT');
+    aivaVoiceService.abandonAudioFocus();
+    setTimeout(() => {
+      setLastResponseText(null);
+    }, 3500);
+  }, [clearTimers, clearSessionInactivityTimer]);
+
+  const armSessionInactivityTimeout = useCallback((timeoutMs: number = 9000) => {
+    clearSessionInactivityTimer();
+    sessionInactivityTimerRef.current = setTimeout(() => {
+      if (sessionActiveRef.current) {
+        if (voiceStateRef.current === 'SPEAKING' || isProcessingRef.current) {
+          return;
+        }
+        console.log(`[AIVA Session] Inactivity timeout (${timeoutMs}ms) elapsed with no speech. Entering standby.`);
+        endActiveSession();
+      }
+    }, timeoutMs);
+  }, [clearSessionInactivityTimer, endActiveSession]);
+
+  // STAGE 3: Single unified transition to listening with acoustic settling delay & bounded re-arm
+  const transitionToListening = useCallback((reason: string, delayMs: number = 350) => {
+    if (listenTransitionTimerRef.current) {
+      clearTimeout(listenTransitionTimerRef.current);
+      listenTransitionTimerRef.current = null;
+    }
+
+    if (!sessionActiveRef.current || isExitCommandRef.current) {
+      console.log(`[AIVA Listen Lifecycle] transitionToListening suppressed: session inactive or exit command (reason: ${reason})`);
+      return;
+    }
+
+    listenTransitionTimerRef.current = setTimeout(async () => {
+      if (!sessionActiveRef.current || isExitCommandRef.current) return;
+      if (voiceStateRef.current === 'SPEAKING' || isProcessingRef.current) {
+        console.log(`[AIVA Listen Lifecycle] transitionToListening deferred: current voiceState=${voiceStateRef.current}`);
+        return;
+      }
+
+      console.log(`[AIVA Listen Lifecycle] Activating SpeechRecognizer (reason: ${reason}, retryCount: ${recognitionRetryCountRef.current})`);
+      setVoiceState('LISTENING');
+      setFaceState('LISTENING');
+      try {
+        await aivaVoiceService.startListening();
+        armSessionInactivityTimeout(9000);
+      } catch (e: any) {
+        console.warn('[AIVA Listen Lifecycle] startListening error:', e?.message || e);
+      }
+    }, delayMs);
+  }, [armSessionInactivityTimeout]);
+
+  // Return to DORMANT after idle (collapses HUD, keeps app alive and preserves message reading window)
+  const scheduleDormancy = useCallback((delayMs: number = 3000) => {
+    if (dormancyTimerRef.current) {
+      clearTimeout(dormancyTimerRef.current);
+      dormancyTimerRef.current = null;
+    }
+
+    dormancyTimerRef.current = setTimeout(() => {
+      if (sessionActiveRef.current || voiceStateRef.current === 'LISTENING' || voiceStateRef.current === 'SPEAKING' || voiceStateRef.current === 'PROCESSING') {
+        console.log('[AIVA State] Suppression: scheduleDormancy ignored because session/speech is active.');
+        return;
+      }
+      console.log('[AIVA State] Entering DORMANT HUD mode (app remains alive).');
+      setPresenceState('DORMANT');
+      setVoiceState('DORMANT');
+      setFaceState('IDLE');
+      aivaVoiceService.abandonAudioFocus();
+
+      // Clear message banner only after a reading window
+      setTimeout(() => {
+        setLastResponseText(null);
+      }, 4000);
+    }, delayMs);
+  }, []);
+
   const generateFabricBriefing = useCallback(async (): Promise<string> => {
     let notifSummary = 'no unread messages';
     try {
@@ -117,7 +318,7 @@ export default function MobileHomeScreen() {
       if (notif && notif.count > 0) {
         notifSummary = notif.summary;
       }
-    } catch (_err) {}
+    } catch (_err) { }
 
     let weather = '30°C and partly cloudy';
     let pcbProcesses = 'core services';
@@ -135,7 +336,7 @@ export default function MobileHomeScreen() {
         if (data.pcb_processes) pcbProcesses = data.pcb_processes;
         if (data.pca_status) pcaStatus = data.pca_status;
       }
-    } catch (_err) {}
+    } catch (_err) { }
 
     return `Welcome back! Outside it's ${weather} in Chennai. You have ${notifSummary}. PC-B is holding steady with ${pcbProcesses}, and PC-A compute node is ${pcaStatus}. All systems are green — what are we building today?`;
   }, []);
@@ -152,85 +353,14 @@ export default function MobileHomeScreen() {
     textInputRef.current = textInput;
   }, [textInput]);
 
-  const clearTimers = useCallback(() => {
-    if (dormancyTimerRef.current) {
-      clearTimeout(dormancyTimerRef.current);
-      dormancyTimerRef.current = null;
-    }
-    if (silenceTimeoutRef.current) {
-      clearTimeout(silenceTimeoutRef.current);
-      silenceTimeoutRef.current = null;
-    }
-  }, []);
-
-  // Return to DORMANT after idle (collapses HUD, keeps app alive and preserves message reading window)
-  const scheduleDormancy = useCallback((delayMs: number = 3000) => {
-    if (dormancyTimerRef.current) {
-      clearTimeout(dormancyTimerRef.current);
-      dormancyTimerRef.current = null;
-    }
-
-    dormancyTimerRef.current = setTimeout(() => {
-      if (voiceStateRef.current === 'LISTENING') return;
-      console.log('[AIVA State] Entering DORMANT HUD mode (app remains alive).');
-      setPresenceState('DORMANT');
-      setVoiceState('DORMANT');
-      setFaceState('IDLE');
-      aivaVoiceService.abandonAudioFocus();
-      
-      // Clear message banner only after a generous reading window (6 seconds)
-      setTimeout(() => {
-        setLastResponseText(null);
-      }, 6000);
-    }, delayMs);
-  }, []);
-
-  // Screen Mount Sentinel
-  useEffect(() => {
-    console.log('AIVA_UI_MOUNTED');
-  }, []);
-
-  // Subtle clock (Top-Right)
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setCurrentTime(
-        now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
-      );
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 10000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Natural lip-sync modulation when speaking aloud through speaker
-  useEffect(() => {
-    if (voiceState === 'SPEAKING') {
-      let phase = 0;
-      let animId: number;
-      const animate = () => {
-        phase += 0.28;
-        const wave = Math.sin(phase) * 0.5 + 0.5;
-        const syllabic = Math.sin(phase * 2.4) * 0.3;
-        const amp = Math.max(0.12, Math.min(1.0, wave + syllabic));
-        setAudioLevel(amp);
-        animId = requestAnimationFrame(animate);
-      };
-      animId = requestAnimationFrame(animate);
-      return () => {
-        cancelAnimationFrame(animId);
-        setAudioLevel(0);
-      };
-    } else if (voiceState === 'IDLE') {
-      setAudioLevel(0);
-    }
-  }, [voiceState]);
-
   // Text-to-Speech playback via native Android TTS engine with speaker output
   const speakResponse = useCallback(
-    async (text: string, keepListening = false): Promise<void> => {
+    async (text: string, forceKeepListening?: boolean): Promise<void> => {
       clearTimers();
+      clearSessionInactivityTimer();
       setPresenceState('ACTIVE');
+      setVoiceState('SPEAKING');
+      setFaceState('SPEAKING');
       speakingStartTimeRef.current = Date.now();
       const spokenClean = text
         .replace(/\bAIVA\b/gi, 'Eyva')
@@ -239,31 +369,41 @@ export default function MobileHomeScreen() {
       setLastResponseText(text);
 
       try {
-        const ttsPromise = aivaVoiceService.speak(spokenClean);
-        const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 20000));
-        await Promise.race([ttsPromise, timeoutPromise]);
+        const rawClauses = spokenClean.match(/[^.!?]+[.!?]+|[^.!?]+$/g);
+        const clauses = rawClauses && rawClauses.length > 0
+          ? rawClauses.map((c) => c.trim()).filter(Boolean)
+          : [spokenClean];
+
+        for (const clause of clauses) {
+          if (voiceStateRef.current === 'INTERRUPTED') break;
+          const ttsPromise = aivaVoiceService.speak(clause);
+          const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 35000));
+          await Promise.race([ttsPromise, timeoutPromise]);
+        }
       } catch (err) {
         console.error('[AIVA Voice Error]', err);
         console.warn('[AIVA Mobile] TTS speak error:', err);
       } finally {
         speakingEndTimeRef.current = Date.now();
-        if (keepListening) {
-          setVoiceState('LISTENING');
-          setFaceState('LISTENING');
-          try {
-            await aivaVoiceService.startListening();
-          } catch (_e) {}
-        } else if (voiceStateRef.current !== 'LISTENING') {
+        const shouldContinueConversation = forceKeepListening !== undefined
+          ? forceKeepListening
+          : (sessionActiveRef.current && !isExitCommandRef.current);
+
+        if (shouldContinueConversation) {
+          clearTimers();
+          console.log('[AIVA Session] Spoken output finished. Transitioning to LISTENING for follow-up turns...');
+          transitionToListening('post_tts', 350);
+        } else {
           setVoiceState('IDLE');
           setFaceState('IDLE');
           setTimeout(() => {
             setLastResponseText(null);
           }, 3000);
-          scheduleDormancy(3500);
+          scheduleDormancy(2500);
         }
       }
     },
-    [clearTimers, scheduleDormancy]
+    [clearTimers, clearSessionInactivityTimer, armSessionInactivityTimeout, scheduleDormancy, transitionToListening]
   );
 
   // Unified voice command processor
@@ -316,9 +456,28 @@ export default function MobileHomeScreen() {
       console.log('[EVIDENCE-5] Transcript is submitted exactly once:', clean);
 
       clearTimers();
+      clearSessionInactivityTimer();
+      sessionActiveRef.current = true;
+      setSessionActive(true);
+      aivaVoiceService.setSessionActive(true);
+      isExitCommandRef.current = false;
       setPresenceState('ACTIVE');
       setFaceState('THINKING');
       aivaVoiceService.setState('PROCESSING');
+
+      // Explicit standby / sleep command ("AIVA, go to sleep", "sleep", "dismiss", "goodbye", "bye", "standby")
+      const isExitIntent = /^(?:aiva[\s,]+)?(?:go\s+to\s+sleep|sleep|dismiss|goodbye|bye|standby|shut\s+down|exit|close\s+interface)[.!]?$/i.test(clean);
+      if (isExitIntent) {
+        console.log('[AIVA Session] Explicit sleep/standby command recognized:', clean);
+        isExitCommandRef.current = true;
+        sessionActiveRef.current = false;
+        setSessionActive(false);
+        const goodbye = 'Going to standby. Call me anytime.';
+        setLastResponseText(goodbye);
+        await speakResponse(goodbye, false);
+        endActiveSession();
+        return;
+      }
 
       // Fallback watchdog timer (20s) preventing stuck PROCESSING state on multi-turn
       const watchdog = setTimeout(() => {
@@ -332,7 +491,20 @@ export default function MobileHomeScreen() {
       }, 20000);
 
       try {
-        const parsed = parseAivaVoiceCommand(clean);
+        // 0. Check if user ONLY spoke the wake-word (e.g. "AIVA", "Hey AIVA", "OK AIVA")
+        const isJustWakeWord = /^(?:hey\s+|ok\s+|hi\s+)?aiva[.!?]?$/i.test(clean);
+        const command = clean.replace(/^(?:hey\s+|ok\s+|hi\s+)?aiva[\s,]+/i, '').trim();
+
+        if (isJustWakeWord || !command) {
+          console.log('[AIVA Voice] User called wake word only. Responding with wake acknowledgment...');
+          clearTimeout(watchdog);
+          const wakeGreeting = getRandomWakeAck(userSpokeTamilRef.current);
+          setLastResponseText(wakeGreeting);
+          await speakResponse(wakeGreeting, true);
+          return;
+        }
+
+        const parsed = parseAivaVoiceCommand(command);
 
         if (parsed.intent === 'DISMISS_UI') {
           setActiveOverlay(null);
@@ -349,17 +521,16 @@ export default function MobileHomeScreen() {
         }
 
         // Tri-Node Briefing Direct Intent (e.g. "briefing", "give me a briefing", "what's the system status")
-        if (/\b(?:briefing|status update|system status|daily brief)\b/i.test(clean)) {
+        if (/\b(?:briefing|status update|system status|daily brief)\b/i.test(command)) {
           clearTimeout(watchdog);
           const briefing = await generateFabricBriefing();
           setLastResponseText(briefing);
           await speakResponse(briefing);
-          scheduleDormancy(4000);
           return;
         }
 
         // Native Phone Calls (e.g. "call 9876543210", "call Amma", "dial John", "phone Dad")
-        const callMatch = clean.match(/^(?:call|dial|phone)\s+(.+)$/i);
+        const callMatch = command.match(/^(?:call|dial|phone)\s+(.+)$/i);
         if (callMatch) {
           clearTimeout(watchdog);
           const target = callMatch[1].trim();
@@ -377,11 +548,11 @@ export default function MobileHomeScreen() {
           return;
         }
 
-        // Native WhatsApp Messages (e.g. "send WhatsApp message to Amma saying I will be there soon", "WhatsApp John hello", "message Mom on WhatsApp with I am coming")
-        const waMatch = clean.match(/^(?:send\s+)?(?:a\s+)?(?:whatsapp\s+message|whatsapp)\s+(?:to\s+)?(.+?)\s+(?:saying|that|with|:)\s+(.+)$/i) ||
-                        clean.match(/^(?:send\s+)?(?:a\s+)?(?:whatsapp\s+message|whatsapp)\s+to\s+([^\s]+)\s+(.+)$/i) ||
-                        clean.match(/^(?:send\s+)?(?:message|msg|text)\s+(?:to\s+)?(.+?)\s+(?:on|via)\s+whatsapp\s+(?:saying|that|with|:)?\s*(.+)$/i) ||
-                        clean.match(/^whatsapp\s+([^\s]+)\s+(?:saying|that|with|:)?\s*(.+)$/i);
+        // Native WhatsApp Messages
+        const waMatch = command.match(/^(?:send\s+)?(?:a\s+)?(?:whatsapp\s+message|whatsapp)\s+(?:to\s+)?(.+?)\s+(?:saying|that|with|:)\s+(.+)$/i) ||
+          command.match(/^(?:send\s+)?(?:a\s+)?(?:whatsapp\s+message|whatsapp)\s+to\s+([^\s]+)\s+(.+)$/i) ||
+          command.match(/^(?:send\s+)?(?:message|msg|text)\s+(?:to\s+)?(.+?)\s+(?:on|via)\s+whatsapp\s+(?:saying|that|with|:)?\s*(.+)$/i) ||
+          command.match(/^whatsapp\s+([^\s]+)\s+(?:saying|that|with|:)?\s*(.+)$/i);
         if (waMatch) {
           clearTimeout(watchdog);
           const recipient = waMatch[1].trim();
@@ -400,8 +571,8 @@ export default function MobileHomeScreen() {
           return;
         }
 
-        // Native SMS / Text Messages (e.g. "text 9876543210 saying I am on my way", "send sms to 123456 hello")
-        const smsMatch = clean.match(/^(?:text|message|sms|send\s+sms\s+to|send\s+text\s+to)\s+([0-9\+\-\s]+)\s*(?:saying|that|with|:)?\s*(.+)$/i);
+        // Native SMS / Text Messages
+        const smsMatch = command.match(/^(?:text|message|sms|send\s+sms\s+to|send\s+text\s+to)\s+([0-9\+\-\s]+)\s*(?:saying|that|with|:)?\s*(.+)$/i);
         if (smsMatch) {
           clearTimeout(watchdog);
           const targetNumber = smsMatch[1].trim();
@@ -414,8 +585,8 @@ export default function MobileHomeScreen() {
           return;
         }
 
-        // Native Calendar Event Insertion (e.g. "schedule event team sync", "create calendar event meeting tomorrow")
-        const calMatch = clean.match(/^(?:create\s+calendar|schedule\s+calendar|add\s+to\s+calendar|create\s+event|schedule\s+event)\s+(?:for\s+|called\s+|titled\s+)?(.+)$/i);
+        // Native Calendar Event Insertion
+        const calMatch = command.match(/^(?:create\s+calendar|schedule\s+calendar|add\s+to\s+calendar|create\s+event|schedule\s+event)\s+(?:for\s+|called\s+|titled\s+)?(.+)$/i);
         if (calMatch) {
           clearTimeout(watchdog);
           const eventTitle = calMatch[1].trim();
@@ -427,147 +598,110 @@ export default function MobileHomeScreen() {
           return;
         }
 
-        // 1. App Launch Intent Check (Non-greedy app name & compound intent support)
-        const launchCmd = parseLaunchIntent(clean);
-        if (launchCmd.isAppLaunch) {
-          if (launchCmd.targetNode === 'PC-A' || launchCmd.targetNode === 'PC-B') {
-            console.log(`[AIVA Voice] Remote workstation app launch recognized for ${launchCmd.targetNode}: "${launchCmd.appName}"`);
-            clearTimeout(watchdog);
+        // 2. Launch / Open App Intent (STAGE 4: Target-Aware Routing & No Chrome Substitution)
+        const launchCmd = parseLaunchIntent(command);
+        if (launchCmd && launchCmd.isAppLaunch && launchCmd.appName) {
+          clearTimeout(watchdog);
+          const targetAppName = launchCmd.appName;
+          const targetNode = launchCmd.targetNode;
+
+          // 1. If target is explicitly PC-B or PC-A, dispatch to desktop immediately!
+          if (targetNode === 'PC-B' || targetNode === 'PC-A') {
+            console.log(`[AIVA Routing] Directing desktop launch of "${targetAppName}" to ${targetNode}...`);
             const execResult = await remoteExecService.executeIntent({
               isRemoteExec: true,
-              targetNode: launchCmd.targetNode,
+              targetNode,
               action: 'LAUNCH_APP',
-              application: launchCmd.appName,
+              application: targetAppName,
               command: launchCmd.followUpAction,
-              query: clean,
+              query: command,
             });
             setLastResponseText(execResult.spokenResponse);
             await speakResponse(execResult.spokenResponse);
             return;
           }
 
-          // Local Android App Launch (MOBILE)
-          const targetAppName = launchCmd.appName;
-          const internalHorizons = ['tasks', 'projects', 'memory', 'system', 'coding'];
-          if (!internalHorizons.includes(targetAppName.toLowerCase())) {
-            console.log(`[AIVA Voice] Local Android app launch recognized: "${targetAppName}", followUp: "${launchCmd.followUpAction || ''}"`);
-            clearTimeout(watchdog);
+          const isNotesApp = /^(?:notes?|memo|keep)$/i.test(targetAppName);
+          const noteAction = parseNoteFollowUp(launchCmd.followUpAction);
 
-            const isNotesApp = /^(?:notes?|memo|keep)$/i.test(targetAppName);
-            const noteAction = parseNoteFollowUp(launchCmd.followUpAction);
-
-            if (isNotesApp || noteAction.isNoteAction) {
-              if (noteAction.content) {
-                // 1. Instantly trigger native Android Notes app with populated text (offline-first)
-                try {
-                  await aivaVoiceService.createNoteWithText(noteAction.content, 'com.vivo.notes');
-                } catch {
-                  await aivaVoiceService.launchApp(targetAppName);
-                }
-
-                // 2. Fire-and-forget backend sync in background (do NOT await, avoid 401 stall)
-                aivaClient.createNote({
-                  title: noteAction.title,
-                  content: noteAction.content,
-                }).catch((noteErr) => {
-                  console.warn('[AIVA Voice] Background cloud note sync skipped/failed (401 or offline):', noteErr?.message || noteErr);
-                });
-
-                const appResponse = 'Created note.';
-                setLastResponseText(appResponse);
-                await speakResponse(appResponse);
-                scheduleDormancy(2500);
-                return;
-              } else {
-                // Blank note request: open blank editor and arm STT for dictation
-                try {
-                  await aivaVoiceService.createNoteWithText('', 'com.vivo.notes');
-                } catch {
-                  await aivaVoiceService.launchApp(targetAppName);
-                }
-                const appResponse = 'Opened a new blank note. What would you like to write?';
-                setLastResponseText(appResponse);
-                await speakResponse(appResponse);
-                setTimeout(() => {
-                  aivaVoiceService.startListening();
-                }, 400);
-                return;
+          if (isNotesApp || noteAction.isNoteAction) {
+            if (noteAction.content) {
+              try {
+                await aivaVoiceService.createNoteWithText(noteAction.content, 'com.vivo.notes');
+              } catch {
+                await aivaVoiceService.launchApp(targetAppName);
               }
-            }
 
-            const launched = await aivaVoiceService.launchApp(targetAppName);
-            const appResponse = launched
-              ? (launchCmd.followUpAction
-                  ? `Opening ${targetAppName} to ${launchCmd.followUpAction}.`
-                  : `Opening ${targetAppName}.`)
-              : `I couldn't find ${targetAppName} installed on this device.`;
+              aivaClient.createNote({
+                title: noteAction.title,
+                content: noteAction.content,
+              }).catch((noteErr) => {
+                console.warn('[AIVA Voice] Background cloud note sync skipped/failed:', noteErr?.message || noteErr);
+              });
+
+              const appResponse = 'Created note.';
+              setLastResponseText(appResponse);
+              await speakResponse(appResponse);
+              scheduleDormancy(2500);
+              return;
+            } else {
+              try {
+                await aivaVoiceService.createNoteWithText('', 'com.vivo.notes');
+              } catch {
+                await aivaVoiceService.launchApp(targetAppName);
+              }
+              const appResponse = 'Opened a new blank note. What would you like to write?';
+              setLastResponseText(appResponse);
+              await speakResponse(appResponse);
+              transitionToListening('open_blank_note', 400);
+              return;
+            }
+          }
+
+          // 2. Attempt local launch on Android
+          const launched = await aivaVoiceService.launchApp(targetAppName);
+          if (launched) {
+            const appResponse = launchCmd.followUpAction
+              ? `Opening ${targetAppName} to ${launchCmd.followUpAction}.`
+              : `Opening ${targetAppName}.`;
             setLastResponseText(appResponse);
             await speakResponse(appResponse);
             return;
           }
-        }
 
-        // 2. Prioritize Local Notes / Reminders / Lists Creation First (e.g. "Create a new note in notes about meeting at 5 PM", "Create a note buy milk", "create note in notes")
-        if (/\b(?:note|notes|list|reminder|memo)\b/i.test(clean) && !/\b(?:pca|pcb|pc\-?a|pc\-?b)\b/i.test(clean)) {
-          clearTimeout(watchdog);
-          const extractedText = clean
-            .replace(/^(?:create|make|write|add|take|record)\s+(?:a\s+)?(?:new\s+)?(?:note|notes|list|reminder|memo)\s*(?:in\s+(?:the\s+)?notes(?:\s+app)?\s*)?(?:about|to|for|called|titled|with|saying|that|:)?\s*/i, '')
-            .trim();
-
-          const isBlankNoteRequest = !extractedText || /^(?:in\s+notes|notes|the\s+notes|app|blank|empty)$/i.test(extractedText);
-
-          if (isBlankNoteRequest) {
-            // Open blank note, prompt user for content, and arm STT listener for dictation
-            try {
-              await aivaVoiceService.createNoteWithText('', 'com.vivo.notes');
-            } catch (err) {
-              await aivaVoiceService.launchApp('com.vivo.notes');
-            }
-            const spoken = 'Opened a new blank note. What would you like to write?';
-            setLastResponseText(spoken);
-            await speakResponse(spoken);
-            setTimeout(() => {
-              aivaVoiceService.startListening();
-            }, 400);
+          // 3. If not found on Android, check if it's a known desktop application (only if not explicitly pinned to mobile)
+          const isDesktopApp = /^(?:notepad|calc|calculator|vscode|vs\s*code|code|terminal|powershell|cmd|chrome|browser|explorer|edge|file\s*manager|task\s*manager)$/i.test(targetAppName);
+          if (isDesktopApp && targetNode !== 'MOBILE') {
+            console.log(`[AIVA Voice] App ${targetAppName} not found locally on Android; routing to PC-B workstation...`);
+            const execResult = await remoteExecService.executeIntent({
+              isRemoteExec: true,
+              targetNode: 'PC-B',
+              action: 'LAUNCH_APP',
+              application: targetAppName,
+              command: launchCmd.followUpAction,
+              query: command,
+            });
+            setLastResponseText(execResult.spokenResponse);
+            await speakResponse(execResult.spokenResponse);
             return;
           }
 
-          // User provided note content: create note with text immediately (offline-first)
-          try {
-            await aivaVoiceService.createNoteWithText(extractedText, 'com.vivo.notes');
-          } catch (err) {
-            try {
-              await aivaVoiceService.launchApp('com.vivo.notes');
-            } catch (e) {
-              console.warn('[AIVA Notes] Failed to open native notes app:', e);
-            }
-          }
-
-          // Fire-and-forget backend sync in background (do NOT await, avoid 401 stall)
-          aivaClient.createNote({
-            title: extractedText.slice(0, 30),
-            content: extractedText,
-          }).catch((err) => {
-            console.warn('[AIVA Notes] Background cloud sync skipped/failed (401 or offline):', err?.message || err);
-          });
-
-          const spoken = 'Created note.';
-          setLastResponseText(spoken);
-          await speakResponse(spoken);
-          scheduleDormancy(2500);
+          // 4. Explicit failure: do NOT open Chrome or claim false success!
+          const notFoundMsg = `Application ${targetAppName} is not installed on this device.`;
+          setLastResponseText(notFoundMsg);
+          await speakResponse(notFoundMsg);
           return;
         }
 
-        // 3. Headless Task Scheduling Intent Check (e.g. "Schedule database backup", "Schedule build on PC-B", "Schedule a task to...")
+        // 3. Headless Task Scheduling Intent Check
         const schedulePattern = /^(?:schedule|queue|plan)\s+(?:a\s+)?(?:task\s+)?(?:to\s+)?(.+)$/i;
-        const schedMatch = schedulePattern.exec(clean);
+        const schedMatch = schedulePattern.exec(command);
         if (schedMatch && schedMatch[1]) {
           const taskDirective = schedMatch[1].trim();
           console.log(`[AIVA Voice] Headless task scheduling recognized: "${taskDirective}"`);
           clearTimeout(watchdog);
 
-          // Check if targeted to workstation
-          const remoteSched = remoteExecService.detectRemoteExecutionIntent(clean);
+          const remoteSched = remoteExecService.detectRemoteExecutionIntent(command);
           if (remoteSched) {
             const execResult = await remoteExecService.executeIntent(remoteSched);
             const spoken = `Scheduled ${remoteSched.action.toLowerCase()} task on ${remoteSched.targetNode}. ${execResult.spokenResponse}`;
@@ -576,11 +710,10 @@ export default function MobileHomeScreen() {
             return;
           }
 
-          // Cloud Fabric task schedule
           try {
             await aivaClient.createTask({
               title: taskDirective,
-              description: `Scheduled via voice directive: ${clean}`,
+              description: `Scheduled via voice directive: ${command}`,
               status: 'SCHEDULED',
             });
             const spoken = `Scheduled task: ${taskDirective}.`;
@@ -597,13 +730,12 @@ export default function MobileHomeScreen() {
         }
 
         // 4. Tri-Node Remote Execution Intent Check (PC-A & PC-B)
-        const remoteIntent = remoteExecService.detectRemoteExecutionIntent(clean);
+        const remoteIntent = remoteExecService.detectRemoteExecutionIntent(command);
         if (remoteIntent) {
           console.log('[AIVA Voice] Remote execution intent recognized:', remoteIntent);
           const execResult = await remoteExecService.executeIntent(remoteIntent);
           clearTimeout(watchdog);
 
-          // STRICT RULE: Only speak the designated short confirmation string, never reciting file contents or raw output
           if (execResult?.spokenResponse) {
             setLastResponseText(execResult.spokenResponse);
             await speakResponse(execResult.spokenResponse);
@@ -612,34 +744,49 @@ export default function MobileHomeScreen() {
             await speakResponse('Done.');
           }
 
-          // Explicit dictation dormancy control
           if (remoteIntent.action === 'START_DICTATION') {
             scheduleDormancy(15000);
           } else if (remoteIntent.action === 'STOP_DICTATION') {
             scheduleDormancy(2500);
           } else if (remoteIntent.action === 'TYPE_TEXT') {
             scheduleDormancy(8000);
-          } else {
-            scheduleDormancy(3000);
           }
           return;
         }
 
-        // Guard against LLM chatbot file reading/recitation
-        if (/\b(?:create|make|write|generate|touch|open|view|edit)\s+.*(?:file|script|code|\.py|\.ts|\.js|\.txt)\b/i.test(clean)) {
-          clearTimeout(watchdog);
-          const shortReply = /\b(?:open|view|edit)\b/i.test(clean) ? 'Opened file.' : 'Created file.';
-          setLastResponseText(shortReply);
-          await speakResponse(shortReply);
-          scheduleDormancy(3000);
-          return;
+        // 5. Unified Conversational & Autonomous Agent Execution (PC-B Daemon & Intelligence Engine)
+        clearTimeout(watchdog);
+        console.log('[AIVA Voice] Dispatching utterance to PC-B Workstation:', command);
+
+        // Record user turn in chat history buffer
+        chatTurnsRef.current.push({ role: 'user', text: clean });
+        if (chatTurnsRef.current.length > 12) chatTurnsRef.current.shift();
+
+        try {
+          const execResult = await remoteExecService.executeIntent({
+            isRemoteExec: true,
+            targetNode: 'PC-B',
+            action: 'CONVERSATION',
+            query: command,
+            command: command,
+          });
+
+          if (execResult?.spokenResponse) {
+            console.log('[AIVA Voice] Workstation execution response:', execResult.spokenResponse);
+            chatTurnsRef.current.push({ role: 'aiva', text: execResult.spokenResponse });
+            setLastResponseText(execResult.spokenResponse);
+            await speakResponse(execResult.spokenResponse);
+            return;
+          }
+        } catch (execErr: any) {
+          console.warn('[AIVA Voice] PC-B direct dispatch failed, attempting cloud chat fallback:', execErr);
         }
 
-        console.log('[EVIDENCE-6] Backend receives the request for query:', clean);
-        const res = await aivaClient.sendChatMessage(clean);
-        clearTimeout(watchdog);
+        // Fallback to cloud chat if PC-B daemon is unreachable
+        console.log('[EVIDENCE-6] Backend receives the request for query:', command);
+        const res = await aivaClient.sendChatMessage(command, sessionIdRef.current);
         if (!res.success) {
-          console.warn('[AIVA Voice] Intelligence service error (not spoken as assistant response):', res.error);
+          console.warn('[AIVA Voice] Intelligence service error:', res.error);
           const safeFallback = "I'm having temporary trouble reaching the intelligence servers. Please try again in a moment.";
           setLastResponseText(safeFallback);
           await speakResponse(safeFallback);
@@ -651,11 +798,11 @@ export default function MobileHomeScreen() {
           'Directive executed successfully.';
         console.log('[EVIDENCE-7] AI response returns from backend:', reply);
 
-        // Sanitize code blocks before speech so TTS never recites code
         let ttsReply = reply;
         if (ttsReply.includes('```')) {
           ttsReply = ttsReply.replace(/```[\s\S]*?```/g, '').trim() || 'Directive executed.';
         }
+        chatTurnsRef.current.push({ role: 'aiva', text: ttsReply });
         setLastResponseText(ttsReply);
         await speakResponse(ttsReply);
       } catch (err: any) {
@@ -667,75 +814,92 @@ export default function MobileHomeScreen() {
       } finally {
         clearTimeout(watchdog);
         isProcessingRef.current = false;
-        scheduleDormancy(3000);
+        if (!sessionActiveRef.current) {
+          scheduleDormancy(3000);
+        }
       }
     },
-    [clearTimers, speakResponse, scheduleDormancy]
+    [clearTimers, clearSessionInactivityTimer, speakResponse, scheduleDormancy, endActiveSession, armSessionInactivityTimeout, generateFabricBriefing]
   );
 
-  // Wake presence into ACTIVE on "AIVA" and immediately start STT
+  // Wake presence into ACTIVE on "AIVA" and immediately start STT (STAGE 1 & 2: Instant, non-blocking & deduplicated)
   const wakeAivaPresence = useCallback(
     async (isTouchTrigger = false) => {
-      // If speaking, check barge-in conditions
-      if (voiceStateRef.current === 'SPEAKING') {
-        const elapsed = Date.now() - speakingStartTimeRef.current;
-        if (isTouchTrigger) {
-          // Ignore accidental touches within the first 1200ms of speech starting
-          if (elapsed < 1200) {
-            console.log(`[AIVA Barge-In] Ignored touch during initial speech grace period (${elapsed}ms < 1200ms)`);
-            return;
-          }
-          console.log('[AIVA Barge-In] User touched screen during speech: halting.');
-        } else {
-          // Ignore wake-word trigger during active speech
-          console.log('[AIVA Barge-In] Ignored wake-word trigger during active speech.');
-          return;
-        }
+      const now = Date.now();
 
-        await aivaVoiceService.stopSpeaking();
-        speakingEndTimeRef.current = Date.now();
-        aivaVoiceService.setState('IDLE');
-        setFaceState('IDLE');
-        scheduleDormancy(2500);
+      // STAGE 2: Atomic session guard & duplicate suppression
+      if (isWakingRef.current) {
+        console.log('[AIVA Wake Guard] Suppressed duplicate wake: acquisition already in progress.');
         return;
       }
 
+      if (sessionActiveRef.current && (voiceStateRef.current === 'LISTENING' || voiceStateRef.current === 'PROCESSING')) {
+        console.log('[AIVA Wake Guard] Suppressed wake: session is already actively listening/processing.');
+        return;
+      }
+
+      if (now - lastWakeTimestampRef.current < 1500) {
+        console.log(`[AIVA Wake Guard] Suppressed duplicate wake event within debounce window (${now - lastWakeTimestampRef.current}ms < 1500ms)`);
+        return;
+      }
+
+      // If speaking, check barge-in conditions
+      if (voiceStateRef.current === 'SPEAKING') {
+        const elapsed = now - speakingStartTimeRef.current;
+        if (isTouchTrigger && elapsed < 800) {
+          console.log(`[AIVA Barge-In] Ignored touch during initial speech grace period (${elapsed}ms < 800ms)`);
+          return;
+        }
+        console.log('[AIVA Barge-In] User interrupted speech: halting speech and transitioning to listening.');
+
+        await aivaVoiceService.stopSpeaking();
+        speakingEndTimeRef.current = Date.now();
+        clearTimers();
+        clearSessionInactivityTimer();
+        sessionActiveRef.current = true;
+        setSessionActive(true);
+        aivaVoiceService.setSessionActive(true);
+        transitionToListening('barge_in', 300);
+        return;
+      }
+
+      // Acquire wake lock atomically
+      isWakingRef.current = true;
+      lastWakeTimestampRef.current = now;
+      lastInteractionTimeRef.current = now;
+      sessionIdRef.current = `session_${now}_${Math.random().toString(36).substring(2, 6)}`;
+      recognitionRetryCountRef.current = 0;
+      isExitCommandRef.current = false;
+
       clearTimers();
+      clearSessionInactivityTimer();
+      sessionActiveRef.current = true;
+      setSessionActive(true);
+      aivaVoiceService.setSessionActive(true);
       setPresenceState('ACTIVE');
       setLastResponseText(null);
 
-      const now = Date.now();
+      // STAGE 1: Non-blocking wake path. Never block on network calls or fabric briefings!
       const timeSinceLastInteraction = now - lastInteractionTimeRef.current;
       const isStaleWake = timeSinceLastInteraction >= STALE_INACTIVITY_THRESHOLD_MS;
-      lastInteractionTimeRef.current = now;
-
-      let wakeGreeting: string;
       if (isStaleWake) {
-        console.log(`[AIVA Wake] Stale wake detected (${Math.round(timeSinceLastInteraction / 60000)} mins inactive). Synthesizing fabric briefing...`);
-        wakeGreeting = await generateFabricBriefing();
-      } else {
-        // Select language-gated greeting
-        wakeGreeting = getRandomWakeAck(userSpokeTamilRef.current);
-        console.log(`[AIVA Wake] Acknowledgment selected (${userSpokeTamilRef.current ? 'Multilingual' : 'English-Only'}): "${wakeGreeting}"`);
+        // Fire briefing asynchronously in background to refresh status without blocking audio greeting!
+        generateFabricBriefing().catch((e) => console.log('[AIVA Background Briefing] Error:', e?.message));
       }
 
+      const wakeGreeting = getRandomWakeAck(userSpokeTamilRef.current);
+      console.log(`[AIVA Wake] Immediate local greeting selected: "${wakeGreeting}"`);
       setLastResponseText(wakeGreeting);
 
       try {
-        await speakResponse(wakeGreeting);
+        await speakResponse(wakeGreeting, true);
       } catch (err) {
         console.warn('[AIVA Wake] Speak acknowledgment error:', err);
-      }
-
-      setFaceState('LISTENING');
-      try {
-        console.log('[AIVA Voice] Prompting user speech recognition...');
-        await aivaVoiceService.startListening();
-      } catch (e: any) {
-        console.warn('[AIVA Voice] startListening error:', e.message);
+      } finally {
+        isWakingRef.current = false;
       }
     },
-    [clearTimers, scheduleDormancy, generateFabricBriefing, speakResponse]
+    [clearTimers, clearSessionInactivityTimer, armSessionInactivityTimeout, speakResponse, generateFabricBriefing, transitionToListening]
   );
 
   // Sync native voice service events
@@ -750,22 +914,35 @@ export default function MobileHomeScreen() {
         clearTimers();
       } else if (state === 'PROCESSING') {
         setFaceState('THINKING');
+        clearSessionInactivityTimer();
       } else if (state === 'SPEAKING') {
         speakingStartTimeRef.current = Date.now();
         setFaceState('SPEAKING');
+        clearSessionInactivityTimer();
       } else if (state === 'INTERRUPTED') {
         speakingEndTimeRef.current = Date.now();
         isProcessingRef.current = false;
         setFaceState('IDLE');
         setVoiceState('IDLE');
-        scheduleDormancy(1500);
+        if (!sessionActiveRef.current) {
+          scheduleDormancy(1500);
+        }
       } else if (state === 'ERROR') {
         speakingEndTimeRef.current = Date.now();
         isProcessingRef.current = false;
         console.log('[AIVA Voice] Speech recognition ended or errored:', event);
-        setFaceState('IDLE');
-        setVoiceState('IDLE');
-        scheduleDormancy(1500);
+        if (sessionActiveRef.current && !isExitCommandRef.current && recognitionRetryCountRef.current < 2) {
+          recognitionRetryCountRef.current += 1;
+          console.log(`[AIVA Session] Recovering from recognition error: re-arming listening (attempt ${recognitionRetryCountRef.current}/2)...`);
+          transitionToListening('rearm_error', 400);
+        } else if (sessionActiveRef.current) {
+          console.log('[AIVA Session] Reached max error retries. Entering standby.');
+          endActiveSession();
+        } else {
+          setFaceState('IDLE');
+          setVoiceState('IDLE');
+          scheduleDormancy(1500);
+        }
       } else if (state === 'DORMANT') {
         speakingEndTimeRef.current = Date.now();
         isProcessingRef.current = false;
@@ -773,18 +950,32 @@ export default function MobileHomeScreen() {
         setFaceState('IDLE');
       } else if (state === 'IDLE') {
         speakingEndTimeRef.current = Date.now();
-        isProcessingRef.current = false;
-        setFaceState('IDLE');
-        scheduleDormancy(2000);
+        if (!sessionActiveRef.current) {
+          isProcessingRef.current = false;
+          setFaceState('IDLE');
+          scheduleDormancy(2000);
+        } else if (!isProcessingRef.current && voiceStateRef.current !== 'SPEAKING') {
+          // Bounded retry: if recognizer idle during active session (e.g. silence or code 7/8),
+          // allow up to 2 retries before ending session and entering standby
+          if (recognitionRetryCountRef.current < 2) {
+            recognitionRetryCountRef.current += 1;
+            console.log(`[AIVA Session] Re-arming listening turn on silence (attempt ${recognitionRetryCountRef.current}/2)...`);
+            transitionToListening('rearm_silence', 350);
+          } else {
+            console.log('[AIVA Session] Reached max silence retries (2/2). Entering standby.');
+            endActiveSession();
+          }
+        }
       }
 
       if (event?.type === 'RESULT' && event.text) {
+        recognitionRetryCountRef.current = 0;
         handleProcessVoiceCommand(event.text);
       }
     });
 
     return () => unsub();
-  }, [handleProcessVoiceCommand, clearTimers, scheduleDormancy]);
+  }, [handleProcessVoiceCommand, clearTimers, clearSessionInactivityTimer, scheduleDormancy, transitionToListening]);
 
   // Deep-link intent subscription (e.g. aiva://voice?command=create%20a%20new%20note%20in%20notes)
   useEffect(() => {
@@ -849,7 +1040,7 @@ export default function MobileHomeScreen() {
           return;
         }
         wakeAivaPresence(false);
-      } else if (state === 'IDLE' && voiceStateRef.current === 'IDLE' && !textInputRef.current.trim().length && !showTypingFallback) {
+      } else if (state === 'IDLE' && voiceStateRef.current === 'IDLE' && !sessionActiveRef.current && !textInputRef.current.trim().length && !showTypingFallback) {
         scheduleDormancy(2500);
       }
     });
@@ -875,7 +1066,8 @@ export default function MobileHomeScreen() {
     setIsSending(false);
   };
 
-  const isDormant = presenceState === 'DORMANT';
+  const isDormant = presenceState === 'DORMANT' && !sessionActive && voiceState !== 'SPEAKING' && voiceState !== 'LISTENING' && voiceState !== 'PROCESSING';
+  const isAvatarVisible = sessionActive || presenceState === 'ACTIVE' || voiceState === 'SPEAKING' || voiceState === 'LISTENING' || voiceState === 'PROCESSING';
 
   return (
     <SafeAreaView style={styles.container}>
@@ -897,14 +1089,14 @@ export default function MobileHomeScreen() {
         <AivaMobileFace
           state={faceState}
           presenceState={presenceState}
-          isVisible={!isDormant}
+          isVisible={isAvatarVisible}
           audioLevel={audioLevel}
           isSpeaking={voiceState === 'SPEAKING'}
         />
       </TouchableOpacity>
 
       {/* 3. Floating Holographic Dialogue Bubble (Appears only during AI response) */}
-      {!isDormant && lastResponseText ? (
+      {isAvatarVisible && lastResponseText ? (
         <View style={styles.dialogueBubble}>
           <View style={styles.dialogueHeader}>
             <View style={styles.dialogueGlowDot} />
@@ -962,6 +1154,13 @@ export default function MobileHomeScreen() {
           setActiveOverlay(null);
           scheduleDormancy(2000);
         }}
+      />
+
+      {/* 6. L2 Action Local User Approval Modal */}
+      <ApprovalModal
+        request={approvalRequest}
+        onApprove={handleApprove}
+        onDeny={handleDeny}
       />
     </SafeAreaView>
   );
@@ -1089,4 +1288,3 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
 });
-

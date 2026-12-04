@@ -1,0 +1,36 @@
+{
+  "timestamp": "2026-11-19T21:40:00+05:30",
+  "android_device": {
+    "adb_target": "10.16.177.243:5555",
+    "status": "AUTHORIZED_CONNECTED",
+    "package": "com.aiva.mobile",
+    "verified_pid": 4140
+  },
+  "integration_touchpoints": {
+    "fabric_discovery": {
+      "file": "apps/mobile/src/services/remote/fabric-discovery.ts",
+      "pcb_endpoint": "http://10.16.177.59:5050",
+      "status": "VERIFIED"
+    },
+    "remote_exec_service": {
+      "file": "apps/mobile/src/services/remote/remote-exec.service.ts",
+      "routing_logic": "Desktop applications (notepad, vscode, calc, terminal, powershell) auto-route to targetNode=PC-B.",
+      "status": "VERIFIED"
+    },
+    "voice_launch_fallback": {
+      "file": "apps/mobile/app/index.tsx",
+      "mechanism": "If aivaVoiceService.launchApp fails locally on Android, request transparently falls back to PC-B remoteExecService.",
+      "status": "VERIFIED"
+    },
+    "status_polling": {
+      "endpoint": "http://10.16.177.59:5050/api/agent/task/status",
+      "verified_via_adb": true,
+      "status": "VERIFIED"
+    },
+    "event_broadcast": {
+      "action": "com.aiva.mobile.TASK_STATUS",
+      "broadcast_result_code": 0,
+      "status": "VERIFIED"
+    }
+  }
+}

@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html class="client-nojs vector-feature-language-in-header-enabled vector-feature-language-in-main-menu-disabled vector-feature-language-in-main-page-header-disabled vector-feature-page-tools-pinned-disabled vector-feature-toc-pinned-clientpref-1 vector-feature-main-menu-pinned-disabled vector-feature-limited-width-clientpref-1 vector-feature-limited-width-content-enabled vector-feature-custom-font-size-clientpref-1 vector-feature-appearance-pinned-clientpref-1 skin-theme-clientpref-day vector-sticky-header-enabled vector-toc-available skin-thumbsize-clientpref-standard skin-underline-clientpref-browser" lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<title>Asynchronous I/O - Wikipedia</title>
+<script>(function(){var className="client-js vector-feature-language-in-header-enabled vector-feature-language-in-main-menu-disabled vector-feature-language-in-main-page-header-disabled vector-feature-page-tools-pinned-disabled vector-feature-toc-pinned-clientpref-1 vector-feature-main-menu-pinned-disabled vector-feature-limited-width-clientpref-1 vector-feature-limited-width-content-enabled vector-feature-custom-font-size-clientpref-1 vector-feature-appearance-pinned-clientpref-1 skin-theme-clientpref-day vector-sticky-header-enabled vector-toc-available skin-thumbsize-clientpref-standard skin-underline-clientpref-browser";var cookie=document.cookie.match(/(?:^|; )enwikimwclientpreferences=([^;]+)/);if(cookie){cookie[1].split('%2C').forEach(function(pref){className=className.replace(new RegExp('(^| )'+pref.replace(/-clientpref-\w+$|[^\w-]+/g,'')+'-clientpref-\\w+( |$)'),'$1'+pref+'$2');});}document.documentElement.className=className;}());RLCONF={"wgBreakFrames":false,"wgSeparatorTransformTable":["",""],"wgDigitTransformTable":["",""],"wgDefaultDateFormat":"dmy","wgMonthNames":["","January","February","March","April","May","June","July","August","September","October","November","December"],"wgRequestId":"15e501d7-69b8-4e59-a57a-f457971e64a0","wgCanonicalNamespace":"","wgCanonicalSpecialPageName":false,"wgNamespaceNumber":0,"wgPageName":"Asynchronous_I/O","wgTitle":"Asynchronous I/O","wgCurRevisionId":1374643325,"wgRevisionId":1374643325,"wgArticleId":1880953,"wgIsArticle":true,"wgIsRedirect":false,"wgAction":"view","wgUserName":null,"wgUserGroups":["*"],"wgCategories":["Articles with short description","Short description matches Wikidata","Articles needing additional references from June 2014","All articles needing additional references","Articles needing cleanup from September 2017","All pages needing cleanup","Wikipedia pages needing cleanup from September 2017","All articles with unsourced statements","Articles with unsourced statements from November 2013","Articles needing additional references from July 2022","Articles with unsourced statements from April 2017","Articles to be expanded from May 2014","All articles to be expanded","Wikipedia articles with style issues from February 2016","All articles with style issues","Articles needing additional references from February 2016","Concurrency control","Events (computing)","Input/output"],"wgPageViewLanguage":"en","wgPageContentLanguage":"en","wgPageContentModel":"wikitext","wgRelevantPageName":"Asynchronous_I/O","wgRelevantArticleId":1880953,"wgTempUserName":null,"wgIsProbablyEditable":true,"wgRelevantPageIsProbablyEditable":true,"wgRestrictionEdit":[],"wgRestrictionMove":[],"wgNoticeProject":"wikipedia","wgFlaggedRevsParams":{"tags":{"status":{"levels":1}},"namespaces":[0,4]},"wgConfirmEditCaptchaNeededForGenericEdit":"hcaptcha","wgConfirmEditForceShowCaptcha":false,"wgConfirmEditHCaptchaSiteKey":"5d0c670e-a5f4-4258-ad16-1f42792c9c62","wgMediaViewerOnClick":true,"wgMediaViewerEnabledByDefault":true,"wgMediaViewerDesktopVue":false,"wgPopupsFlags":0,"wgVisualEditor":{"pageLanguageCode":"en","pageLanguageDir":"ltr","pageVariantFallbacks":"en","editCheckSuggestionsAvailable":false},"wgWMESchemaEditAttemptStepOversample":false,"wgWMEPageLength":30000,"wgParsoidHtmlVersion":"2.8.0","parsermigration-parsoid":true,"wgPageAssessments":{"Computer science":{"class":"C","importance":"Mid"},"Project-independent assessment":{"class":"C","importance":""}},"wgTestKitchenUserExperiments":{"overrides":[],"enrolled":[],"assigned":[],"subject_ids":[]},"wgEditSubmitButtonLabelPublish":true,"wgVisualEditorPageIsDisambiguation":false,"wgULSPosition":"interlanguage","wgULSisCompactLinksEnabled":false,"wgULSContentLanguageSelectorEnabled":true,"wgULSLanguageSelectorV2Enabled":true,"wgWikibaseItemId":"Q752741","wgCheckUserClientHintsHeadersJsApi":["brands","architecture","bitness","fullVersionList","mobile","model","platform","platformVersion"],"wgCheckUserClientHintsInEditRequest":true,"wgPersonalDashboardMenuVisible":false};
+RLSTATE={"ext.globalCssJs.user.styles":"ready","site.styles":"ready","user.styles":"ready","ext.globalCssJs.user":"ready","user":"ready","user.options":"loading","ext.pygments":"ready","ext.cite.parsoid.styles":"ready","ext.cite.styles":"ready","ext.wikimediamessages.styles":"ready","skins.vector.search.codex.styles":"ready","skins.vector.styles":"ready","skins.vector.icons":"ready","ext.visualEditor.desktopArticleTarget.noscript":"ready","ext.uls.interlanguage":"ready","wikibase.client.init":"ready","ext.readingLists.bookmark.icons":"ready","ext.readingLists.bookmark.styles":"ready"};RLPAGEMODULES=["ext.pygments.view","ext.cite.ux-enhancements","site","mediawiki.page.ready","mediawiki.toc","skins.vector.js","ext.centralNotice.geoIP","ext.centralNotice.startUp","ext.gadget.ReferenceTooltips","ext.gadget.switcher","ext.urlShortener.toolbar","ext.centralauth.centralautologin","ext.testKitchen","ext.wikimediaCustomizations.donorAccountCreation","mmv.bootstrap","ext.popups","ext.visualEditor.desktopArticleTarget.init","ext.echo.centralauth","ext.eventLogging","ext.wikimediaEvents","ext.navigationTiming","ext.uls.interface","ext.cx.eventlogging.campaigns","ext.cx.uls.quick.actions","wikibase.client.vector-2022","wikibase.databox.fromWikidata","ext.checkUser.clientHints","ext.readerExperiments/preferredSources","ext.readingLists.bookmark.anonymous"];</script>
+<script>(RLQ=window.RLQ||[]).push(function(){mw.loader.impl(function(){return["user.options@12s5i",function($,jQuery,require,module){mw.user.tokens.set({"patrolToken":"+\\","watchToken":"+\\","csrfToken":"+\\"});mw.user.options.set({"usecodemirror":1});
+}];});});</script>
+<link rel="stylesheet" href="/w/load.php?lang=en&amp;modules=ext.cite.parsoid.styles%7Cext.cite.styles%7Cext.pygments%7Cext.readingLists.bookmark.icons%2Cstyles%7Cext.uls.interlanguage%7Cext.visualEditor.desktopArticleTarget.noscript%7Cext.wikimediamessages.styles%7Cskins.vector.icons%2Cstyles%7Cskins.vector.search.codex.styles%7Cwikibase.client.init&amp;only=styles&amp;skin=vector-2022">
+<script async="" src="/w/load.php?lang=en&amp;modules=startup&amp;only=scripts&amp;raw=1&amp;skin=vector-2022"></script>
+<meta name="ResourceLoaderDynamicStyles" content="">
+<link rel="stylesheet" href="/w/load.php?lang=en&amp;modules=site.styles&amp;only=styles&amp;skin=vector-2022">
+<meta name="generator" content="MediaWiki 1.48.0-wmf.4">
+<meta name="referrer" content="origin">
+<meta name="referrer" content="origin-when-cross-origin">
+<meta name="robots" content="max-image-preview:standard">
+<meta name="format-detection" content="telephone=no">
+<meta name="viewport" content="width=1120">
+<meta property="og:title" content="Asynchronous I/O - Wikipedia">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="//thumb.wikimedia.org">
+<link rel="discord:component-embed" type="application/json" href="https://en.wikipedia.org/w/rest.php/discord/v0-internal/discord-preview?title=Asynchronous+I%2FO&amp;db=enwiki&amp;lang=en">
+<link rel="alternate" type="application/x-wiki" title="Edit this page" href="/w/index.php?title=Asynchronous_I/O&amp;action=edit">
+<link rel="apple-touch-icon" href="/static/apple-touch/wikipedia.png">
+<link rel="icon" href="/static/favicon/wikipedia.ico">
+<link rel="search" type="application/opensearchdescription+xml" href="/w/rest.php/v1/search" title="Wikipedia (en)">
+<link rel="EditURI" type="application/rsd+xml" href="//en.wikipedia.org/w/api.php?action=rsd">
+<link rel="canonical" href="https://en.wikipedia.org/wiki/Asynchronous_I/O">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.en">
+<link rel="alternate" type="application/atom+xml" title="Wikipedia Atom feed" href="/w/index.php?title=Special:RecentChanges&amp;feed=atom">
+<link rel="dns-prefetch" href="//meta.wikimedia.org" />
+<link rel="dns-prefetch" href="auth.wikimedia.org">
+</head>
+<body class="mediawiki ltr sitedir-ltr mw-hide-empty-elt action-view skin-vector-2022 ns-0 ns-subject mw-editable page-Asynchronous_I_O rootpage-Asynchronous_I_O skin--responsive skin-vector skin-vector-search-vue">
+<div id="mw-aria-live-region" class="mw-aria-live-region" aria-live="polite"></div><a class="mw-jump-link" href="#bodyContent">Jump to content</a>
+<div class="vector-header-container">
+	<header class="vector-header mw-header no-font-mode-scale">
+		<div class="vector-header-start">
+			<nav class="vector-main-menu-landmark" aria-label="Site">
+				
+<div id="vector-main-menu-dropdown" class="vector-dropdown vector-main-menu-dropdown vector-button-flush-left vector-button-flush-right"  title="Main menu" >
+	<input type="checkbox" id="vector-main-menu-dropdown-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-vector-main-menu-dropdown" class="vector-dropdown-checkbox "  aria-label="Main menu"   >
+	<label id="vector-main-menu-dropdown-label" for="vector-main-menu-dropdown-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only " aria-hidden="true"  ><span class="vector-icon mw-ui-icon-menu mw-ui-icon-wikimedia-menu cdx-button__icon"></span>
+
+<span class="vector-dropdown-label-text">Main menu</span>
+	</label>
+	<div class="vector-dropdown-content">
+
+
+				<div id="vector-main-menu-unpinned-container" class="vector-unpinned-container">
+		
+<div id="vector-main-menu" class="vector-main-menu vector-pinnable-element">
+	<div
+	class="vector-pinnable-header vector-main-menu-pinnable-header vector-pinnable-header-unpinned"
+	data-feature-name="main-menu-pinned"
+	data-pinnable-element-id="vector-main-menu"
+	data-pinned-container-id="vector-main-menu-pinned-container"
+	data-unpinned-container-id="vector-main-menu-unpinned-container"
+>
+	<div class="vector-pinnable-header-label">Main menu</div>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-pin-button" data-event-name="pinnable-header.vector-main-menu.pin" aria-label="Move Main menu to sidebar">move to sidebar</button>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-unpin-button" data-event-name="pinnable-header.vector-main-menu.unpin" aria-label="Hide Main menu">hide</button>
+</div>
+
+	
+<div id="p-navigation" class="vector-menu mw-portlet mw-portlet-navigation"  >
+	<div class="vector-menu-heading">
+		Navigation
+	</div>
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			<li id="n-mainpage-description" class="mw-list-item"><a href="/wiki/Main_Page" title="Visit the main page [z]" accesskey="z"><span>Main page</span></a></li><li id="n-contents" class="mw-list-item"><a href="/wiki/Wikipedia:Contents" title="Guides to browsing Wikipedia"><span>Contents</span></a></li><li id="n-currentevents" class="mw-list-item"><a href="/wiki/Portal:Current_events" title="Articles related to current events"><span>Current events</span></a></li><li id="n-randompage" class="mw-list-item"><a href="/wiki/Special:Random" title="Visit a randomly selected article [x]" accesskey="x"><span>Random article</span></a></li><li id="n-aboutsite" class="mw-list-item"><a href="/wiki/Wikipedia:About" title="Learn about Wikipedia and how it works"><span>About Wikipedia</span></a></li><li id="n-contactpage" class="mw-list-item"><a href="//en.wikipedia.org/wiki/Wikipedia:Contact_us" title="How to contact Wikipedia"><span>Contact us</span></a></li>
+		</ul>
+		
+	</div>
+</div>
+
+	
+<div id="p-interaction" class="vector-menu mw-portlet mw-portlet-interaction"  >
+	<div class="vector-menu-heading">
+		Contribute
+	</div>
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			<li id="n-help" class="mw-list-item"><a href="/wiki/Help:Contents" title="Guidance on how to use and edit Wikipedia"><span>Help</span></a></li><li id="n-introduction" class="mw-list-item"><a href="/wiki/Help:Introduction" title="Learn how to edit Wikipedia"><span>Learn to edit</span></a></li><li id="n-portal" class="mw-list-item"><a href="/wiki/Wikipedia:Community_portal" title="The hub for editors"><span>Community portal</span></a></li><li id="n-recentchanges" class="mw-list-item"><a href="/wiki/Special:RecentChanges" title="A list of recent changes to Wikipedia [r]" accesskey="r"><span>Recent changes</span></a></li><li id="n-upload" class="mw-list-item"><a href="/wiki/Wikipedia:File_upload_wizard" title="Add images or other media for use on Wikipedia"><span>Upload file</span></a></li><li id="n-specialpages" class="mw-list-item"><a href="/wiki/Special:SpecialPages" title="A list of all special pages [q]" accesskey="q"><span>Special pages</span></a></li>
+		</ul>
+		
+	</div>
+</div>
+
+</div>
+
+				</div>
+
+	</div>
+</div>
+
+		</nav>
+			
+<a href="/wiki/Main_Page" class="mw-logo">
+	<img class="mw-logo-icon" src="/static/images/icons/enwiki-25.svg" alt="" aria-hidden="true" height="50" width="50">
+	<span class="mw-logo-container skin-invert">
+		<img class="mw-logo-wordmark" alt="Wikipedia" src="/static/images/mobile/copyright/wikipedia-wordmark-en-25.svg" style="width: 8.75em; height: 1.375em;">
+		<img class="mw-logo-tagline" alt="The Free Encyclopedia" src="/static/images/mobile/copyright/wikipedia-tagline-en-25.svg" width="140" height="11" style="width: 8.75em; height: 0.6875em;">
+	</span>
+</a>
+
+		</div>
+		<div class="vector-header-end">
+			
+<div id="p-search" role="search" class="vector-search-box-vue  vector-search-box-collapses vector-search-box-show-thumbnail vector-search-box-auto-expand-width vector-search-box">
+	<a href="/wiki/Special:Search" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only search-toggle" title="Search Wikipedia [f]" accesskey="f"><span class="vector-icon mw-ui-icon-search mw-ui-icon-wikimedia-search cdx-button__icon"></span>
+
+<span>Search</span>
+	</a>
+	<div class="vector-typeahead-search-container">
+		<div class="cdx-typeahead-search cdx-typeahead-search--show-thumbnail cdx-typeahead-search--auto-expand-width">
+			<form action="/w/index.php" id="searchform" class="cdx-search-input cdx-search-input--has-end-button">
+				<div id="simpleSearch" class="cdx-search-input__input-wrapper"  data-search-loc="header-moved">
+					<div class="cdx-text-input cdx-text-input--has-start-icon">
+						<input
+							class="cdx-text-input__input mw-searchInput" autocomplete="off"
+							 type="search" name="search" placeholder="Search Wikipedia" aria-label="Search Wikipedia" autocapitalize="none" spellcheck="false" title="Search Wikipedia [f]" accesskey="f" id="searchInput"
+							>
+						<span class="cdx-text-input__icon cdx-text-input__start-icon"></span>
+					</div>
+					<input type="hidden" name="title" value="Special:Search">
+				</div>
+				<button class="cdx-button cdx-search-input__end-button">Search</button>
+			</form>
+		</div>
+	</div>
+</div>
+
+			<nav class="vector-user-links vector-user-links-wide" aria-label="Personal tools">
+	<div class="vector-user-links-main">
+	
+<div id="p-vector-user-menu-preferences" class="vector-menu mw-portlet emptyPortlet"  >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			
+		</ul>
+		
+	</div>
+</div>
+
+	
+<div id="p-vector-user-menu-userpage" class="vector-menu mw-portlet emptyPortlet"  >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			
+		</ul>
+		
+	</div>
+</div>
+
+	<nav class="vector-appearance-landmark" aria-label="Appearance">
+		
+<div id="vector-appearance-dropdown" class="vector-dropdown "  title="Change the appearance of the page&#039;s font size, width, and color" >
+	<input type="checkbox" id="vector-appearance-dropdown-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-vector-appearance-dropdown" class="vector-dropdown-checkbox "  aria-label="Appearance"   >
+	<label id="vector-appearance-dropdown-label" for="vector-appearance-dropdown-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only " aria-hidden="true"  ><span class="vector-icon mw-ui-icon-appearance mw-ui-icon-wikimedia-appearance cdx-button__icon"></span>
+
+<span class="vector-dropdown-label-text">Appearance</span>
+	</label>
+	<div class="vector-dropdown-content">
+
+
+			<div id="vector-appearance-unpinned-container" class="vector-unpinned-container">
+				
+			</div>
+		
+	</div>
+</div>
+
+	</nav>
+	
+<div id="p-vector-user-menu-notifications" class="vector-menu mw-portlet emptyPortlet"  >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			
+		</ul>
+		
+	</div>
+</div>
+
+	
+<div id="p-vector-user-menu-overflow" class="vector-menu mw-portlet"  >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			<li id="pt-sitesupport-2" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="https://donate.wikimedia.org/?wmf_source=donate&amp;wmf_medium=sidebar&amp;wmf_campaign=en.wikipedia.org&amp;uselang=en" data-mw-donate-attempt="top_link" class=""><span>Donate</span></a>
+</li>
+<li id="pt-createaccount-2" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="/w/index.php?title=Special:CreateAccount&amp;returnto=Asynchronous+I%2FO" title="You are encouraged to create an account and log in; however, it is not mandatory" class=""><span>Create account</span></a>
+</li>
+<li id="pt-login-2" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="/w/index.php?title=Special:UserLogin&amp;returnto=Asynchronous+I%2FO" title="You&#039;re encouraged to log in; however, it&#039;s not mandatory. [o]" accesskey="o" class=""><span>Log in</span></a>
+</li>
+
+			
+		</ul>
+		
+	</div>
+</div>
+
+	</div>
+	
+<div id="vector-user-links-dropdown" class="vector-dropdown vector-user-menu vector-button-flush-right vector-user-menu-logged-out vector-user-links-dropdown--collapsible"  title="Log in and more options" >
+	<input type="checkbox" id="vector-user-links-dropdown-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-vector-user-links-dropdown" class="vector-dropdown-checkbox "  aria-label="Personal tools"   >
+	<label id="vector-user-links-dropdown-label" for="vector-user-links-dropdown-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only " aria-hidden="true"  ><span class="vector-icon mw-ui-icon-userAvatar mw-ui-icon-wikimedia-userAvatar cdx-button__icon"></span>
+
+<span class="vector-dropdown-label-text">Personal tools</span>
+	</label>
+	<div class="vector-dropdown-content">
+
+
+		
+<div id="p-personal" class="vector-menu mw-portlet mw-portlet-personal"  title="User menu" >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			<li id="pt-sitesupport" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="https://donate.wikimedia.org/?wmf_source=donate&amp;wmf_medium=sidebar&amp;wmf_campaign=en.wikipedia.org&amp;uselang=en" data-mw-donate-attempt="top_link" class=""><span class="vector-icon mw-ui-icon-heart mw-ui-icon-wikimedia-heart cdx-button__icon"></span>
+
+<span>Donate</span></a>
+</li>
+<li id="pt-createaccount" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="/w/index.php?title=Special:CreateAccount&amp;returnto=Asynchronous+I%2FO" title="You are encouraged to create an account and log in; however, it is not mandatory" class=""><span class="vector-icon mw-ui-icon-userAvatar mw-ui-icon-wikimedia-userAvatar cdx-button__icon"></span>
+
+<span>Create account</span></a>
+</li>
+<li id="pt-login" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="/w/index.php?title=Special:UserLogin&amp;returnto=Asynchronous+I%2FO" title="You&#039;re encouraged to log in; however, it&#039;s not mandatory. [o]" accesskey="o" class=""><span class="vector-icon mw-ui-icon-logIn mw-ui-icon-wikimedia-logIn cdx-button__icon"></span>
+
+<span>Log in</span></a>
+</li>
+
+			
+		</ul>
+		
+	</div>
+</div>
+
+	
+	</div>
+</div>
+
+</nav>
+
+		</div>
+	</header>
+</div>
+<div class="mw-page-container">
+	<div class="mw-page-container-inner">
+		<div class="vector-sitenotice-container">
+			<div id="siteNotice"><!-- CentralNotice --></div>
+		</div>
+		<div class="vector-column-start">
+			<div class="vector-main-menu-container">
+		<div id="mw-navigation">
+			<nav id="mw-panel" class="vector-main-menu-landmark" aria-label="Site">
+				<div id="vector-main-menu-pinned-container" class="vector-pinned-container">
+				
+				</div>
+		</nav>
+		</div>
+	</div>
+	<div class="vector-sticky-pinned-container">
+				<nav id="mw-panel-toc" aria-label="Contents" data-event-name="ui.sidebar-toc" class="mw-table-of-contents-container vector-toc-landmark">
+					<div id="vector-toc-pinned-container" class="vector-pinned-container">
+					<div id="vector-toc" class="vector-toc vector-pinnable-element">
+	<div
+	class="vector-pinnable-header vector-toc-pinnable-header vector-pinnable-header-pinned"
+	data-feature-name="toc-pinned"
+	data-pinnable-element-id="vector-toc"
+	data-pinned-container-id="vector-toc-pinned-container"
+	data-unpinned-container-id="vector-toc-unpinned-container"
+>
+	<h2 class="vector-pinnable-header-label">Contents</h2>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-pin-button" data-event-name="pinnable-header.vector-toc.pin" aria-label="Move Contents to sidebar">move to sidebar</button>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-unpin-button" data-event-name="pinnable-header.vector-toc.unpin" aria-label="Hide Contents">hide</button>
+</div>
+
+
+	<ul class="vector-toc-contents" id="mw-panel-toc-list">
+		<li id="toc-mw-content-text"
+			class="vector-toc-list-item vector-toc-level-1">
+			<a href="#" class="vector-toc-link">
+				<div class="vector-toc-text">(Top)</div>
+			</a>
+		</li>
+		<li id="toc-Forms"
+		class="vector-toc-list-item vector-toc-level-1 vector-toc-list-item-expanded">
+		<a class="vector-toc-link" href="#Forms">
+			<div class="vector-toc-text">
+				<span class="vector-toc-numb">1</span>
+				<span>Forms</span>
+			</div>
+		</a>
+		
+			<button aria-controls="toc-Forms-sublist" class="cdx-button cdx-button--weight-quiet cdx-button--icon-only vector-toc-toggle">
+				<span class="vector-icon mw-ui-icon-wikimedia-expand"></span>
+				<span>Toggle Forms subsection</span>
+			</button>
+		
+		<ul id="toc-Forms-sublist" class="vector-toc-list">
+			<li id="toc-Process"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Process">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">1.1</span>
+					<span>Process</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Process-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Polling"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Polling">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">1.2</span>
+					<span>Polling</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Polling-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Select(/poll)_loops"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Select(/poll)_loops">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">1.3</span>
+					<span>Select(/poll) loops</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Select(/poll)_loops-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Signals_(interrupts)"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Signals_(interrupts)">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">1.4</span>
+					<span>Signals (interrupts)</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Signals_(interrupts)-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Callback_functions"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Callback_functions">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">1.5</span>
+					<span>Callback functions</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Callback_functions-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Light-weight_processes_or_threads"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Light-weight_processes_or_threads">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">1.6</span>
+					<span>Light-weight processes or threads</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Light-weight_processes_or_threads-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Completion_queues/ports"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Completion_queues/ports">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">1.7</span>
+					<span>Completion queues/ports</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Completion_queues/ports-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Event_flags"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Event_flags">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">1.8</span>
+					<span>Event flags</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Event_flags-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Channel_I/O"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Channel_I/O">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">1.9</span>
+					<span>Channel I/O</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Channel_I/O-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Registered_I/O"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Registered_I/O">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">1.10</span>
+					<span>Registered I/O</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Registered_I/O-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+	</ul>
+	</li>
+	<li id="toc-Implementation"
+		class="vector-toc-list-item vector-toc-level-1 vector-toc-list-item-expanded">
+		<a class="vector-toc-link" href="#Implementation">
+			<div class="vector-toc-text">
+				<span class="vector-toc-numb">2</span>
+				<span>Implementation</span>
+			</div>
+		</a>
+		
+			<button aria-controls="toc-Implementation-sublist" class="cdx-button cdx-button--weight-quiet cdx-button--icon-only vector-toc-toggle">
+				<span class="vector-icon mw-ui-icon-wikimedia-expand"></span>
+				<span>Toggle Implementation subsection</span>
+			</button>
+		
+		<ul id="toc-Implementation-sublist" class="vector-toc-list">
+			<li id="toc-Synthesis"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Synthesis">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">2.1</span>
+					<span>Synthesis</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Synthesis-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+	</ul>
+	</li>
+	<li id="toc-Examples"
+		class="vector-toc-list-item vector-toc-level-1 vector-toc-list-item-expanded">
+		<a class="vector-toc-link" href="#Examples">
+			<div class="vector-toc-text">
+				<span class="vector-toc-numb">3</span>
+				<span>Examples</span>
+			</div>
+		</a>
+		
+		<ul id="toc-Examples-sublist" class="vector-toc-list">
+		</ul>
+	</li>
+	<li id="toc-See_also"
+		class="vector-toc-list-item vector-toc-level-1 vector-toc-list-item-expanded">
+		<a class="vector-toc-link" href="#See_also">
+			<div class="vector-toc-text">
+				<span class="vector-toc-numb">4</span>
+				<span>See also</span>
+			</div>
+		</a>
+		
+		<ul id="toc-See_also-sublist" class="vector-toc-list">
+		</ul>
+	</li>
+	<li id="toc-References"
+		class="vector-toc-list-item vector-toc-level-1 vector-toc-list-item-expanded">
+		<a class="vector-toc-link" href="#References">
+			<div class="vector-toc-text">
+				<span class="vector-toc-numb">5</span>
+				<span>References</span>
+			</div>
+		</a>
+		
+		<ul id="toc-References-sublist" class="vector-toc-list">
+		</ul>
+	</li>
+	<li id="toc-External_links"
+		class="vector-toc-list-item vector-toc-level-1 vector-toc-list-item-expanded">
+		<a class="vector-toc-link" href="#External_links">
+			<div class="vector-toc-text">
+				<span class="vector-toc-numb">6</span>
+				<span>External links</span>
+			</div>
+		</a>
+		
+		<ul id="toc-External_links-sublist" class="vector-toc-list">
+		</ul>
+	</li>
+</ul>
+</div>
+
+					</div>
+		</nav>
+			</div>
+		</div>
+		<div class="mw-content-container">
+			<main id="content" class="mw-body">
+				<header class="mw-body-header vector-page-titlebar no-font-mode-scale">
+					<nav aria-label="Contents" class="vector-toc-landmark">
+						
+<div id="vector-page-titlebar-toc" class="vector-dropdown vector-page-titlebar-toc vector-button-flush-left"  title="Table of Contents" >
+	<input type="checkbox" id="vector-page-titlebar-toc-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-vector-page-titlebar-toc" class="vector-dropdown-checkbox "  aria-label="Toggle the table of contents"   >
+	<label id="vector-page-titlebar-toc-label" for="vector-page-titlebar-toc-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only " aria-hidden="true"  ><span class="vector-icon mw-ui-icon-listBullet mw-ui-icon-wikimedia-listBullet cdx-button__icon"></span>
+
+<span class="vector-dropdown-label-text">Toggle the table of contents</span>
+	</label>
+	<div class="vector-dropdown-content">
+
+
+							<div id="vector-page-titlebar-toc-unpinned-container" class="vector-unpinned-container">
+			</div>
+		
+	</div>
+</div>
+
+					</nav>
+					<h1 id="firstHeading" class="firstHeading mw-first-heading"><span lang="en" dir="ltr"><span class="mw-page-title-main">Asynchronous I/O</span></span></h1>
+			
+<div id="p-lang-btn" class="vector-dropdown mw-portlet mw-portlet-lang"  >
+	<input type="checkbox" id="p-lang-btn-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-p-lang-btn" class="vector-dropdown-checkbox mw-interlanguage-selector"  aria-label="13 languages" aria-description="Go to an article in another language. Available in 13 languages"  >
+	<label id="p-lang-btn-label" for="p-lang-btn-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--action-progressive mw-portlet-lang-heading-13" aria-hidden="true"  ><span class="vector-icon mw-ui-icon-language-progressive mw-ui-icon-wikimedia-language-progressive cdx-button__icon"></span>
+
+<span class="vector-dropdown-label-text">13 languages</span>
+	</label>
+	<div class="vector-dropdown-content">
+
+		<div class="vector-menu-content">
+			
+			<ul class="vector-menu-content-list">
+				
+				<li class="interlanguage-link interwiki-ca mw-list-item"><a href="https://ca.wikipedia.org/wiki/Crida_no_bloquejant" title="Crida no bloquejant – Catalan" lang="ca" hreflang="ca" data-title="Crida no bloquejant" data-language-autonym="Català" data-language-local-name="Catalan" class="interlanguage-link-target"><span>Català</span></a></li><li class="interlanguage-link interwiki-cs mw-list-item"><a href="https://cs.wikipedia.org/wiki/Asynchronn%C3%AD_vstup/v%C3%BDstup" title="Asynchronní vstup/výstup – Czech" lang="cs" hreflang="cs" data-title="Asynchronní vstup/výstup" data-language-autonym="Čeština" data-language-local-name="Czech" class="interlanguage-link-target"><span>Čeština</span></a></li><li class="interlanguage-link interwiki-es mw-list-item"><a href="https://es.wikipedia.org/wiki/E/S_as%C3%ADncrona" title="E/S asíncrona – Spanish" lang="es" hreflang="es" data-title="E/S asíncrona" data-language-autonym="Español" data-language-local-name="Spanish" class="interlanguage-link-target"><span>Español</span></a></li><li class="interlanguage-link interwiki-fa mw-list-item"><a href="https://fa.wikipedia.org/wiki/%D9%88%D8%B1%D9%88%D8%AF%DB%8C/%D8%AE%D8%B1%D9%88%D8%AC%DB%8C_%D9%86%D8%A7%D9%87%D9%85%DA%AF%D8%A7%D9%85" title="ورودی/خروجی ناهمگام – Persian" lang="fa" hreflang="fa" data-title="ورودی/خروجی ناهمگام" data-language-autonym="فارسی" data-language-local-name="Persian" class="interlanguage-link-target"><span>فارسی</span></a></li><li class="interlanguage-link interwiki-ja mw-list-item"><a href="https://ja.wikipedia.org/wiki/%E9%9D%9E%E5%90%8C%E6%9C%9FIO" title="非同期IO – Japanese" lang="ja" hreflang="ja" data-title="非同期IO" data-language-autonym="日本語" data-language-local-name="Japanese" class="interlanguage-link-target"><span>日本語</span></a></li><li class="interlanguage-link interwiki-ko mw-list-item"><a href="https://ko.wikipedia.org/wiki/%EB%B9%84%EB%8F%99%EA%B8%B0_%EC%9E%85%EC%B6%9C%EB%A0%A5" title="비동기 입출력 – Korean" lang="ko" hreflang="ko" data-title="비동기 입출력" data-language-autonym="한국어" data-language-local-name="Korean" class="interlanguage-link-target"><span>한국어</span></a></li><li class="interlanguage-link interwiki-ms mw-list-item"><a href="https://ms.wikipedia.org/wiki/I/O_tak_segerak" title="I/O tak segerak – Malay" lang="ms" hreflang="ms" data-title="I/O tak segerak" data-language-autonym="Bahasa Melayu" data-language-local-name="Malay" class="interlanguage-link-target"><span>Bahasa Melayu</span></a></li><li class="interlanguage-link interwiki-no mw-list-item"><a href="https://no.wikipedia.org/wiki/Asynkron_kommunikasjon" title="Asynkron kommunikasjon – Norwegian Bokmål" lang="nb" hreflang="nb" data-title="Asynkron kommunikasjon" data-language-autonym="Norsk bokmål" data-language-local-name="Norwegian Bokmål" class="interlanguage-link-target"><span>Norsk bokmål</span></a></li><li class="interlanguage-link interwiki-pt mw-list-item"><a href="https://pt.wikipedia.org/wiki/E/S_ass%C3%ADncronas" title="E/S assíncronas – Portuguese" lang="pt" hreflang="pt" data-title="E/S assíncronas" data-language-autonym="Português" data-language-local-name="Portuguese" class="interlanguage-link-target"><span>Português</span></a></li><li class="interlanguage-link interwiki-ru mw-list-item"><a href="https://ru.wikipedia.org/wiki/%D0%90%D1%81%D0%B8%D0%BD%D1%85%D1%80%D0%BE%D0%BD%D0%BD%D1%8B%D0%B9_%D0%B2%D0%B2%D0%BE%D0%B4-%D0%B2%D1%8B%D0%B2%D0%BE%D0%B4" title="Асинхронный ввод-вывод – Russian" lang="ru" hreflang="ru" data-title="Асинхронный ввод-вывод" data-language-autonym="Русский" data-language-local-name="Russian" class="interlanguage-link-target"><span>Русский</span></a></li><li class="interlanguage-link interwiki-uk mw-list-item"><a href="https://uk.wikipedia.org/wiki/%D0%90%D1%81%D0%B8%D0%BD%D1%85%D1%80%D0%BE%D0%BD%D0%BD%D0%B8%D0%B9_%D0%B2%D0%B2%D1%96%D0%B4/%D0%B2%D0%B8%D0%B2%D1%96%D0%B4" title="Асинхронний ввід/вивід – Ukrainian" lang="uk" hreflang="uk" data-title="Асинхронний ввід/вивід" data-language-autonym="Українська" data-language-local-name="Ukrainian" class="interlanguage-link-target"><span>Українська</span></a></li><li class="interlanguage-link interwiki-zh-yue mw-list-item"><a href="https://zh-yue.wikipedia.org/wiki/%E7%95%B0%E6%AD%A5%E8%BC%B8%E5%85%A5%E8%BC%B8%E5%87%BA" title="異步輸入輸出 – Cantonese" lang="yue" hreflang="yue" data-title="異步輸入輸出" data-language-autonym="粵語" data-language-local-name="Cantonese" class="interlanguage-link-target"><span>粵語</span></a></li><li class="interlanguage-link interwiki-zh mw-list-item"><a href="https://zh.wikipedia.org/wiki/%E7%95%B0%E6%AD%A5I/O" title="異步I/O – Chinese" lang="zh" hreflang="zh" data-title="異步I/O" data-language-autonym="中文" data-language-local-name="Chinese" class="interlanguage-link-target"><span>中文</span></a></li>
+			</ul>
+			<div class="after-portlet after-portlet-lang"><span class="wb-langlinks-edit wb-langlinks-link"><a href="https://www.wikidata.org/wiki/Special:EntityPage/Q752741#sitelinks-wikipedia" title="Edit interlanguage links" class="wbc-editpage">Edit links</a></span></div>
+		</div>
+
+	</div>
+</div>
+</header>
+				<div class="vector-page-toolbar">
+					<div class="vector-page-toolbar-container">
+						<div id="left-navigation">
+							<nav aria-label="Namespaces">
+								
+<div id="p-associated-pages" class="vector-menu vector-menu-tabs mw-portlet mw-portlet-associated-pages"  >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			<li id="ca-nstab-main" class="selected mw-list-item vector-tab-noicon"><a data-mw-interface  href="/wiki/Asynchronous_I/O" title="View the content page [c]" accesskey="c" class=""><span>Article</span></a>
+</li>
+<li id="ca-talk" class="mw-list-item vector-tab-noicon"><a data-mw-interface  href="/wiki/Talk:Asynchronous_I/O" rel="discussion" title="Discuss improvements to the content page [t]" accesskey="t" class=""><span>Talk</span></a>
+</li>
+
+			
+		</ul>
+		
+	</div>
+</div>
+
+								
+<div id="vector-variants-dropdown" class="vector-dropdown emptyPortlet"  >
+	<input type="checkbox" id="vector-variants-dropdown-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-vector-variants-dropdown" class="vector-dropdown-checkbox " aria-label="Change language variant"    >
+	<label id="vector-variants-dropdown-label" for="vector-variants-dropdown-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet" aria-hidden="true"  ><span class="vector-dropdown-label-text">English</span>
+	</label>
+	<div class="vector-dropdown-content">
+
+
+					
+<div id="p-variants" class="vector-menu mw-portlet mw-portlet-variants emptyPortlet"  >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			
+		</ul>
+		
+	</div>
+</div>
+
+				
+	</div>
+</div>
+
+							</nav>
+						</div>
+						<div id="right-navigation" class="vector-collapsible">
+							<nav aria-label="Views">
+			    
+<div id="p-views" class="vector-menu vector-menu-tabs mw-portlet mw-portlet-views"  >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			<li id="ca-view" class="selected mw-list-item vector-menu-item--collapsible vector-tab-noicon"><a data-mw-interface  href="/wiki/Asynchronous_I/O" class=""><span>Read</span></a>
+</li>
+<li id="ca-edit" class="mw-list-item vector-menu-item--collapsible vector-tab-noicon"><a data-mw-interface  href="/w/index.php?title=Asynchronous_I/O&amp;action=edit" title="Edit the source code of this page [e]" accesskey="e" class=""><span>Edit</span></a>
+</li>
+<li id="ca-history" class="mw-list-item vector-menu-item--collapsible vector-tab-noicon"><a data-mw-interface  href="/w/index.php?title=Asynchronous_I/O&amp;action=history" title="Past revisions of this page [h]" accesskey="h" class=""><span>View history</span></a>
+</li>
+<li id="ca-bookmark" class="mw-list-item vector-menu-item--collapsible"><a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only reading-lists-bookmark" id="" title="Add this page to your saved items"><span class="vector-icon mw-ui-icon-bookmarkOutline mw-ui-icon-wikimedia-bookmarkOutline cdx-button__icon"></span>
+
+<span>Save</span>
+</a>
+</li>
+
+			
+		</ul>
+		
+	</div>
+</div>
+
+			</nav>
+
+							<nav class="vector-page-tools-landmark" aria-label="Page tools">
+								
+<div id="vector-page-tools-dropdown" class="vector-dropdown vector-page-tools-dropdown"  >
+	<input type="checkbox" id="vector-page-tools-dropdown-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-vector-page-tools-dropdown" class="vector-dropdown-checkbox "  aria-label="Tools"   >
+	<label id="vector-page-tools-dropdown-label" for="vector-page-tools-dropdown-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only " aria-hidden="true"  ><span class="vector-icon mw-ui-icon-verticalEllipsis mw-ui-icon-wikimedia-verticalEllipsis cdx-button__icon"></span>
+
+<span class="vector-dropdown-label-text">Tools</span>
+	</label>
+	<div class="vector-dropdown-content">
+
+
+									<div id="vector-page-tools-unpinned-container" class="vector-unpinned-container">
+						
+<div id="vector-page-tools" class="vector-page-tools vector-pinnable-element">
+	<div
+	class="vector-pinnable-header vector-page-tools-pinnable-header vector-pinnable-header-unpinned"
+	data-feature-name="page-tools-pinned"
+	data-pinnable-element-id="vector-page-tools"
+	data-pinned-container-id="vector-page-tools-pinned-container"
+	data-unpinned-container-id="vector-page-tools-unpinned-container"
+>
+	<div class="vector-pinnable-header-label">Tools</div>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-pin-button" data-event-name="pinnable-header.vector-page-tools.pin" aria-label="Move Tools to sidebar">move to sidebar</button>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-unpin-button" data-event-name="pinnable-header.vector-page-tools.unpin" aria-label="Hide Tools">hide</button>
+</div>
+
+	
+<div id="p-cactions" class="vector-menu mw-portlet mw-portlet-cactions emptyPortlet vector-has-collapsible-items"  >
+	<div class="vector-menu-heading">
+		Actions
+	</div>
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			<li id="ca-view-more" class="selected mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="/wiki/Asynchronous_I/O" class=""><span class="vector-icon mw-ui-icon-eye mw-ui-icon-wikimedia-eye cdx-button__icon"></span>
+
+<span>Read</span></a>
+</li>
+<li id="ca-edit-more" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="/w/index.php?title=Asynchronous_I/O&amp;action=edit" title="Edit the source code of this page [e]" accesskey="e" class=""><span class="vector-icon mw-ui-icon-edit mw-ui-icon-wikimedia-edit cdx-button__icon"></span>
+
+<span>Edit</span></a>
+</li>
+<li id="ca-history-more" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="/w/index.php?title=Asynchronous_I/O&amp;action=history" title="Past revisions of this page [h]" accesskey="h" class=""><span class="vector-icon mw-ui-icon-history mw-ui-icon-wikimedia-history cdx-button__icon"></span>
+
+<span>View history</span></a>
+</li>
+<li id="ca-bookmark-more" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="#" class="reading-lists-bookmark" title="Add this page to your saved items"><span class="vector-icon mw-ui-icon-bookmarkOutline mw-ui-icon-wikimedia-bookmarkOutline cdx-button__icon"></span>
+
+<span>Save</span></a>
+</li>
+
+			
+		</ul>
+		
+	</div>
+</div>
+
+<div id="p-tb" class="vector-menu mw-portlet mw-portlet-tb"  >
+	<div class="vector-menu-heading">
+		General
+	</div>
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			<li id="t-whatlinkshere" class="mw-list-item"><a href="/wiki/Special:WhatLinksHere/Asynchronous_I/O" title="List of all English Wikipedia pages containing links to this page [j]" accesskey="j"><span>What links here</span></a></li><li id="t-recentchangeslinked" class="mw-list-item"><a href="/wiki/Special:RecentChangesLinked/Asynchronous_I/O" rel="nofollow" title="Recent changes in pages linked from this page [k]" accesskey="k"><span>Related changes</span></a></li><li id="t-upload" class="mw-list-item"><a href="//en.wikipedia.org/wiki/Wikipedia:File_Upload_Wizard" title="Upload files [u]" accesskey="u"><span>Upload file</span></a></li><li id="t-permalink" class="mw-list-item"><a href="/w/index.php?title=Asynchronous_I/O&amp;oldid=1374643325" title="Permanent link to this revision of this page"><span>Permanent link</span></a></li><li id="t-info" class="mw-list-item"><a href="/w/index.php?title=Asynchronous_I/O&amp;action=info" title="More information about this page"><span>Page information</span></a></li><li id="t-cite" class="mw-list-item"><a href="/w/index.php?title=Special:CiteThisPage&amp;page=Asynchronous_I%2FO&amp;id=1374643325&amp;wpFormIdentifier=titleform" title="Information on how to cite this page"><span>Cite this page</span></a></li><li id="t-urlshortener" class="mw-list-item"><a href="/w/index.php?title=Special:UrlShortener&amp;url=https%3A%2F%2Fen.wikipedia.org%2Fwiki%2FAsynchronous_I%2FO"><span>Get shortened URL</span></a></li><li id="parsermigration-switch-to-legacy" class="mw-list-item"><a href="/w/index.php?title=Asynchronous_I/O&amp;useparsoid=0"><span>Switch to legacy parser</span></a></li>
+		</ul>
+		
+	</div>
+</div>
+
+<div id="p-coll-print_export" class="vector-menu mw-portlet mw-portlet-coll-print_export"  >
+	<div class="vector-menu-heading">
+		Print/export
+	</div>
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			<li id="coll-download-as-rl" class="mw-list-item"><a href="/w/index.php?title=Special:DownloadAsPdf&amp;page=Asynchronous_I%2FO&amp;action=show-download-screen" title="Download this page as a PDF file"><span>Download as PDF</span></a></li><li id="t-print" class="mw-list-item"><a href="javascript:print();" rel="alternate" title="Printable version of this page [p]" accesskey="p"><span>Printable version</span></a></li>
+		</ul>
+		
+	</div>
+</div>
+
+<div id="p-wikibase-otherprojects" class="vector-menu mw-portlet mw-portlet-wikibase-otherprojects"  >
+	<div class="vector-menu-heading">
+		In other projects
+	</div>
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			<li id="t-wikibase" class="wb-otherproject-link wb-otherproject-wikibase-dataitem mw-list-item"><a href="https://www.wikidata.org/wiki/Special:EntityPage/Q752741" title="Structured data on this page hosted by Wikidata [g]" accesskey="g"><span>Wikidata item</span></a></li>
+		</ul>
+		
+	</div>
+</div>
+
+</div>
+
+									</div>
+				
+	</div>
+</div>
+
+							</nav>
+						</div>
+					</div>
+				</div>
+				<div class="vector-column-end no-font-mode-scale">
+					<div class="vector-sticky-pinned-container">
+						<nav class="vector-page-tools-landmark" aria-label="Page tools">
+							<div id="vector-page-tools-pinned-container" class="vector-pinned-container">
+				
+							</div>
+		</nav>
+						<nav class="vector-appearance-landmark" aria-label="Appearance">
+							<div id="vector-appearance-pinned-container" class="vector-pinned-container">
+				<div id="vector-appearance" class="vector-appearance vector-pinnable-element">
+	<div
+	class="vector-pinnable-header vector-appearance-pinnable-header vector-pinnable-header-pinned"
+	data-feature-name="appearance-pinned"
+	data-pinnable-element-id="vector-appearance"
+	data-pinned-container-id="vector-appearance-pinned-container"
+	data-unpinned-container-id="vector-appearance-unpinned-container"
+>
+	<div class="vector-pinnable-header-label">Appearance</div>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-pin-button" data-event-name="pinnable-header.vector-appearance.pin" aria-label="Move Appearance to sidebar">move to sidebar</button>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-unpin-button" data-event-name="pinnable-header.vector-appearance.unpin" aria-label="Hide Appearance">hide</button>
+</div>
+
+
+</div>
+
+							</div>
+		</nav>
+					</div>
+				</div>
+				<div id="bodyContent" class="vector-body" aria-labelledby="firstHeading" data-mw-ve-target-container>
+					<div class="vector-body-before-content">
+							<div class="mw-indicators">
+		</div>
+
+						<div id="siteSub" class="noprint">From Wikipedia, the free encyclopedia</div>
+						<div id="contentSub"><div id="mw-content-subtitle"></div></div>
+						
+					</div>
+					
+					<div id="mw-content-text" class="mw-body-content"><div class="mw-content-ltr mw-parser-output" lang="en" dir="ltr" data-mw-parsoid-version="0.25.0.0-alpha1" data-mw-html-version="2.8.0"><section data-mw-section-id="0" id="mwAQ"><div class="shortdescription nomobile noexcerpt noprint searchaux" style="display:none" about="#mwt1" typeof="mw:Transclusion" id="mwAg" data-mw='{"parts":[{"template":{"target":{"wt":"Short description","href":"./Template:Short_description"},"params":{"1":{"wt":"Form of input/output processing"}},"i":0}}]}'>Form of input/output processing</div><span class="mw-empty-elt" about="#mwt1"><link rel="mw:PageProp/Category" href="./Category:Articles_with_short_description"/><link rel="mw:PageProp/Category" href="./Category:Short_description_matches_Wikidata"/></span>
+<span class="mw-empty-elt" about="#mwt2" typeof="mw:Transclusion" id="mwAw" data-mw='{"parts":[{"template":{"target":{"wt":"Distinguish","href":"./Template:Distinguish"},"params":{"1":{"wt":"non-blocking algorithm"}},"i":0}}]}'><style data-mw-deduplicate="TemplateStyles:r1368532237" typeof="mw:Extension/templatestyles" about="#mwt3" data-mw='{"name":"templatestyles","attrs":{"src":"Module:Hatnote/styles.css"},"body":{"extsrc":""}}'>.mw-parser-output .hatnote{font-style:italic}.mw-parser-output div.hatnote{padding-left:1.6em;margin-bottom:0.5em}.mw-parser-output .hatnote i{font-style:normal}.mw-parser-output .hatnote+.mw-empty-elt+.hatnote{margin-top:-0.5em}@media print{body.ns-0 .mw-parser-output .hatnote{display:none!important}}</style></span><div role="note" class="hatnote navigation-not-searchable" about="#mwt2" id="mwBA">Not to be confused with <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Non-blocking_algorithm" title="Non-blocking algorithm">non-blocking algorithm</a>.</div>
+<span class="mw-empty-elt" about="#mwt4" typeof="mw:Transclusion" id="mwBQ" data-mw='{"parts":[{"template":{"target":{"wt":"Refimprove","href":"./Template:Refimprove"},"params":{"date":{"wt":"June 2014"}},"i":0}}]}'><style data-mw-deduplicate="TemplateStyles:r1384556748" typeof="mw:Extension/templatestyles" about="#mwt5" data-mw='{"name":"templatestyles","attrs":{"src":"Module:Message box/ambox.css"},"body":{"extsrc":""}}'>.mw-parser-output .ambox{border:1px solid var(--border-color-base,#a2a9b1);border-left:10px solid #36c;background-color:var(--background-color-neutral-subtle,#f8f9fa);box-sizing:border-box}.mw-parser-output .ambox+.mw-empty-elt+.ambox,.mw-parser-output .ambox+.mw-empty-elt+.mw-empty-elt+.ambox,.mw-parser-output .ambox+.mw-empty-elt+.mw-empty-elt+.mw-empty-elt+.ambox{margin-top:-1px}html body.mediawiki .mw-parser-output .ambox.mbox-small-left{margin:4px 1em 4px 0;overflow:hidden;width:238px;border-collapse:collapse;font-size:88%;line-height:1.25em}.mw-parser-output .ambox-speedy{border-left-color:#b32424;background-color:#fee7e6}.mw-parser-output .ambox-delete{border-left-color:#b32424}.mw-parser-output .ambox-content{border-left-color:#f28500}.mw-parser-output .ambox-style{border-left-color:#fc3}.mw-parser-output .ambox-move{border-left-color:#9932cc}.mw-parser-output .ambox-protection{border-left-color:var(--border-color-base,#a2a9b1)}.mw-parser-output .ambox .mbox-text{border:none;padding:0.25em 0.5em;width:100%}.mw-parser-output .ambox .mbox-image{border:none;padding:2px 0 2px 0.5em;text-align:center}.mw-parser-output .ambox .mbox-imageright{border:none;padding:2px 0.5em 2px 0;text-align:center}.mw-parser-output .ambox .mbox-empty-cell{border:none;padding:0;width:1px}.mw-parser-output .ambox .mbox-image-div{width:52px}@media(min-width:720px){.mw-parser-output .ambox{margin:0 10%}}@media print{body.ns-0 .mw-parser-output .ambox{display:none!important}}@media screen{html.skin-theme-clientpref-night .mw-parser-output .ambox-speedy{background-color:#310402}}@media screen and (prefers-color-scheme:dark){html.skin-theme-clientpref-os .mw-parser-output .ambox-speedy{background-color:#310402}}</style></span><table class="box-More_citations_needed plainlinks metadata ambox ambox-content ambox-Refimprove" role="presentation" about="#mwt4"><tbody><tr><td class="mbox-image"><div class="mbox-image-div"><span typeof="mw:File"><a href="https://en.wikipedia.org/wiki/File:Question_book-new.svg" class="mw-file-description"><img resource="https://en.wikipedia.org/wiki/File:Question_book-new.svg" src="//thumb.wikimedia.org/wikipedia/en/thumb/9/99/Question_book-new.svg/60px-Question_book-new.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail" decoding="async" loading="lazy" srcset="//thumb.wikimedia.org/wikipedia/en/thumb/9/99/Question_book-new.svg/120px-Question_book-new.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x" alt="icon" data-file-width="512" data-file-height="399" data-file-type="drawing" height="39" width="50" class="mw-file-element"/></a></span></div></td><td class="mbox-text"><div class="mbox-text-span">This article <b>needs <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wikipedia:Verifiability" title="Wikipedia:Verifiability">more citations</a></b>.<span class="hide-when-compact"> Please help <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Special:EditPage/Asynchronous_I/O" title="Special:EditPage/Asynchronous I/O">improve this article</a> by <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Help:Referencing_for_beginners" title="Help:Referencing for beginners">adding citations to reliable sources</a>. Unsourced material may be challenged and <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wikipedia:Verifiability#Burden_of_evidence" title="Wikipedia:Verifiability">removed</a>.<br/><small><span class="plainlinks"><i>Find sources:</i><span typeof="mw:Entity"> </span><a rel="mw:ExtLink nofollow" href="https://www.google.com/search?as_eq=wikipedia&amp;q=%22Asynchronous+I%2FO%22" class="external text">"Asynchronous I/O"</a><span typeof="mw:Entity"> </span>–<span typeof="mw:Entity"> </span><a rel="mw:ExtLink nofollow" href="https://www.google.com/search?tbm=nws&amp;q=%22Asynchronous+I%2FO%22+-wikipedia&amp;tbs=ar:1" class="external text">news</a> <b>·</b> <a rel="mw:ExtLink nofollow" href="https://www.google.com/search?&amp;q=%22Asynchronous+I%2FO%22&amp;tbs=bkt:s&amp;tbm=bks" class="external text">newspapers</a> <b>·</b> <a rel="mw:ExtLink nofollow" href="https://www.google.com/search?tbs=bks:1&amp;q=%22Asynchronous+I%2FO%22+-wikipedia" class="external text">books</a> <b>·</b> <a rel="mw:ExtLink nofollow" href="https://scholar.google.com/scholar?q=%22Asynchronous+I%2FO%22" class="external text">scholar</a> <b>·</b> <a rel="mw:ExtLink nofollow" href="https://www.jstor.org/action/doBasicSearch?Query=%22Asynchronous+I%2FO%22&amp;acc=on&amp;wc=on" class="external text">JSTOR</a></span></small></span>  <span class="date-container"><i>(<span class="date">June 2014</span>)</i></span><span class="hide-when-compact"><i> (<small><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Help:Maintenance_template_removal" title="Help:Maintenance template removal">Learn how and when to remove this message</a></small>)</i></span></div></td></tr></tbody></table><span class="mw-empty-elt" about="#mwt4"><link rel="mw:PageProp/Category" href="./Category:Articles_needing_additional_references_from_June_2014"/><link rel="mw:PageProp/Category" href="./Category:All_articles_needing_additional_references"/></span>
+<span class="mw-empty-elt" about="#mwt6" typeof="mw:Transclusion" id="mwBg" data-mw='{"parts":[{"template":{"target":{"wt":"Cleanup","href":"./Template:Cleanup"},"params":{"reason":{"wt":"async and nonblocking are different approaches"},"talksection":{"wt":"async is not nonblocking"},"date":{"wt":"September 2017"}},"i":0}}]}'><link rel="mw-deduplicated-inline-style" href="mw-data:TemplateStyles:r1384556748" about="#mwt7" typeof="mw:Extension/templatestyles" data-mw='{"name":"templatestyles","attrs":{"src":"Module:Message box/ambox.css"},"body":{"extsrc":""}}'/></span><table class="box-Cleanup plainlinks metadata ambox ambox-style ambox-Cleanup" role="presentation" about="#mwt6"><tbody><tr><td class="mbox-image"><div class="mbox-image-div"><span typeof="mw:File"><span><img resource="https://en.wikipedia.org/wiki/File:Edit-clear.svg" src="//thumb.wikimedia.org/wikipedia/en/thumb/f/f2/Edit-clear.svg/40px-Edit-clear.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail" decoding="async" loading="lazy" srcset="//thumb.wikimedia.org/wikipedia/en/thumb/f/f2/Edit-clear.svg/120px-Edit-clear.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x" alt="" data-file-width="48" data-file-height="48" data-file-type="drawing" height="40" width="40" class="mw-file-element"/></span></span></div></td><td class="mbox-text"><div class="mbox-text-span">This article may <b>require <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wikipedia:Cleanup" title="Wikipedia:Cleanup">cleanup</a></b> to meet Wikipedia's <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wikipedia:Manual_of_Style" title="Wikipedia:Manual of Style">quality standards</a>. The specific problem is: <b>async and nonblocking are different approaches.</b><span class="hide-when-compact"> Relevant discussion may be found on the <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Talk:Asynchronous_I/O#async_is_not_nonblocking" title="Talk:Asynchronous I/O">talk page</a>. Please help <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Special:EditPage/Asynchronous_I/O" title="Special:EditPage/Asynchronous I/O">improve this article</a> if you can.</span>  <span class="date-container"><i>(<span class="date">September 2017</span>)</i></span><span class="hide-when-compact"><i> (<small><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Help:Maintenance_template_removal" title="Help:Maintenance template removal">Learn how and when to remove this message</a></small>)</i></span></div></td></tr></tbody></table><link rel="mw:PageProp/Category" href="./Category:Articles_needing_cleanup_from_September_2017" about="#mwt6"/><link rel="mw:PageProp/Category" href="./Category:All_pages_needing_cleanup" about="#mwt6"/><span about="#mwt6">
+</span><p about="#mwt6" class="mw-empty-elt"><link rel="mw:PageProp/Category" href="./Category:Wikipedia_pages_needing_cleanup_from_September_2017"/></p>
+
+<p id="mwBw"><b id="mwCA">Asynchronous I/O</b> is a form of <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Input/output" title="Input/output" id="mwCQ">input/output</a> processing that allows a program to initiate an I/O operation and continue processing other tasks before the I/O operation completes. Unlike non‑blocking I/O, which returns control immediately but may require repeated polling, asynchronous I/O enables the system or API to notify the program when the operation finishes. The term “overlapped I/O” is used for asynchronous I/O in the <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Windows_API" title="Windows API" id="mwCg">Windows API</a>.</p>
+
+<p id="mwCw">Input and output operations on a computer can be extremely slow compared to the processing of data. An I/O device can incorporate mechanical devices that must physically move, such as a hard drive seeking a track to read or write; this is often <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Orders_of_magnitude" title="Orders of magnitude" class="mw-redirect" id="mwDA">orders of magnitude</a> slower than the switching of electric current. For example, during a disk operation that takes ten milliseconds to perform, a processor that is clocked at one <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Gigahertz" title="Gigahertz" class="mw-redirect" id="mwDQ">gigahertz</a> could have performed ten million instruction-processing cycles.</p>
+
+<p id="mwDg">A simple approach to I/O would be to start the access and then wait for it to complete. But such an approach, called <b id="mwDw">synchronous I/O</b> or <b id="mwEA">blocking I/O</b>, would block the progress of a program while the communication is in progress, leaving <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/System_resources" title="System resources" class="mw-redirect" id="mwEQ">system resources</a> idle. When a program makes many I/O operations (such as a program mainly or largely dependent on <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/User_input" title="User input" class="mw-redirect" id="mwEg">user input</a>), this means that the processor can spend almost all of its time idle waiting for I/O operations to complete.</p>
+
+<p id="mwEw">Alternatively, it is possible to start the communication and then perform processing that does not require that the I/O be completed. This approach is called asynchronous input/output. Any task that depends on the I/O having completed (this includes both using the read values and critical operations that claim to assure that a write operation has been completed) still needs to wait for the I/O operation to complete, and thus is still blocked, but other processing that does not have a dependency on the I/O operation can continue.</p>
+
+<p id="mwFA">Many operating system functions exist to implement asynchronous I/O at many levels. In fact, one of the main functions of all but the most rudimentary of <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Operating_systems" title="Operating systems" class="mw-redirect" id="mwFQ">operating systems</a> is to perform at least some form of basic asynchronous I/O, though this may not be particularly apparent to the user or the programmer. In the simplest software solution, the hardware device status is <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Polling_(computer_science)" title="Polling (computer science)" id="mwFg">polled</a> at intervals to detect whether the device is ready for its next operation. (For example, the <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/CP/M" title="CP/M" id="mwFw">CP/M</a> operating system was built this way. Its <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/System_call" title="System call" id="mwGA">system call</a> semantics did not require any more elaborate I/O structure than this, though most implementations were more complex, and thereby more efficient.) <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Direct_memory_access" title="Direct memory access" id="mwGQ">Direct memory access</a> (DMA) can greatly increase the efficiency of a polling-based system, and <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Hardware_interrupt" title="Hardware interrupt" class="mw-redirect" id="mwGg">hardware interrupts</a> can eliminate the need for polling entirely. <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Computer_multitasking" title="Computer multitasking" id="mwGw">Multitasking</a> operating systems can exploit the functionality provided by hardware interrupts, whilst hiding the complexity of interrupt handling from the user. <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Spooling" title="Spooling" id="mwHA">Spooling</a> was one of the first forms of multitasking designed to exploit asynchronous I/O. Finally, <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Multithreading_(computer_architecture)" title="Multithreading (computer architecture)" id="mwHQ">multithreading</a> and explicit asynchronous I/O <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/API" title="API" id="mwHg">APIs</a> within user processes can exploit asynchronous I/O further, at the cost of extra software complexity.</p>
+
+<p id="mwHw">Asynchronous I/O is used to improve energy efficiency, and in some cases throughput. However, it can have negative effects on latency and throughput in some cases.</p>
+
+<meta property="mw:PageProp/toc" id="mwIA" data-mw='{"autoGenerated":true}'/></section><section data-mw-section-id="1" id="mwIQ" aria-labelledby="Forms"><div class="mw-heading mw-heading2"><h2 id="Forms">Forms</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=1" title="Edit section: Forms"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwIg">Forms of I/O and examples of POSIX functions:</p>
+<table class="wikitable" id="mwIw">
+<tbody id="mwJA"><tr id="mwJQ">
+<th id="mwJg"></th><th id="mwJw">Blocking</th><th id="mwKA">Non-blocking</th><th id="mwKQ">Asynchronous</th></tr>
+<tr id="mwKg">
+<th id="mwKw">API</th>
+<td id="mwLA">write, read</td><td id="mwLQ">write, read + poll / select</td><td id="mwLg">aio_write, aio_read</td></tr>
+</tbody></table>
+
+<p id="mwLw">All forms of asynchronous I/O open applications up to potential resource conflicts and associated failure. Careful programming (often using <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Mutual_exclusion" title="Mutual exclusion" id="mwMA">mutual exclusion</a>, <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Semaphore_(programming)" title="Semaphore (programming)" id="mwMQ">semaphores</a>, etc.) is required to prevent this.</p>
+
+<p id="mwMg">When exposing asynchronous I/O to applications there are a few broad classes of implementation. The form of the <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/API" title="API" id="mwMw">API</a> provided to the application does not necessarily correspond with the mechanism actually provided by the operating system; emulations are possible. Furthermore, more than one method may be used by a single application, depending on its needs and the desires of its programmer(s). Many operating systems provide more than one of these mechanisms, it is possible that some may provide all of them.</p>
+
+<section data-mw-section-id="2" id="mwNA" aria-labelledby="Process"><div class="mw-heading mw-heading3"><h3 id="Process">Process</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=2" title="Edit section: Process"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwNQ">Available in early Unix. In a <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Computer_multitasking" title="Computer multitasking" id="mwNg">multitasking</a> operating system, processing can be distributed across different processes, which run independently, have their own memory, and process their own I/O flows; these flows are typically connected in <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Pipe_(Unix)" title="Pipe (Unix)" class="mw-redirect" id="mwNw">pipelines</a>. Processes are fairly expensive to create and maintain,<sup about="#mwt11" class="mw-ref reference" id="cite_ref-1" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-1"}}'><a href="#cite_note-1" id="mwOA"><span class="mw-reflink-text" id="mwOQ"><span class="cite-bracket" id="mwOg">[</span>1<span class="cite-bracket" id="mwOw">]</span></span></a></sup> so this solution only works well if the set of processes is small and relatively stable. It also assumes that the individual processes can operate independently, apart from processing each other's I/O; if they need to communicate in other ways, coordinating them can become difficult.<link rel="mw:PageProp/Category" href="./Category:All_articles_with_unsourced_statements" about="#mwt8" typeof="mw:Transclusion" id="mwPA" data-mw='{"parts":[{"template":{"target":{"wt":"citation needed","href":"./Template:Citation_needed"},"params":{"date":{"wt":"November 2013"}},"i":0}}]}'/><link rel="mw:PageProp/Category" href="./Category:Articles_with_unsourced_statements_from_November_2013" about="#mwt8"/><sup class="noprint Inline-Template Template-Fact" style="white-space:nowrap;" about="#mwt8" id="mwPQ"><span typeof="mw:Entity">[</span><i><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wikipedia:Citation_needed" title="Wikipedia:Citation needed"><span title="This claim needs references to reliable sources. (November 2013)">citation needed</span></a></i><span typeof="mw:Entity">]</span></sup></p>
+
+<p id="mwPg">An extension of this approach is <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Dataflow_programming" title="Dataflow programming" id="mwPw">dataflow programming</a>, which allows more complicated networks than just the chains that pipes support.</p>
+
+</section><section data-mw-section-id="3" id="mwQA" aria-labelledby="Polling"><div class="mw-heading mw-heading3"><h3 id="Polling">Polling</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=3" title="Edit section: Polling"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwQQ">Variations:</p>
+<ul id="mwQg"><li id="mwQw">Error if it cannot be done yet (reissue later)</li>
+<li id="mwRA">Report when it can be done without blocking (then issue it)</li></ul>
+
+<p id="mwRQ">Polling provides non-blocking synchronous API which may be used to implement some asynchronous API. Available in traditional Unix and <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Windows" title="Windows" class="mw-redirect" id="mwRg">Windows</a>. Its major problem is that it can waste CPU time polling repeatedly when there is nothing else for the issuing process to do, reducing the time available for other processes. Also, because a polling application is essentially single-threaded it may be unable to fully exploit I/O parallelism that the hardware is capable of.</p>
+
+</section><section data-mw-section-id="4" id="mwRw" aria-labelledby="Select(/poll)_loops"><div class="mw-heading mw-heading3"><h3 id="Select(/poll)_loops"><span id="Select.28.2Fpoll.29_loops" typeof="mw:FallbackId"></span>Select(/poll) loops</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=4" title="Edit section: Select(/poll) loops"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwSA">Available in <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/BSD" title="BSD" class="mw-redirect" id="mwSQ">BSD</a> <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Unix" title="Unix" id="mwSg">Unix</a>, and almost anything else with a <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/TCP/IP" title="TCP/IP" class="mw-redirect" id="mwSw">TCP/IP</a> <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Protocol_stack" title="Protocol stack" id="mwTA">protocol stack</a> that either utilizes or is modeled after the BSD implementation. A variation on the theme of polling, a select loop uses the <code id="mwTQ"><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Select_(Unix)" title="Select (Unix)" id="mwTg">select</a></code> system call to <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Sleep_(system_call)" title="Sleep (system call)" id="mwTw">sleep</a> until a condition occurs on a <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/File_descriptor" title="File descriptor" id="mwUA">file descriptor</a> (e.g., when data is available for reading), a <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Timeout_(computing)" title="Timeout (computing)" id="mwUQ">timeout</a> occurs, or a <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Signal_(computing)" title="Signal (computing)" class="mw-redirect" id="mwUg">signal</a> is received (e.g., when a child process dies). By examining the return parameters of the <code id="mwUw">select</code> call, the loop finds out which file descriptor has changed and executes the appropriate code. Often, for ease of use, the select loop is implemented as an <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Event_loop" title="Event loop" id="mwVA">event loop</a>, perhaps using <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Callback_(computer_programming)" title="Callback (computer programming)" id="mwVQ">callback functions</a>; the situation lends itself particularly well to <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Event-driven_programming" title="Event-driven programming" id="mwVg">event-driven programming</a>.</p>
+
+<p id="mwVw">While this method is reliable and relatively efficient, it depends heavily on the <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Unix" title="Unix" id="mwWA">Unix</a> paradigm that "<a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Everything_is_a_file" title="Everything is a file" id="mwWQ">everything is a file</a>"; any blocking I/O that does not involve a file descriptor will block the process. The select loop also relies on being able to involve all I/O in the central <code id="mwWg">select</code> call; libraries that conduct their own I/O are particularly problematic in this respect. An additional potential problem is that the select and the I/O operations are still sufficiently decoupled that select's result may effectively be a lie: if two processes are reading from a single file descriptor (arguably bad design) the select may indicate the availability of read data that has disappeared by the time that the read is issued, thus resulting in blocking; if two processes are writing to a single file descriptor (not that uncommon) the select may indicate immediate writability yet the write may still block, because a buffer has been filled by the other process in the interim, or due to the write being too large for the available buffer or in other ways unsuitable to the recipient.</p>
+
+<p id="mwWw">The select loop does not reach the ultimate system efficiency possible with, say, the <i id="mwXA">completion queues</i> method, because the semantics of the <code id="mwXQ">select</code> call, allowing as it does for per-call tuning of the acceptable event set, consumes some amount of time per invocation traversing the selection array. This creates little overhead for user applications that might have open one file descriptor for the <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Windowing_system" title="Windowing system" id="mwXg">windowing system</a> and a few for open files, but becomes more of a problem as the number of potential event sources grows, and can hinder development of many-client server applications, as in the <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/C10k_problem" title="C10k problem" id="mwXw">C10k problem</a>; other asynchronous methods may be noticeably more efficient in such cases. Some Unixes provide system-specific calls with better scaling; for example, <code id="mwYA"><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Epoll" title="Epoll" id="mwYQ">epoll</a></code> in <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Linux" title="Linux" id="mwYg">Linux</a> (that fills the return selection array with only those event sources on which an event has occurred), <code id="mwYw"><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Kqueue" title="Kqueue" id="mwZA">kqueue</a></code> in <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/FreeBSD" title="FreeBSD" id="mwZQ">FreeBSD</a>, and <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Event_port?action=edit&amp;redlink=1" title="Event port (page does not exist)" class="new" typeof="mw:LocalizedAttrs" id="mwZg" data-mw-i18n='{"title":{"lang":"x-page","key":"red-link-title","params":["Event port"]}}'>event ports</a> (and <code id="mwZw">/dev/poll</code>) in <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Solaris_(operating_system)" title="Solaris (operating system)" class="mw-redirect" id="mwaA">Solaris</a>.</p>
+
+<p id="mwaQ"><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/UNIX_System_V" title="UNIX System V" id="mwag">SVR3</a> <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Unix" title="Unix" id="mwaw">Unix</a> provided the <code id="mwbA">poll</code> system call. Arguably better-named than <code id="mwbQ">select</code>, for the purposes of this discussion it is essentially the same thing. SVR4 Unixes (and thus <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/POSIX" title="POSIX" id="mwbg">POSIX</a>) offer both calls.</p>
+
+</section><section data-mw-section-id="5" id="mwbw" aria-labelledby="Signals_(interrupts)"><div class="mw-heading mw-heading3"><h3 id="Signals_(interrupts)"><span id="Signals_.28interrupts.29" typeof="mw:FallbackId"></span>Signals (interrupts)</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=5" title="Edit section: Signals (interrupts)"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwcA">Available in <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/BSD" title="BSD" class="mw-redirect" id="mwcQ">BSD</a> and <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/POSIX" title="POSIX" id="mwcg">POSIX</a> Unix. I/O is issued asynchronously, and when it is completed a <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Signal_(computing)" title="Signal (computing)" class="mw-redirect" id="mwcw">signal</a> (<a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Interrupt" title="Interrupt" id="mwdA">interrupt</a>) is generated. As in low-level kernel programming, the facilities available for safe use within the signal handler are limited, and the main flow of the process could have been interrupted at nearly any point, resulting in inconsistent data structures as seen by the signal handler. The signal handler is usually not able to issue further asynchronous I/O by itself.</p>
+
+<p id="mwdQ">The <i id="mwdg">signal</i> approach, though relatively simple to implement within the OS, brings to the application program the unwelcome baggage associated with writing an operating system's kernel interrupt system. Its worst characteristic is that <i id="mwdw">every</i> blocking (synchronous) system call is potentially interruptible; the programmer must usually incorporate retry code at each call. <link rel="mw:PageProp/Category" href="./Category:All_articles_with_unsourced_statements" about="#mwt12" typeof="mw:Transclusion" id="mweA" data-mw='{"parts":[{"template":{"target":{"wt":"citation needed","href":"./Template:Citation_needed"},"params":{"date":{"wt":"November 2013"}},"i":0}}]}'/><link rel="mw:PageProp/Category" href="./Category:Articles_with_unsourced_statements_from_November_2013" about="#mwt12"/><sup class="noprint Inline-Template Template-Fact" style="white-space:nowrap;" about="#mwt12" id="mweQ"><span typeof="mw:Entity">[</span><i><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wikipedia:Citation_needed" title="Wikipedia:Citation needed"><span title="This claim needs references to reliable sources. (November 2013)">citation needed</span></a></i><span typeof="mw:Entity">]</span></sup></p>
+
+</section><section data-mw-section-id="6" id="mweg" aria-labelledby="Callback_functions"><div class="mw-heading mw-heading3"><h3 id="Callback_functions">Callback functions</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=6" title="Edit section: Callback functions"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<span class="mw-empty-elt" about="#mwt13" typeof="mw:Transclusion" id="mwew" data-mw='{"parts":[{"template":{"target":{"wt":"More citations needed","href":"./Template:More_citations_needed"},"params":{"1":{"wt":"section"},"date":{"wt":"July 2022"}},"i":0}}]}'><link rel="mw-deduplicated-inline-style" href="mw-data:TemplateStyles:r1384556748" about="#mwt14" typeof="mw:Extension/templatestyles" data-mw='{"name":"templatestyles","attrs":{"src":"Module:Message box/ambox.css"},"body":{"extsrc":""}}'/></span><table class="box-More_citations_needed plainlinks metadata ambox ambox-content ambox-Refimprove" role="presentation" about="#mwt13"><tbody><tr><td class="mbox-image"><div class="mbox-image-div"><span typeof="mw:File"><a href="https://en.wikipedia.org/wiki/File:Question_book-new.svg" class="mw-file-description"><img resource="https://en.wikipedia.org/wiki/File:Question_book-new.svg" src="//thumb.wikimedia.org/wikipedia/en/thumb/9/99/Question_book-new.svg/60px-Question_book-new.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail" decoding="async" loading="lazy" srcset="//thumb.wikimedia.org/wikipedia/en/thumb/9/99/Question_book-new.svg/120px-Question_book-new.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x" alt="icon" data-file-width="512" data-file-height="399" data-file-type="drawing" height="39" width="50" class="mw-file-element"/></a></span></div></td><td class="mbox-text"><div class="mbox-text-span">This section <b>needs <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wikipedia:Verifiability" title="Wikipedia:Verifiability">more citations</a></b>.<span class="hide-when-compact"> Please help <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Special:EditPage/Asynchronous_I/O" title="Special:EditPage/Asynchronous I/O">improve this section</a> by <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Help:Referencing_for_beginners" title="Help:Referencing for beginners">adding citations to reliable sources</a>. Unsourced material may be challenged and <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wikipedia:Verifiability#Burden_of_evidence" title="Wikipedia:Verifiability">removed</a>.<br/><small><span class="plainlinks"><i>Find sources:</i><span typeof="mw:Entity"> </span><a rel="mw:ExtLink nofollow" href="https://www.google.com/search?as_eq=wikipedia&amp;q=%22Asynchronous+I%2FO%22" class="external text">"Asynchronous I/O"</a><span typeof="mw:Entity"> </span>–<span typeof="mw:Entity"> </span><a rel="mw:ExtLink nofollow" href="https://www.google.com/search?tbm=nws&amp;q=%22Asynchronous+I%2FO%22+-wikipedia&amp;tbs=ar:1" class="external text">news</a> <b>·</b> <a rel="mw:ExtLink nofollow" href="https://www.google.com/search?&amp;q=%22Asynchronous+I%2FO%22&amp;tbs=bkt:s&amp;tbm=bks" class="external text">newspapers</a> <b>·</b> <a rel="mw:ExtLink nofollow" href="https://www.google.com/search?tbs=bks:1&amp;q=%22Asynchronous+I%2FO%22+-wikipedia" class="external text">books</a> <b>·</b> <a rel="mw:ExtLink nofollow" href="https://scholar.google.com/scholar?q=%22Asynchronous+I%2FO%22" class="external text">scholar</a> <b>·</b> <a rel="mw:ExtLink nofollow" href="https://www.jstor.org/action/doBasicSearch?Query=%22Asynchronous+I%2FO%22&amp;acc=on&amp;wc=on" class="external text">JSTOR</a></span></small></span>  <span class="date-container"><i>(<span class="date">July 2022</span>)</i></span><span class="hide-when-compact"><i> (<small><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Help:Maintenance_template_removal" title="Help:Maintenance template removal">Learn how and when to remove this message</a></small>)</i></span></div></td></tr></tbody></table><span class="mw-empty-elt" about="#mwt13"><link rel="mw:PageProp/Category" href="./Category:Articles_needing_additional_references_from_July_2022"/><link rel="mw:PageProp/Category" href="./Category:All_articles_needing_additional_references"/></span><!-- Is this section discussing interrupt request handlers? -->
+
+<p id="mwfA">Available in the <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Classic_Mac_OS" title="Classic Mac OS" id="mwfQ">classic Mac OS</a>, <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/OpenVMS" title="OpenVMS" id="mwfg">VMS</a> and <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Microsoft_Windows" title="Microsoft Windows" id="mwfw">Windows</a>. Bears many of the characteristics of the <i id="mwgA">signal</i> method as it is fundamentally the same thing, though rarely recognized as such. The difference is that each I/O request usually can have its own completion function, whereas the <i id="mwgQ">signal</i> system has a single callback.</p>
+
+<p id="mwgg">On the other hand, a potential problem of using callbacks is that stack depth can grow unmanageably, as an extremely common thing to do when one I/O is finished is to schedule another. If this should be satisfied immediately, the first <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Callback_(computer_science)" title="Callback (computer science)" class="mw-redirect" id="mwgw">callback</a> is not 'unwound' off the stack before the next one is invoked. Systems to prevent this (like 'mid-ground' scheduling of new work) add complexity and reduce performance. In practice, however, this is generally not a problem because the new I/O will itself usually return as soon as the new I/O is started allowing the stack to be 'unwound'. The problem can also be prevented by avoiding any further callbacks, by means of a queue, until the first callback returns.</p>
+
+</section><section data-mw-section-id="7" id="mwhA" aria-labelledby="Light-weight_processes_or_threads"><div class="mw-heading mw-heading3"><h3 id="Light-weight_processes_or_threads">Light-weight processes or threads</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=7" title="Edit section: Light-weight processes or threads"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwhQ"><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Light-weight_process" title="Light-weight process" id="mwhg">Light-weight processes</a> (LWPs) or <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Thread_(computer_science)" title="Thread (computer science)" class="mw-redirect" id="mwhw">threads</a> are available in most modern operating systems. Like the <i id="mwiA">process</i> method, but with lower overhead and without the data isolation that hampers coordination of the flows. Each LWP or thread itself uses traditional blocking synchronous I/O, which simplifies programming logic; this is a common paradigm used in many programming languages including Java and Rust. Multithreading needs to use kernel-provided synchronization mechanisms and <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Thread-safe" title="Thread-safe" class="mw-redirect" id="mwiQ">thread-safe</a> libraries. This method is most suitable for extremely large-scale applications like web servers due to the large numbers of threads needed. </p>
+
+<p id="mwig">This approach is also used in the <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Erlang_(programming_language)" title="Erlang (programming language)" id="mwiw">Erlang</a> programming language <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Runtime_system" title="Runtime system" id="mwjA">runtime system</a>. The Erlang <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Virtual_machine" title="Virtual machine" id="mwjQ">virtual machine</a> uses asynchronous I/O using a small pool of only a few threads or sometimes just one process, to handle I/O from up to millions of Erlang processes. I/O handling in each process is written mostly using blocking synchronous I/O. This way high performance of asynchronous I/O is merged with simplicity of normal I/O (cf. the <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Actor_model" title="Actor model" id="mwjg">Actor model</a>). Many I/O problems in Erlang are mapped to <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Message_passing" title="Message passing" id="mwjw">message passing</a>, which can be easily processed using built-in selective receive.</p>
+
+<p id="mwkA"><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Fiber_(computer_science)" title="Fiber (computer science)" id="mwkQ">Fibers</a> / <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Coroutine" title="Coroutine" id="mwkg">Coroutines</a> can be viewed as a similarly lightweight approach to do asynchronous I/O outside of the Erlang runtime system, although they do not provide exactly the same guarantees as Erlang processes.</p>
+
+</section><section data-mw-section-id="8" id="mwkw" aria-labelledby="Completion_queues/ports"><div class="mw-heading mw-heading3"><h3 id="Completion_queues/ports"><span id="Completion_queues.2Fports" typeof="mw:FallbackId"></span>Completion queues/ports</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=8" title="Edit section: Completion queues/ports"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwlA">Available in <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Microsoft_Windows" title="Microsoft Windows" id="mwlQ">Microsoft Windows</a>, <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Solaris_(operating_system)" title="Solaris (operating system)" class="mw-redirect" id="mwlg">Solaris</a>, <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/AmigaOS" title="AmigaOS" id="mwlw">AmigaOS</a>, <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/DNIX" title="DNIX" id="mwmA">DNIX</a> and <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Linux_kernel" title="Linux kernel" id="mwmQ">Linux</a> (using <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Io_uring" title="Io uring" id="mwmg">io_uring</a>, available on 5.1 and above).<sup about="#mwt18" class="mw-ref reference" id="cite_ref-2" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-2"}}'><a href="#cite_note-2" id="mwmw"><span class="mw-reflink-text" id="mwnA"><span class="cite-bracket" id="mwnQ">[</span>2<span class="cite-bracket" id="mwng">]</span></span></a></sup> I/O requests are issued asynchronously, but notifications of completion are provided via a synchronizing queue mechanism in the order they are completed. Usually associated with a <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Finite-state_machine" title="Finite-state machine" id="mwnw">state-machine</a> structuring of the main process (<a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Event-driven_programming" title="Event-driven programming" id="mwoA">event-driven programming</a>), which can bear little resemblance to a process that does not use asynchronous I/O or that uses one of the other forms, hampering <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Code_reuse" title="Code reuse" id="mwoQ">code reuse</a><link rel="mw:PageProp/Category" href="./Category:All_articles_with_unsourced_statements" about="#mwt15" typeof="mw:Transclusion" id="mwog" data-mw='{"parts":[{"template":{"target":{"wt":"citation needed","href":"./Template:Citation_needed"},"params":{"date":{"wt":"April 2017"}},"i":0}}]}'/><link rel="mw:PageProp/Category" href="./Category:Articles_with_unsourced_statements_from_April_2017" about="#mwt15"/><sup class="noprint Inline-Template Template-Fact" style="white-space:nowrap;" about="#mwt15" id="mwow"><span typeof="mw:Entity">[</span><i><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wikipedia:Citation_needed" title="Wikipedia:Citation needed"><span title="This claim needs references to reliable sources. (April 2017)">citation needed</span></a></i><span typeof="mw:Entity">]</span></sup>. Does not require additional special synchronization mechanisms or <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Thread-safe" title="Thread-safe" class="mw-redirect" id="mwpA">thread-safe</a> libraries, nor are the textual (code) and time (event) flows separated.</p>
+
+</section><section data-mw-section-id="9" id="mwpQ" aria-labelledby="Event_flags"><div class="mw-heading mw-heading3"><h3 id="Event_flags">Event flags</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=9" title="Edit section: Event flags"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwpg">Available in <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/OpenVMS" title="OpenVMS" id="mwpw">VMS</a> and <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/AmigaOS" title="AmigaOS" id="mwqA">AmigaOS</a> (often used in conjunction with a completion port). Bears many of the characteristics of the <i id="mwqQ">completion queue</i> method, as it is essentially a completion queue of depth one. To simulate the effect of queue 'depth', an additional event flag is required for each potential unprocessed (but completed) event, or event information can be lost. Waiting for the next available event in such a clump requires synchronizing mechanisms that may not scale well to larger numbers of potentially parallel events.</p>
+
+</section><section data-mw-section-id="10" id="mwqg" aria-labelledby="Channel_I/O"><div class="mw-heading mw-heading3"><h3 id="Channel_I/O"><span id="Channel_I.2FO" typeof="mw:FallbackId"></span>Channel I/O</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=10" title="Edit section: Channel I/O"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwqw">Available in mainframes by <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/IBM" title="IBM" id="mwrA">IBM</a>, <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Groupe_Bull" title="Groupe Bull" id="mwrQ">Groupe Bull</a>, and <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Unisys" title="Unisys" id="mwrg">Unisys</a>. <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Channel_I/O" title="Channel I/O" id="mwrw">Channel I/O</a> is designed to maximize CPU utilization and throughput by offloading most I/O onto a coprocessor. The coprocessor has onboard DMA, handles device interrupts, is controlled by the main CPU, and only interrupts the main CPU when it's truly necessary. This architecture also supports so-called channel programs that run on the channel processor to do heavy lifting for I/O activities and protocols.</p>
+
+</section><section data-mw-section-id="11" id="mwsA" aria-labelledby="Registered_I/O"><div class="mw-heading mw-heading3"><h3 id="Registered_I/O"><span id="Registered_I.2FO" typeof="mw:FallbackId"></span>Registered I/O</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=11" title="Edit section: Registered I/O"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwsQ">Available in <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Windows_Server_2012" title="Windows Server 2012" id="mwsg">Windows Server 2012</a> and <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Windows_8" title="Windows 8" id="mwsw">Windows 8</a>. Optimized for applications that process large numbers of small messages to achieve higher <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/IOPS" title="IOPS" id="mwtA">I/O operations per second</a> with reduced jitter and latency.<sup about="#mwt21" class="mw-ref reference" id="cite_ref-3" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-3"}}'><a href="#cite_note-3" id="mwtQ"><span class="mw-reflink-text" id="mwtg"><span class="cite-bracket" id="mwtw">[</span>3<span class="cite-bracket" id="mwuA">]</span></span></a></sup></p>
+<span class="mw-empty-elt" about="#mwt22" typeof="mw:Transclusion" id="mwuQ" data-mw='{"parts":[{"template":{"target":{"wt":"Expand section","href":"./Template:Expand_section"},"params":{"date":{"wt":"May 2014"}},"i":0}}]}'><link rel="mw-deduplicated-inline-style" href="mw-data:TemplateStyles:r1384556748" about="#mwt23" typeof="mw:Extension/templatestyles" data-mw='{"name":"templatestyles","attrs":{"src":"Module:Message box/ambox.css"},"body":{"extsrc":""}}'/></span><table class="box-Expand_section plainlinks metadata ambox mbox-small-left ambox-content" role="presentation" about="#mwt22"><tbody><tr><td class="mbox-image"><span typeof="mw:File mw:ExpandedAttrs" about="#mwt24" data-mw='{"attribs":[["alt",{"html":"alt=&lt;span typeof=\"mw:Entity\" id=\"mwug\">[&lt;/span>icon&lt;span typeof=\"mw:Entity\" id=\"mwuw\">]&lt;/span>","txt":"[icon]"}]]}'><a href="https://en.wikipedia.org/wiki/File:Wiki_letter_w_cropped.svg" class="mw-file-description"><img resource="https://en.wikipedia.org/wiki/File:Wiki_letter_w_cropped.svg" src="//thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Wiki_letter_w_cropped.svg/20px-Wiki_letter_w_cropped.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail" decoding="async" loading="lazy" srcset="//thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Wiki_letter_w_cropped.svg/40px-Wiki_letter_w_cropped.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x" alt="[icon]" data-file-width="44" data-file-height="31" data-file-type="drawing" height="14" width="20" class="mw-file-element"/></a></span></td><td class="mbox-text"><div class="mbox-text-span">This section <b>needs expansion</b>. You can help by <a rel="mw:ExtLink" href="https://en.wikipedia.org/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=" class="external text" data-mw-original-href="//en.wikipedia.org/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=">adding missing information</a>.  <span class="date-container"><i>(<span class="date">May 2014</span>)</i></span></div></td></tr></tbody></table><span class="mw-empty-elt" about="#mwt22"><link rel="mw:PageProp/Category" href="./Category:Articles_to_be_expanded_from_May_2014"/><link rel="mw:PageProp/Category" href="./Category:All_articles_to_be_expanded"/></span>
+
+</section></section><section data-mw-section-id="12" id="mwvA" aria-labelledby="Implementation"><div class="mw-heading mw-heading2"><h2 id="Implementation">Implementation</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=12" title="Edit section: Implementation"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<span class="mw-empty-elt" about="#mwt25" typeof="mw:Transclusion" id="mwvQ" data-mw='{"parts":[{"template":{"target":{"wt":"Essay-like","href":"./Template:Essay-like"},"params":{"1":{"wt":"section"},"date":{"wt":"February 2016"}},"i":0}}]}'><link rel="mw-deduplicated-inline-style" href="mw-data:TemplateStyles:r1384556748" about="#mwt26" typeof="mw:Extension/templatestyles" data-mw='{"name":"templatestyles","attrs":{"src":"Module:Message box/ambox.css"},"body":{"extsrc":""}}'/></span><table class="box-Essay-like plainlinks metadata ambox ambox-style ambox-essay-like" role="presentation" about="#mwt25"><tbody><tr><td class="mbox-image"><div class="mbox-image-div"><span typeof="mw:File"><span><img resource="https://en.wikipedia.org/wiki/File:Edit-clear.svg" src="//thumb.wikimedia.org/wikipedia/en/thumb/f/f2/Edit-clear.svg/40px-Edit-clear.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail" decoding="async" loading="lazy" srcset="//thumb.wikimedia.org/wikipedia/en/thumb/f/f2/Edit-clear.svg/120px-Edit-clear.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x" alt="" data-file-width="48" data-file-height="48" data-file-type="drawing" height="40" width="40" class="mw-file-element"/></span></span></div></td><td class="mbox-text"><div class="mbox-text-span">This section <b>is written like a <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wikipedia:What_Wikipedia_is_not#Wikipedia_is_not_a_publisher_of_original_thought" title="Wikipedia:What Wikipedia is not">personal reflection, personal essay, or argumentative essay</a></b> that states a Wikipedia editor's personal feelings or presents an original argument about a topic.<span class="hide-when-compact"> Please <a rel="mw:ExtLink" href="https://en.wikipedia.org/w/index.php?title=Asynchronous_I/O&amp;action=edit" class="external text" data-mw-original-href="//en.wikipedia.org/w/index.php?title=Asynchronous_I/O&amp;action=edit">help improve it</a> by rewriting it in an <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wikipedia:Writing_better_articles#Information_style_and_tone" title="Wikipedia:Writing better articles">encyclopedic style</a>.</span>  <span class="date-container"><i>(<span class="date">February 2016</span>)</i></span><span class="hide-when-compact"><i> (<small><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Help:Maintenance_template_removal" title="Help:Maintenance template removal">Learn how and when to remove this message</a></small>)</i></span></div></td></tr></tbody></table><span typeof="mw:Nowiki" about="#mwt25"></span><link rel="mw:PageProp/Category" href="./Category:Wikipedia_articles_with_style_issues_from_February_2016" about="#mwt25"/><link rel="mw:PageProp/Category" href="./Category:All_articles_with_style_issues" about="#mwt25" id="mwvg"/>
+<span class="mw-empty-elt" about="#mwt27" typeof="mw:Transclusion" id="mwvw" data-mw='{"parts":[{"template":{"target":{"wt":"Unreferenced section","href":"./Template:Unreferenced_section"},"params":{"date":{"wt":"February 2016"}},"i":0}}]}'><link rel="mw-deduplicated-inline-style" href="mw-data:TemplateStyles:r1384556748" about="#mwt28" typeof="mw:Extension/templatestyles" data-mw='{"name":"templatestyles","attrs":{"src":"Module:Message box/ambox.css"},"body":{"extsrc":""}}'/></span><table class="box-Unreferenced_section plainlinks metadata ambox ambox-content ambox-Unreferenced" role="presentation" about="#mwt27"><tbody><tr><td class="mbox-image"><div class="mbox-image-div"><span typeof="mw:File"><a href="https://en.wikipedia.org/wiki/File:Question_book-new.svg" class="mw-file-description"><img resource="https://en.wikipedia.org/wiki/File:Question_book-new.svg" src="//thumb.wikimedia.org/wikipedia/en/thumb/9/99/Question_book-new.svg/60px-Question_book-new.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail" decoding="async" loading="lazy" srcset="//thumb.wikimedia.org/wikipedia/en/thumb/9/99/Question_book-new.svg/120px-Question_book-new.svg.png?utm_source=en.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x" alt="icon" data-file-width="512" data-file-height="399" data-file-type="drawing" height="39" width="50" class="mw-file-element"/></a></span></div></td><td class="mbox-text"><div class="mbox-text-span">This section <b>does not <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wikipedia:Citing_sources" title="Wikipedia:Citing sources">cite</a> any <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wikipedia:Verifiability" title="Wikipedia:Verifiability">sources</a></b>.<span class="hide-when-compact"> Please help <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Special:EditPage/Asynchronous_I/O" title="Special:EditPage/Asynchronous I/O">improve this section</a> by <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Help:Referencing_for_beginners" title="Help:Referencing for beginners">adding citations to reliable sources</a>. Unsourced material may be challenged and <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wikipedia:Verifiability#Burden_of_evidence" title="Wikipedia:Verifiability">removed</a>.</span>  <span class="date-container"><i>(<span class="date">February 2016</span>)</i></span><span class="hide-when-compact"><i> (<small><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Help:Maintenance_template_removal" title="Help:Maintenance template removal">Learn how and when to remove this message</a></small>)</i></span></div></td></tr></tbody></table><span class="mw-empty-elt" about="#mwt27"><link rel="mw:PageProp/Category" href="./Category:Articles_needing_additional_references_from_February_2016"/><link rel="mw:PageProp/Category" href="./Category:All_articles_needing_additional_references"/></span>
+
+<p id="mwwA">The vast majority of general-purpose computing hardware relies entirely upon two methods of implementing asynchronous I/O: polling and interrupts. Usually both methods are used together, the balance depends heavily upon the design of the hardware and its required performance characteristics. (<a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Direct_memory_access" title="Direct memory access" id="mwwQ">DMA</a> is not itself another independent method, it is merely a means by which more work can be done per poll or interrupt.)</p>
+
+<p id="mwwg">Pure polling systems are entirely possible, small microcontrollers (such as systems using the <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/PIC_microcontroller" title="PIC microcontroller" class="mw-redirect" id="mwww">PIC microcontroller</a>) are often built this way. <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/CP/M" title="CP/M" id="mwxA">CP/M</a> systems could also be built this way (though rarely were), with or without DMA. Also, when the utmost performance is necessary for only a <i id="mwxQ">few</i> tasks, at the expense of any other potential tasks, polling may also be appropriate as the overhead of taking interrupts may be unwelcome. (Servicing an interrupt requires time [and space] to save at least part of the processor state, along with the time required to resume the interrupted task.)</p>
+
+<p id="mwxg">Most general-purpose computing systems rely heavily upon interrupts. A pure interrupt system may be possible, though usually some component of polling is also required, as it is very common for multiple potential sources of interrupts to share a common interrupt signal line, in which case polling is used within the <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Device_driver" title="Device driver" id="mwxw">device driver</a> to resolve the actual source. (This resolution time also contributes to an interrupt system's performance penalty. Over the years a great deal of work has been done to try to minimize the overhead associated with servicing an interrupt. Current interrupt systems are rather <a rel="mw:WikiLink/Interwiki" href="https://en.wiktionary.org/wiki/lackadaisical" title="wiktionary:lackadaisical" class="extiw" id="mwyA">lackadaisical</a> when compared to some highly tuned earlier ones, but the general increase in hardware performance has greatly mitigated this.)</p>
+
+<p id="mwyQ">Hybrid approaches are also possible, wherein an interrupt can trigger the beginning of some burst of asynchronous I/O, and polling is used within the burst itself. This technique is common in high-speed device drivers, such as network or disk, where the time lost in returning to the pre-interrupt task is greater than the time until the next required servicing. (Common I/O hardware in use these days relies heavily upon DMA and large data buffers to make up for a relatively poorly-performing interrupt system. These characteristically use polling inside the driver loops, and can exhibit tremendous throughput. Ideally the per-datum polls are always successful, or at most repeated a small number of times.)</p>
+
+<p id="mwyg">At one time this sort of hybrid approach was common in disk and network drivers where there was not DMA or significant buffering available. Because the desired transfer speeds were faster even than could tolerate the minimum four-operation per-datum loop (bit-test, conditional-branch-to-self, fetch, and store), the hardware would often be built with automatic <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Wait_state" title="Wait state" id="mwyw">wait state</a> generation on the I/O device, pushing the data ready poll out of software and onto the processor's fetch or store hardware and reducing the programmed loop to two operations. (In effect using the processor  itself as a DMA engine.) The <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/MOS_Technology_6502" title="MOS Technology 6502" id="mwzA">6502</a> processor offered an unusual means to provide a three-element per-datum loop, as it had a hardware pin that, when asserted, would cause the processor's Overflow bit to be set directly. (Obviously one would have to take great care in the hardware design to avoid overriding the Overflow bit outside of the device driver!)</p>
+
+<section data-mw-section-id="13" id="mwzQ" aria-labelledby="Synthesis"><div class="mw-heading mw-heading3"><h3 id="Synthesis">Synthesis</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=13" title="Edit section: Synthesis"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwzg">Using only these two tools (polling, and interrupts), all the other forms of asynchronous I/O discussed above may be (and in fact, are) synthesized.</p>
+
+<p id="mwzw">In an environment such as a <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Java_virtual_machine" title="Java virtual machine" id="mw0A">Java virtual machine</a> (JVM), asynchronous I/O can be synthesized <i id="mw0Q">even though</i> the environment the JVM is running in may not offer it at all. This is due to the interpreted nature of the JVM. The JVM may poll (or take an interrupt) periodically to institute an internal flow of control change, effecting the appearance of multiple simultaneous processes, at least some of which presumably exist in order to perform asynchronous I/O. (Of course, at the microscopic level the parallelism may be rather coarse and exhibit some non-ideal characteristics, but on the surface it will appear to be as desired.)</p>
+
+<p id="mw0g">That, in fact, is the problem with using polling in any form to synthesize a different form of asynchronous I/O. Every CPU cycle that is a poll is wasted, and lost to overhead rather than  accomplishing a desired task. Every CPU cycle that is <i id="mw0w">not</i> a poll represents an increase in latency of reaction to pending I/O. Striking an acceptable balance between these two opposing forces is difficult. (This is why hardware interrupt systems were invented in the first place.)</p>
+
+<p id="mw1A">The trick to maximize efficiency is to minimize the amount of work that has to be done upon reception of an interrupt in order to awaken the appropriate application. Secondarily (but perhaps no less important) is the method the application itself uses to determine what it needs to do.</p>
+
+<p id="mw1Q">Particularly problematic (for application efficiency) are the exposed polling methods, including the select/poll mechanisms. Though the underlying I/O events they are interested in are in all likelihood interrupt-driven, the interaction <i id="mw1g">to</i> this mechanism is polled and can consume a large amount of time in the poll. This is particularly true of the potentially large-scale polling possible through select (and poll). Interrupts map very well to Signals, Callback functions, Completion Queues, and Event flags, such systems can be very efficient.</p>
+
+</section></section><section data-mw-section-id="14" id="mw1w" aria-labelledby="Examples"><div class="mw-heading mw-heading2"><h2 id="Examples">Examples</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=14" title="Edit section: Examples"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mw2A">The following examples show three approaches to reading I/O. The objects and functions are abstract.</p>
+
+<p id="mw2Q">1. Blocking, synchronous:</p>
+<div class="mw-highlight mw-highlight-lang-python mw-content-ltr" dir="ltr" typeof="mw:Extension/syntaxhighlight" about="#mwt29" id="mw2g" data-mw='{"name":"syntaxhighlight","attrs":{"lang":"python"},"body":{"extsrc":"\ndevice: Device = IO.open()\ndata: Data = device.read()  # thread will be blocked until there is data in the device\nprint(data)\n"}}'><pre id="mw2w"><span id="mw3A"></span><span class="n" id="mw3Q">device</span><span class="p" id="mw3g">:</span> <span class="n" id="mw3w">Device</span> <span class="o" id="mw4A">=</span> <span class="n" id="mw4Q">IO</span><span class="o" id="mw4g">.</span><span class="n" id="mw4w">open</span><span class="p" id="mw5A">()</span>
+<span class="n" id="mw5Q">data</span><span class="p" id="mw5g">:</span> <span class="n" id="mw5w">Data</span> <span class="o" id="mw6A">=</span> <span class="n" id="mw6Q">device</span><span class="o" id="mw6g">.</span><span class="n" id="mw6w">read</span><span class="p" id="mw7A">()</span>  <span class="c1" id="mw7Q"># thread will be blocked until there is data in the device</span>
+<span class="nb" id="mw7g">print</span><span class="p" id="mw7w">(</span><span class="n" id="mw8A">data</span><span class="p" id="mw8Q">)</span>
+</pre></div>
+
+<p id="mw8g">2. Blocking and non-blocking, synchronous: (here <code id="mw8w">IO.poll()</code> blocks for up to 5 seconds, but <code id="mw9A">device.read()</code> doesn't)</p>
+<div class="mw-highlight mw-highlight-lang-python mw-content-ltr" dir="ltr" typeof="mw:Extension/syntaxhighlight" about="#mwt30" id="mw9Q" data-mw='{"name":"syntaxhighlight","attrs":{"lang":"python"},"body":{"extsrc":"\ndevice: Device = IO.open()\nready: bool = False\nwhile not ready:\n    print(\"There is no data to read!\")\n    ready = IO.poll(device, IO.INPUT, 5)  # returns control if 5 seconds have elapsed or there is data to read(INPUT)\ndata: Data = device.read()\nprint(data)\n"}}'><pre id="mw9g"><span id="mw9w"></span><span class="n" id="mw-A">device</span><span class="p" id="mw-Q">:</span> <span class="n" id="mw-g">Device</span> <span class="o" id="mw-w">=</span> <span class="n" id="mw_A">IO</span><span class="o" id="mw_Q">.</span><span class="n" id="mw_g">open</span><span class="p" id="mw_w">()</span>
+<span class="n" id="mwAQA">ready</span><span class="p" id="mwAQE">:</span> <span class="nb" id="mwAQI">bool</span> <span class="o" id="mwAQM">=</span> <span class="kc" id="mwAQQ">False</span>
+<span class="k" id="mwAQU">while</span> <span class="ow" id="mwAQY">not</span> <span class="n" id="mwAQc">ready</span><span class="p" id="mwAQg">:</span>
+    <span class="nb" id="mwAQk">print</span><span class="p" id="mwAQo">(</span><span class="s2" id="mwAQs">"There is no data to read!"</span><span class="p" id="mwAQw">)</span>
+    <span class="n" id="mwAQ0">ready</span> <span class="o" id="mwAQ4">=</span> <span class="n" id="mwAQ8">IO</span><span class="o" id="mwARA">.</span><span class="n" id="mwARE">poll</span><span class="p" id="mwARI">(</span><span class="n" id="mwARM">device</span><span class="p" id="mwARQ">,</span> <span class="n" id="mwARU">IO</span><span class="o" id="mwARY">.</span><span class="n" id="mwARc">INPUT</span><span class="p" id="mwARg">,</span> <span class="mi" id="mwARk">5</span><span class="p" id="mwARo">)</span>  <span class="c1" id="mwARs"># returns control if 5 seconds have elapsed or there is data to read(INPUT)</span>
+<span class="n" id="mwARw">data</span><span class="p" id="mwAR0">:</span> <span class="n" id="mwAR4">Data</span> <span class="o" id="mwAR8">=</span> <span class="n" id="mwASA">device</span><span class="o" id="mwASE">.</span><span class="n" id="mwASI">read</span><span class="p" id="mwASM">()</span>
+<span class="nb" id="mwASQ">print</span><span class="p" id="mwASU">(</span><span class="n" id="mwASY">data</span><span class="p" id="mwASc">)</span>
+</pre></div>
+
+<p id="mwASg">3. Non-blocking, asynchronous:</p>
+<div class="mw-highlight mw-highlight-lang-python mw-content-ltr" dir="ltr" typeof="mw:Extension/syntaxhighlight" about="#mwt31" id="mwASk" data-mw='{"name":"syntaxhighlight","attrs":{"lang":"python"},"body":{"extsrc":"\nios: IOService = IO.IOService()\ndevice: Device = IO.open(ios)\n\ndef input_handler(data: Data, err: Error) -> None:\n    \"\"\"Input data handler\"\"\"\n    if not err:\n        print(data)\n\ndevice.read_some(input_handler)\nios.loop()  # wait till all operations have been completed and call all appropriate handlers\n"}}'><pre id="mwASo"><span id="mwASs"></span><span class="n" id="mwASw">ios</span><span class="p" id="mwAS0">:</span> <span class="n" id="mwAS4">IOService</span> <span class="o" id="mwAS8">=</span> <span class="n" id="mwATA">IO</span><span class="o" id="mwATE">.</span><span class="n" id="mwATI">IOService</span><span class="p" id="mwATM">()</span>
+<span class="n" id="mwATQ">device</span><span class="p" id="mwATU">:</span> <span class="n" id="mwATY">Device</span> <span class="o" id="mwATc">=</span> <span class="n" id="mwATg">IO</span><span class="o" id="mwATk">.</span><span class="n" id="mwATo">open</span><span class="p" id="mwATs">(</span><span class="n" id="mwATw">ios</span><span class="p" id="mwAT0">)</span>
+
+<span class="k" id="mwAT4">def</span><span class="w" id="mwAT8"> </span><span class="nf" id="mwAUA">input_handler</span><span class="p" id="mwAUE">(</span><span class="n" id="mwAUI">data</span><span class="p" id="mwAUM">:</span> <span class="n" id="mwAUQ">Data</span><span class="p" id="mwAUU">,</span> <span class="n" id="mwAUY">err</span><span class="p" id="mwAUc">:</span> <span class="n" id="mwAUg">Error</span><span class="p" id="mwAUk">)</span> <span class="o" id="mwAUo">-></span> <span class="kc" id="mwAUs">None</span><span class="p" id="mwAUw">:</span>
+<span class="w" id="mwAU0">    </span><span class="sd" id="mwAU4">"""Input data handler"""</span>
+    <span class="k" id="mwAU8">if</span> <span class="ow" id="mwAVA">not</span> <span class="n" id="mwAVE">err</span><span class="p" id="mwAVI">:</span>
+        <span class="nb" id="mwAVM">print</span><span class="p" id="mwAVQ">(</span><span class="n" id="mwAVU">data</span><span class="p" id="mwAVY">)</span>
+
+<span class="n" id="mwAVc">device</span><span class="o" id="mwAVg">.</span><span class="n" id="mwAVk">read_some</span><span class="p" id="mwAVo">(</span><span class="n" id="mwAVs">input_handler</span><span class="p" id="mwAVw">)</span>
+<span class="n" id="mwAV0">ios</span><span class="o" id="mwAV4">.</span><span class="n" id="mwAV8">loop</span><span class="p" id="mwAWA">()</span>  <span class="c1" id="mwAWE"># wait till all operations have been completed and call all appropriate handlers</span>
+</pre></div>
+
+<p id="mwAWI">Here is the same example with <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Async/await" title="Async/await" id="mwAWM">async/await</a>:</p>
+<div class="mw-highlight mw-highlight-lang-python mw-content-ltr" dir="ltr" typeof="mw:Extension/syntaxhighlight" about="#mwt32" id="mwAWQ" data-mw='{"name":"syntaxhighlight","attrs":{"lang":"python"},"body":{"extsrc":"\nios: IOService = IO.IOService()\ndevice: Device = IO.open(ios)\n\nasync def task() -> None:\n    try: \n        data: Data = await device.read_some()\n        print(data)\n    except Exception:\n        pass\n\nios.addTask(task)\nios.loop()  # wait till all operations have been completed and call all appropriate handlers\n"}}'><pre id="mwAWU"><span id="mwAWY"></span><span class="n" id="mwAWc">ios</span><span class="p" id="mwAWg">:</span> <span class="n" id="mwAWk">IOService</span> <span class="o" id="mwAWo">=</span> <span class="n" id="mwAWs">IO</span><span class="o" id="mwAWw">.</span><span class="n" id="mwAW0">IOService</span><span class="p" id="mwAW4">()</span>
+<span class="n" id="mwAW8">device</span><span class="p" id="mwAXA">:</span> <span class="n" id="mwAXE">Device</span> <span class="o" id="mwAXI">=</span> <span class="n" id="mwAXM">IO</span><span class="o" id="mwAXQ">.</span><span class="n" id="mwAXU">open</span><span class="p" id="mwAXY">(</span><span class="n" id="mwAXc">ios</span><span class="p" id="mwAXg">)</span>
+
+<span class="k" id="mwAXk">async</span> <span class="k" id="mwAXo">def</span><span class="w" id="mwAXs"> </span><span class="nf" id="mwAXw">task</span><span class="p" id="mwAX0">()</span> <span class="o" id="mwAX4">-></span> <span class="kc" id="mwAX8">None</span><span class="p" id="mwAYA">:</span>
+    <span class="k" id="mwAYE">try</span><span class="p" id="mwAYI">:</span> 
+        <span class="n" id="mwAYM">data</span><span class="p" id="mwAYQ">:</span> <span class="n" id="mwAYU">Data</span> <span class="o" id="mwAYY">=</span> <span class="k" id="mwAYc">await</span> <span class="n" id="mwAYg">device</span><span class="o" id="mwAYk">.</span><span class="n" id="mwAYo">read_some</span><span class="p" id="mwAYs">()</span>
+        <span class="nb" id="mwAYw">print</span><span class="p" id="mwAY0">(</span><span class="n" id="mwAY4">data</span><span class="p" id="mwAY8">)</span>
+    <span class="k" id="mwAZA">except</span> <span class="ne" id="mwAZE">Exception</span><span class="p" id="mwAZI">:</span>
+        <span class="k" id="mwAZM">pass</span>
+
+<span class="n" id="mwAZQ">ios</span><span class="o" id="mwAZU">.</span><span class="n" id="mwAZY">addTask</span><span class="p" id="mwAZc">(</span><span class="n" id="mwAZg">task</span><span class="p" id="mwAZk">)</span>
+<span class="n" id="mwAZo">ios</span><span class="o" id="mwAZs">.</span><span class="n" id="mwAZw">loop</span><span class="p" id="mwAZ0">()</span>  <span class="c1" id="mwAZ4"># wait till all operations have been completed and call all appropriate handlers</span>
+</pre></div>
+
+<p id="mwAZ8">Here is the example with <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Reactor_pattern" title="Reactor pattern" id="mwAaA">Reactor pattern</a>:</p>
+<div class="mw-highlight mw-highlight-lang-python mw-content-ltr" dir="ltr" typeof="mw:Extension/syntaxhighlight" about="#mwt33" id="mwAaE" data-mw='{"name":"syntaxhighlight","attrs":{"lang":"python"},"body":{"extsrc":"\ndevice: Device = IO.open()\nreactor: Reactor = IO.Reactor()\n\ndef input_handler(data: Data) -> None:\n    \"\"\"Input data handler\"\"\"\n    print(data)\n    reactor.stop()\n\nreactor.add_handler(input_handler, device, IO.INPUT)\nreactor.run()  # run reactor, which handles events and calls appropriate handlers\n"}}'><pre id="mwAaI"><span id="mwAaM"></span><span class="n" id="mwAaQ">device</span><span class="p" id="mwAaU">:</span> <span class="n" id="mwAaY">Device</span> <span class="o" id="mwAac">=</span> <span class="n" id="mwAag">IO</span><span class="o" id="mwAak">.</span><span class="n" id="mwAao">open</span><span class="p" id="mwAas">()</span>
+<span class="n" id="mwAaw">reactor</span><span class="p" id="mwAa0">:</span> <span class="n" id="mwAa4">Reactor</span> <span class="o" id="mwAa8">=</span> <span class="n" id="mwAbA">IO</span><span class="o" id="mwAbE">.</span><span class="n" id="mwAbI">Reactor</span><span class="p" id="mwAbM">()</span>
+
+<span class="k" id="mwAbQ">def</span><span class="w" id="mwAbU"> </span><span class="nf" id="mwAbY">input_handler</span><span class="p" id="mwAbc">(</span><span class="n" id="mwAbg">data</span><span class="p" id="mwAbk">:</span> <span class="n" id="mwAbo">Data</span><span class="p" id="mwAbs">)</span> <span class="o" id="mwAbw">-></span> <span class="kc" id="mwAb0">None</span><span class="p" id="mwAb4">:</span>
+<span class="w" id="mwAb8">    </span><span class="sd" id="mwAcA">"""Input data handler"""</span>
+    <span class="nb" id="mwAcE">print</span><span class="p" id="mwAcI">(</span><span class="n" id="mwAcM">data</span><span class="p" id="mwAcQ">)</span>
+    <span class="n" id="mwAcU">reactor</span><span class="o" id="mwAcY">.</span><span class="n" id="mwAcc">stop</span><span class="p" id="mwAcg">()</span>
+
+<span class="n" id="mwAck">reactor</span><span class="o" id="mwAco">.</span><span class="n" id="mwAcs">add_handler</span><span class="p" id="mwAcw">(</span><span class="n" id="mwAc0">input_handler</span><span class="p" id="mwAc4">,</span> <span class="n" id="mwAc8">device</span><span class="p" id="mwAdA">,</span> <span class="n" id="mwAdE">IO</span><span class="o" id="mwAdI">.</span><span class="n" id="mwAdM">INPUT</span><span class="p" id="mwAdQ">)</span>
+<span class="n" id="mwAdU">reactor</span><span class="o" id="mwAdY">.</span><span class="n" id="mwAdc">run</span><span class="p" id="mwAdg">()</span>  <span class="c1" id="mwAdk"># run reactor, which handles events and calls appropriate handlers</span>
+</pre></div>
+
+</section><section data-mw-section-id="15" id="mwAdo" aria-labelledby="See_also"><div class="mw-heading mw-heading2"><h2 id="See_also">See also</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=15" title="Edit section: See also"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<ul id="mwAds"><li id="mwAdw"><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Input/output_completion_port" title="Input/output completion port" id="mwAd0">Input/output completion port</a> (IOCP)</li>
+<li id="mwAd4"><a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/C10k_problem" title="C10k problem" id="mwAd8">C10k problem</a></li></ul>
+
+</section><section data-mw-section-id="16" id="mwAeA" aria-labelledby="References"><div class="mw-heading mw-heading2"><h2 id="References">References</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=16" title="Edit section: References"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<div class="mw-references-wrap" typeof="mw:Extension/references" about="#mwt34" id="mwAeE" data-mw='{"name":"references","attrs":{}}'><ol class="mw-references references" id="mwAeI"><li about="#cite_note-1" id="cite_note-1" data-mw-footnote-number="1"><span class="mw-cite-backlink" id="mwAeM"><a href="#cite_ref-1" rel="mw:referencedBy" id="mwAeQ"><span class="mw-linkback-text" id="mwAeU">↑</span></a></span> <span id="mw-reference-text-cite_note-1" class="mw-reference-text reference-text"><style data-mw-deduplicate="TemplateStyles:r1333433106" typeof="mw:Extension/templatestyles mw:Transclusion" about="#mwt9" id="mwAeY" data-mw='{"name":"templatestyles","attrs":{"src":"Module:Citation/CS1/styles.css"},"body":{"extsrc":""},"parts":[{"template":{"target":{"wt":"Cite web ","href":"./Template:Cite_web"},"params":{"title":{"wt":"First-class user-level threads"},"url":{"wt":"https://dl.acm.org/doi/epdf/10.1145/121133.344329"},"access-date":{"wt":"2026-04-13"},"website":{"wt":"dl.acm.org"},"language":{"wt":"en"},"doi":{"wt":"10.1145/121133.344329"}},"i":0}}]}'>.mw-parser-output cite.citation{font-style:inherit;word-wrap:break-word}.mw-parser-output .citation q{quotes:"\"""\"""'""'"}.mw-parser-output .citation:target{background-color:rgba(0,127,255,0.133)}.mw-parser-output .id-lock-free.id-lock-free a{background:url("//upload.wikimedia.org/wikipedia/commons/6/65/Lock-green.svg")right 0.1em center/9px no-repeat}.mw-parser-output .id-lock-limited.id-lock-limited a,.mw-parser-output .id-lock-registration.id-lock-registration a{background:url("//upload.wikimedia.org/wikipedia/commons/d/d6/Lock-gray-alt-2.svg")right 0.1em center/9px no-repeat}.mw-parser-output .id-lock-subscription.id-lock-subscription a{background:url("//upload.wikimedia.org/wikipedia/commons/a/aa/Lock-red-alt-2.svg")right 0.1em center/9px no-repeat}.mw-parser-output .cs1-ws-icon a{background:url("//upload.wikimedia.org/wikipedia/commons/4/4c/Wikisource-logo.svg")right 0.1em center/12px no-repeat}body:not(.skin-timeless):not(.skin-minerva) .mw-parser-output .id-lock-free a,body:not(.skin-timeless):not(.skin-minerva) .mw-parser-output .id-lock-limited a,body:not(.skin-timeless):not(.skin-minerva) .mw-parser-output .id-lock-registration a,body:not(.skin-timeless):not(.skin-minerva) .mw-parser-output .id-lock-subscription a,body:not(.skin-timeless):not(.skin-minerva) .mw-parser-output .cs1-ws-icon a{background-size:contain;padding:0 1em 0 0}.mw-parser-output .cs1-code{color:inherit;background:inherit;border:none;padding:inherit}.mw-parser-output .cs1-hidden-error{display:none;color:var(--color-error,#bf3c2c)}.mw-parser-output .cs1-visible-error{color:var(--color-error,#bf3c2c)}.mw-parser-output .cs1-maint{display:none;color:#085;margin-left:0.3em}.mw-parser-output .cs1-kern-left{padding-left:0.2em}.mw-parser-output .cs1-kern-right{padding-right:0.2em}.mw-parser-output .citation .mw-selflink{font-weight:inherit}@media screen{.mw-parser-output .cs1-format{font-size:95%}html.skin-theme-clientpref-night .mw-parser-output .cs1-maint{color:#18911f}}@media screen and (prefers-color-scheme:dark){html.skin-theme-clientpref-os .mw-parser-output .cs1-maint{color:#18911f}}</style><cite class="citation web cs1" about="#mwt9" id="mwAec"><a rel="mw:ExtLink nofollow" href="https://dl.acm.org/doi/epdf/10.1145/121133.344329" class="external text" id="mwAeg">"First-class user-level threads"</a>. <i id="mwAek">dl.acm.org</i>. <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Doi_(identifier)" title="Doi (identifier)" class="mw-redirect" id="mwAeo">doi</a>:<a rel="mw:ExtLink nofollow" href="https://doi.org/10.1145%2F121133.344329" class="external text" id="mwAes">10.1145/121133.344329</a><span class="reference-accessdate" id="mwAew">. Retrieved <span class="nowrap" id="mwAe0">2026-04-13</span></span>.</cite><span title="ctx_ver=Z39.88-2004&amp;rft_val_fmt=info%3Aofi%2Ffmt%3Akev%3Amtx%3Ajournal&amp;rft.genre=unknown&amp;rft.jtitle=dl.acm.org&amp;rft.atitle=First-class+user-level+threads&amp;rft_id=info%3Adoi%2F10.1145%2F121133.344329&amp;rft_id=https%3A%2F%2Fdl.acm.org%2Fdoi%2Fepdf%2F10.1145%2F121133.344329&amp;rfr_id=info%3Asid%2Fen.wikipedia.org%3AAsynchronous+I%2FO" class="Z3988" about="#mwt9" id="mwAe4"></span></span></li>
+<li about="#cite_note-2" id="cite_note-2" data-mw-footnote-number="2"><span class="mw-cite-backlink" id="mwAe8"><a href="#cite_ref-2" rel="mw:referencedBy" id="mwAfA"><span class="mw-linkback-text" id="mwAfE">↑</span></a></span> <span id="mw-reference-text-cite_note-2" class="mw-reference-text reference-text"><link rel="mw-deduplicated-inline-style" href="mw-data:TemplateStyles:r1333433106" about="#mwt16" typeof="mw:Extension/templatestyles mw:Transclusion" id="mwAfI" data-mw='{"name":"templatestyles","attrs":{"src":"Module:Citation/CS1/styles.css"},"body":{"extsrc":""},"parts":[{"template":{"target":{"wt":"cite web ","href":"./Template:Cite_web"},"params":{"last1":{"wt":"Corbet"},"first1":{"wt":"Jonathan"},"title":{"wt":"Ringing in a new asynchronous I/O API"},"url":{"wt":"https://lwn.net/Articles/776703/"},"website":{"wt":"LWN.net"},"access-date":{"wt":"27 July 2020"}},"i":0}}]}'/><cite id="CITEREFCorbet" class="citation web cs1" about="#mwt16">Corbet, Jonathan. <a rel="mw:ExtLink nofollow" href="https://lwn.net/Articles/776703/" class="external text" id="mwAfM">"Ringing in a new asynchronous I/O API"</a>. <i id="mwAfQ">LWN.net</i><span class="reference-accessdate" id="mwAfU">. Retrieved <span class="nowrap" id="mwAfY">27 July</span> 2020</span>.</cite><span title="ctx_ver=Z39.88-2004&amp;rft_val_fmt=info%3Aofi%2Ffmt%3Akev%3Amtx%3Ajournal&amp;rft.genre=unknown&amp;rft.jtitle=LWN.net&amp;rft.atitle=Ringing+in+a+new+asynchronous+I%2FO+API&amp;rft.aulast=Corbet&amp;rft.aufirst=Jonathan&amp;rft_id=https%3A%2F%2Flwn.net%2FArticles%2F776703%2F&amp;rfr_id=info%3Asid%2Fen.wikipedia.org%3AAsynchronous+I%2FO" class="Z3988" about="#mwt16" id="mwAfc"></span></span></li>
+<li about="#cite_note-3" id="cite_note-3" data-mw-footnote-number="3"><span class="mw-cite-backlink" id="mwAfg"><a href="#cite_ref-3" rel="mw:referencedBy" id="mwAfk"><span class="mw-linkback-text" id="mwAfo">↑</span></a></span> <span id="mw-reference-text-cite_note-3" class="mw-reference-text reference-text"><link rel="mw-deduplicated-inline-style" href="mw-data:TemplateStyles:r1333433106" about="#mwt19" typeof="mw:Extension/templatestyles mw:Transclusion" id="mwAfs" data-mw='{"name":"templatestyles","attrs":{"src":"Module:Citation/CS1/styles.css"},"body":{"extsrc":""},"parts":[{"template":{"target":{"wt":"cite web","href":"./Template:Cite_web"},"params":{"title":{"wt":"Registered Input-Output (RIO) API Extensions"},"url":{"wt":"https://technet.microsoft.com/en-us/library/hh997032.aspx"},"website":{"wt":"technet.microsoft.com"},"date":{"wt":"31 August 2016"},"language":{"wt":"en-us"}},"i":0}}]}'/><cite class="citation web cs1" about="#mwt19" id="mwAfw"><a rel="mw:ExtLink nofollow" href="https://technet.microsoft.com/en-us/library/hh997032.aspx" class="external text" id="mwAf0">"Registered Input-Output (RIO) API Extensions"</a>. <i id="mwAf4">technet.microsoft.com</i>. 31 August 2016.</cite><span title="ctx_ver=Z39.88-2004&amp;rft_val_fmt=info%3Aofi%2Ffmt%3Akev%3Amtx%3Ajournal&amp;rft.genre=unknown&amp;rft.jtitle=technet.microsoft.com&amp;rft.atitle=Registered+Input-Output+%28RIO%29+API+Extensions&amp;rft.date=2016-08-31&amp;rft_id=https%3A%2F%2Ftechnet.microsoft.com%2Fen-us%2Flibrary%2Fhh997032.aspx&amp;rfr_id=info%3Asid%2Fen.wikipedia.org%3AAsynchronous+I%2FO" class="Z3988" about="#mwt19" id="mwAf8"></span></span></li>
+</ol></div>
+
+</section><section data-mw-section-id="17" id="mwAgA" aria-labelledby="External_links"><div class="mw-heading mw-heading2"><h2 id="External_links">External links</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=Asynchronous_I/O&amp;action=edit&amp;section=17" title="Edit section: External links"><span>edit</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<ul id="mwAgE"><li id="mwAgI"><a rel="mw:ExtLink nofollow" href="https://web.archive.org/web/20130722134723/http://www.kegel.com/c10k.html" class="external text" id="mwAgM">The C10K Problem</a>; a survey of asynchronous I/O methods with emphasis on scaling – by Dan Kegel</li>
+<li id="mwAgQ">Article "<a rel="mw:ExtLink nofollow" href="https://web.archive.org/web/20160422074109/https://www.ibm.com/developerworks/library/l-async/" class="external text" id="mwAgU">Boost application performance using asynchronous I/O</a>" by <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/M._Tim_Jones?action=edit&amp;redlink=1" title="M. Tim Jones (page does not exist)" class="new" typeof="mw:LocalizedAttrs" id="mwAgY" data-mw-i18n='{"title":{"lang":"x-page","key":"red-link-title","params":["M. Tim Jones"]}}'>M. Tim Jones</a></li>
+<li id="mwAgc">Article "<a rel="mw:ExtLink nofollow" href="http://www.usenix.org/event/usenix04/tech/general/full_papers/elmeleegy/elmeleegy_html/html.html" class="external text" id="mwAgg">Lazy Asynchronous I/O For Event-Driven Servers</a>" by <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Willy_Zwaenepoel" title="Willy Zwaenepoel" id="mwAgk">Willy Zwaenepoel</a>, <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Khaled_Elmeleegy?action=edit&amp;redlink=1" title="Khaled Elmeleegy (page does not exist)" class="new" typeof="mw:LocalizedAttrs" id="mwAgo" data-mw-i18n='{"title":{"lang":"x-page","key":"red-link-title","params":["Khaled Elmeleegy"]}}'>Khaled Elmeleegy</a>, <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Anupam_Chanda?action=edit&amp;redlink=1" title="Anupam Chanda (page does not exist)" class="new" typeof="mw:LocalizedAttrs" id="mwAgs" data-mw-i18n='{"title":{"lang":"x-page","key":"red-link-title","params":["Anupam Chanda"]}}'>Anupam Chanda</a> and <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Alan_L._Cox?action=edit&amp;redlink=1" title="Alan L. Cox (page does not exist)" class="new" typeof="mw:LocalizedAttrs" id="mwAgw" data-mw-i18n='{"title":{"lang":"x-page","key":"red-link-title","params":["Alan L. Cox"]}}'>Alan L. Cox</a></li>
+<li id="mwAg0"><a rel="mw:ExtLink nofollow" href="https://www.gnu.org/software/libc/manual/html_node/Asynchronous-I_002fO.html" class="external text" id="mwAg4">Perform I/O Operations in Parallel</a></li>
+<li id="mwAg8"><a rel="mw:ExtLink nofollow" href="http://opengroup.org/onlinepubs/009695399/basedefs/aio.h.html" class="external text" id="mwAhA">Description from POSIX standard</a></li>
+<li id="mwAhE"><a rel="mw:ExtLink nofollow" href="https://web.archive.org/web/20101101112358/http://doc.sch130.nsc.ru/www.sysinternals.com/ntw2k/info/comport.shtml" class="external text" id="mwAhI">Inside I/O Completion Ports</a> by <a rel="mw:WikiLink" href="https://en.wikipedia.org/wiki/Mark_Russinovich" title="Mark Russinovich" id="mwAhM">Mark Russinovich</a></li>
+<li id="mwAhQ"><a rel="mw:ExtLink nofollow" href="http://msdn.microsoft.com/en-US/library/kztecsys%28v=vs.100%29.aspx" class="external text" id="mwAhU">Description from .NET Framework Developer's Guide</a></li>
+<li id="mwAhY"><a rel="mw:ExtLink nofollow" href="http://www.flounder.com/asynchexplorer.htm" class="external text" id="mwAhc">Asynchronous I/O and The Asynchronous Disk I/O Explorer</a></li>
+<li id="mwAhg"><a rel="mw:ExtLink nofollow" href="http://software.schmorp.de/pkg/IO-AIO.html" class="external text" id="mwAhk">IO::AIO is a Perl module offering an asynchronous interface for most I/O operations</a></li>
+<li id="mwAho"><a rel="mw:ExtLink nofollow" href="https://web.archive.org/web/20170623060116/http://www.cs.wustl.edu/~schmidt/PDF/proactor.pdf" class="external text" id="mwAhs">ACE Proactor</a></li></ul>
+
+<span about="#mwt35" typeof="mw:Transclusion" id="mwAhw" data-mw='{"parts":[{"template":{"target":{"wt":"DEFAULTSORT:Asynchronous I O","function":"defaultsort"},"params":{},"i":0}}]}'></span>
+<link rel="mw:PageProp/Category" href="./Category:Concurrency_control" id="mwAh0"/>
+<link rel="mw:PageProp/Category" href="./Category:Events_(computing)" id="mwAh4"/>
+<link rel="mw:PageProp/Category" href="./Category:Input/output" id="mwAh8"/></section>
+<!-- 
+NewPP limit report
+Parsed by mw‐web.eqiad.main‐5c4c68687c‐c9cpk
+Cached time: 20261117200113
+Cache expiry: 2592000
+Cache expiry source: Module:Citation/CS1 (os.date(%Y))
+Reduced expiry: false
+Complications: [vary‐revision‐sha1, show‐toc, use‐parsoid]
+CPU time usage: 0.474 seconds
+Real time usage: 0.929 seconds
+Preprocessor visited node count: 1476/1000000
+Revision size: 25405/2097152 bytes
+Post‐expand include size: 53587/2097152 bytes
+Template argument size: 4470/2097152 bytes
+Highest expansion depth: 15/100
+Expensive parser function count: 13/500
+Unstrip recursion depth: 0/20
+Unstrip post‐expand size: 18648/5000000 bytes
+Lua time usage: 0.111/10.000 seconds
+Lua memory usage: 6127956/52428800 bytes
+Number of Wikibase entities loaded: 0/500
+-->
+<!--
+Transclusion expansion time report (%,ms,calls,template)
+100.00%  393.232      1 -total
+ 16.55%   65.064      1 Template:Short_description
+ 15.01%   59.021      6 Template:Ambox
+ 14.66%   57.643      3 Template:Cite_web
+ 11.06%   43.486      1 Template:Refimprove
+  9.85%   38.746      2 Template:Pagetype
+  8.05%   31.665      1 Template:Cleanup
+  7.40%   29.118      6 Template:Main_other
+  6.46%   25.404      3 Template:Citation_needed
+  5.14%   20.225      3 Template:Fix
+-->
+
+<!-- Render ID a3cedbe5-e2c1-11f1-8136-214ebb2d2fce -->
+
+<!-- Saved in parser cache with key enwiki:parsoid-pcache:1880953:|#|:idhash:useParsoid=1 and timestamp 20261117200113 and revision id 1374643325. Rendering was triggered because: page_view
+ -->
+
+<!-- Parsoid 0.25.0.0-alpha1 -->
+</div><!--
+Post‐processing cache key enwiki:postproc‐parsoid‐pcache:1880953:|#|:idhash:injectTOC=0!postproc=1!skin=vector‐2022!useParsoid=1!visibleLinks=single, generated at 20261117200113
+--><noscript><img src="https://en.wikipedia.org/wiki/Special:CentralAutoLogin/start?useformat=desktop&amp;type=1x1&amp;usesul3=1" alt="" width="1" height="1" style="border: none; position: absolute;"></noscript>
+<div class="printfooter" data-nosnippet="">Retrieved from "<a dir="ltr" href="https://en.wikipedia.org/w/index.php?title=Asynchronous_I/O&amp;oldid=1374643325">https://en.wikipedia.org/w/index.php?title=Asynchronous_I/O&amp;oldid=1374643325</a>"</div></div>
+					<div id="catlinks" class="catlinks" data-mw-interface=""><div id="mw-normal-catlinks" class="mw-normal-catlinks"><a href="/wiki/Help:Category" title="Help:Category">Categories</a>: <ul><li><a href="/wiki/Category:Concurrency_control" title="Category:Concurrency control">Concurrency control</a></li><li><a href="/wiki/Category:Events_(computing)" title="Category:Events (computing)">Events (computing)</a></li><li><a href="/wiki/Category:Input/output" title="Category:Input/output">Input/output</a></li></ul></div><div id="mw-hidden-catlinks" class="mw-hidden-catlinks mw-hidden-cats-hidden">Hidden categories: <ul><li><a href="/wiki/Category:Articles_with_short_description" title="Category:Articles with short description">Articles with short description</a></li><li><a href="/wiki/Category:Short_description_matches_Wikidata" title="Category:Short description matches Wikidata">Short description matches Wikidata</a></li><li><a href="/wiki/Category:Articles_needing_additional_references_from_June_2014" title="Category:Articles needing additional references from June 2014">Articles needing additional references from June 2014</a></li><li><a href="/wiki/Category:All_articles_needing_additional_references" title="Category:All articles needing additional references">All articles needing additional references</a></li><li><a href="/wiki/Category:Articles_needing_cleanup_from_September_2017" title="Category:Articles needing cleanup from September 2017">Articles needing cleanup from September 2017</a></li><li><a href="/wiki/Category:All_pages_needing_cleanup" title="Category:All pages needing cleanup">All pages needing cleanup</a></li><li><a href="/wiki/Category:Wikipedia_pages_needing_cleanup_from_September_2017" title="Category:Wikipedia pages needing cleanup from September 2017">Wikipedia pages needing cleanup from September 2017</a></li><li><a href="/wiki/Category:All_articles_with_unsourced_statements" title="Category:All articles with unsourced statements">All articles with unsourced statements</a></li><li><a href="/wiki/Category:Articles_with_unsourced_statements_from_November_2013" title="Category:Articles with unsourced statements from November 2013">Articles with unsourced statements from November 2013</a></li><li><a href="/wiki/Category:Articles_needing_additional_references_from_July_2022" title="Category:Articles needing additional references from July 2022">Articles needing additional references from July 2022</a></li><li><a href="/wiki/Category:Articles_with_unsourced_statements_from_April_2017" title="Category:Articles with unsourced statements from April 2017">Articles with unsourced statements from April 2017</a></li><li><a href="/wiki/Category:Articles_to_be_expanded_from_May_2014" title="Category:Articles to be expanded from May 2014">Articles to be expanded from May 2014</a></li><li><a href="/wiki/Category:All_articles_to_be_expanded" title="Category:All articles to be expanded">All articles to be expanded</a></li><li><a href="/wiki/Category:Wikipedia_articles_with_style_issues_from_February_2016" title="Category:Wikipedia articles with style issues from February 2016">Wikipedia articles with style issues from February 2016</a></li><li><a href="/wiki/Category:All_articles_with_style_issues" title="Category:All articles with style issues">All articles with style issues</a></li><li><a href="/wiki/Category:Articles_needing_additional_references_from_February_2016" title="Category:Articles needing additional references from February 2016">Articles needing additional references from February 2016</a></li></ul></div></div>
+				</div>
+			</main>
+			
+		</div>
+		<div class="mw-footer-container">
+			<footer id="footer" class="mw-footer" >
+				<ul id="footer-info" class="mw-portlet mw-portlet-footer-info">
+	<li id="footer-info-lastmod"> This page was last edited on 13 September 2026, at 07:48<span class="anonymous-show">&#160;(UTC)</span>.</li>
+	<li id="footer-info-renderedwith">Page was rendered with <a href="https://www.mediawiki.org/wiki/Special:MyLanguage/Parsoid" class="extiw" title="mw:Special:MyLanguage/Parsoid">Parsoid</a>.</li>
+	<li id="footer-info-copyright">Text is available under the <a href="/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License" title="Wikipedia:Text of the Creative Commons Attribution-ShareAlike 4.0 International License">Creative Commons Attribution-ShareAlike 4.0 License</a>;
+additional terms may apply. By using this site, you agree to the <a href="https://foundation.wikimedia.org/wiki/Special:MyLanguage/Policy:Terms_of_Use" class="extiw" title="foundation:Special:MyLanguage/Policy:Terms of Use">Terms of Use</a> and <a href="https://foundation.wikimedia.org/wiki/Special:MyLanguage/Policy:Privacy_policy" class="extiw" title="foundation:Special:MyLanguage/Policy:Privacy policy">Privacy Policy</a>. Wikipedia® is a registered trademark of the <a rel="nofollow" class="external text" href="https://wikimediafoundation.org/">Wikimedia Foundation, Inc.</a>, a non-profit organization.</li>
+</ul>
+
+				<ul id="footer-places" class="mw-portlet mw-portlet-footer-places">
+	<li id="footer-places-privacy"><a href="https://foundation.wikimedia.org/wiki/Special:MyLanguage/Policy:Privacy_policy">Privacy policy</a></li>
+	<li id="footer-places-about"><a href="/wiki/Wikipedia:About">About Wikipedia</a></li>
+	<li id="footer-places-disclaimers"><a href="/wiki/Wikipedia:General_disclaimer">Disclaimers</a></li>
+	<li id="footer-places-contact"><a href="//en.wikipedia.org/wiki/Wikipedia:Contact_us">Contact Wikipedia</a></li>
+	<li id="footer-places-legal-safety-contacts"><a href="https://foundation.wikimedia.org/wiki/Special:MyLanguage/Legal:Wikimedia_Foundation_Legal_and_Safety_Contact_Information">Legal &amp; safety contacts</a></li>
+	<li id="footer-places-wm-codeofconduct"><a href="https://foundation.wikimedia.org/wiki/Special:MyLanguage/Policy:Universal_Code_of_Conduct">Code of Conduct</a></li>
+	<li id="footer-places-developers"><a href="https://developer.wikimedia.org">Developers</a></li>
+	<li id="footer-places-statslink"><a href="https://stats.wikimedia.org/#/en.wikipedia.org">Statistics</a></li>
+	<li id="footer-places-cookiestatement"><a href="https://foundation.wikimedia.org/wiki/Special:MyLanguage/Policy:Cookie_statement">Cookie statement</a></li>
+	<li id="footer-places-mobileview"><a href="//en.wikipedia.org/w/index.php?title=Asynchronous_I/O&amp;mobileaction=toggle_view_mobile" class="noprint stopMobileRedirectToggle">Mobile view</a></li>
+</ul>
+
+				<ul id="footer-icons" class="mw-portlet mw-portlet-footer-icons noprint">
+	<li id="footer-copyrightico"><a href="https://www.wikimedia.org/" class="cdx-button cdx-button--fake-button cdx-button--size-large cdx-button--fake-button--enabled"><picture><source media="(min-width: 500px)" srcset="/static/images/footer/wikimedia-button.svg" width="84" height="29"><img src="/static/images/footer/wikimedia.svg" width="25" height="25" alt="Wikimedia Foundation" lang="en" loading="lazy"></picture></a></li>
+	<li id="footer-poweredbyico"><a href="https://www.mediawiki.org/" class="cdx-button cdx-button--fake-button cdx-button--size-large cdx-button--fake-button--enabled"><picture><source media="(min-width: 500px)" srcset="/w/resources/assets/poweredby_mediawiki.svg" width="88" height="31"><img src="/w/resources/assets/mediawiki_compact.svg" alt="Powered by MediaWiki" lang="en" width="25" height="25" loading="lazy"></picture></a></li>
+</ul>
+
+			</footer>
+		</div>
+	</div> 
+</div> 
+<div class="vector-header-container vector-sticky-header-container no-font-mode-scale">
+	<div id="vector-sticky-header" class="vector-sticky-header">
+		<div class="vector-sticky-header-start">
+			<div class="vector-sticky-header-icon-start vector-button-flush-left" aria-hidden="true">
+				<button class="cdx-button cdx-button--weight-quiet cdx-button--icon-only vector-sticky-header-search-toggle" tabindex="-1" data-event-name="ui.vector-sticky-search-form.icon"><span class="vector-icon mw-ui-icon-search mw-ui-icon-wikimedia-search cdx-button__icon"></span>
+
+<span>Search</span>
+			</button>
+		</div>
+			
+		<div role="search" class="vector-search-box-vue  vector-search-box-show-thumbnail vector-search-box">
+			<div class="vector-typeahead-search-container">
+				<div class="cdx-typeahead-search cdx-typeahead-search--show-thumbnail">
+					<form action="/w/index.php" id="vector-sticky-search-form" class="cdx-search-input cdx-search-input--has-end-button">
+						<div  class="cdx-search-input__input-wrapper"  data-search-loc="header-moved">
+							<div class="cdx-text-input cdx-text-input--has-start-icon">
+								<input
+									class="cdx-text-input__input mw-searchInput" autocomplete="off"
+									
+									type="search" name="search" placeholder="Search Wikipedia">
+								<span class="cdx-text-input__icon cdx-text-input__start-icon"></span>
+							</div>
+							<input type="hidden" name="title" value="Special:Search">
+						</div>
+						<button class="cdx-button cdx-search-input__end-button">Search</button>
+					</form>
+				</div>
+			</div>
+		</div>
+		<div class="vector-sticky-header-context-bar">
+				<nav aria-label="Contents" class="vector-toc-landmark">
+						
+					<div id="vector-sticky-header-toc" class="vector-dropdown mw-portlet mw-portlet-sticky-header-toc vector-sticky-header-toc vector-button-flush-left"  >
+						<input type="checkbox" id="vector-sticky-header-toc-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-vector-sticky-header-toc" class="vector-dropdown-checkbox "  aria-label="Toggle the table of contents"   >
+						<label id="vector-sticky-header-toc-label" for="vector-sticky-header-toc-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only " aria-hidden="true"  ><span class="vector-icon mw-ui-icon-listBullet mw-ui-icon-wikimedia-listBullet cdx-button__icon"></span>
+
+<span class="vector-dropdown-label-text">Toggle the table of contents</span>
+						</label>
+						<div class="vector-dropdown-content">
+					
+						<div id="vector-sticky-header-toc-unpinned-container" class="vector-unpinned-container">
+						</div>
+					
+						</div>
+					</div>
+			</nav>
+				<div class="vector-sticky-header-context-bar-primary" aria-hidden="true" ><span lang="en" dir="ltr"><span class="mw-page-title-main">Asynchronous I/O</span></span></div>
+			</div>
+		</div>
+		<div class="vector-sticky-header-end" aria-hidden="true">
+			<div class="vector-sticky-header-icons">
+				<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only" id="ca-talk-sticky-header" tabindex="-1" data-event-name="talk-sticky-header"><span class="vector-icon mw-ui-icon-speechBubbles mw-ui-icon-wikimedia-speechBubbles cdx-button__icon"></span>
+
+<span></span>
+			</a>
+			<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only" id="ca-subject-sticky-header" tabindex="-1" data-event-name="subject-sticky-header"><span class="vector-icon mw-ui-icon-article mw-ui-icon-wikimedia-article cdx-button__icon"></span>
+
+<span></span>
+			</a>
+			<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only" id="ca-history-sticky-header" tabindex="-1" data-event-name="history-sticky-header"><span class="vector-icon mw-ui-icon-wikimedia-history mw-ui-icon-wikimedia-wikimedia-history cdx-button__icon"></span>
+
+<span></span>
+			</a>
+			<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only mw-watchlink" id="ca-watchstar-sticky-header" tabindex="-1" data-event-name="watch-sticky-header"><span class="vector-icon mw-ui-icon-wikimedia-star mw-ui-icon-wikimedia-wikimedia-star cdx-button__icon"></span>
+
+<span></span>
+			</a>
+			<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only" id="ca-edit-sticky-header" tabindex="-1" data-event-name="wikitext-edit-sticky-header"><span class="vector-icon mw-ui-icon-wikimedia-wikiText mw-ui-icon-wikimedia-wikimedia-wikiText cdx-button__icon"></span>
+
+<span></span>
+			</a>
+			<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only" id="ca-ve-edit-sticky-header" tabindex="-1" data-event-name="ve-edit-sticky-header"><span class="vector-icon mw-ui-icon-wikimedia-edit mw-ui-icon-wikimedia-wikimedia-edit cdx-button__icon"></span>
+
+<span></span>
+			</a>
+			<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only" id="ca-viewsource-sticky-header" tabindex="-1" data-event-name="ve-edit-protected-sticky-header"><span class="vector-icon mw-ui-icon-wikimedia-editLock mw-ui-icon-wikimedia-wikimedia-editLock cdx-button__icon"></span>
+
+<span></span>
+			</a>
+		</div>
+			<div class="vector-sticky-header-buttons">
+				<button class="cdx-button cdx-button--weight-quiet mw-interlanguage-selector" id="p-lang-btn-sticky-header" tabindex="-1" data-event-name="ui.dropdown-p-lang-btn-sticky-header"><span class="vector-icon mw-ui-icon-wikimedia-language mw-ui-icon-wikimedia-wikimedia-language cdx-button__icon"></span>
+
+<span>13 languages</span>
+			</button>
+			<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--action-progressive" id="ca-addsection-sticky-header" tabindex="-1" data-event-name="addsection-sticky-header"><span class="vector-icon mw-ui-icon-speechBubbleAdd-progressive mw-ui-icon-wikimedia-speechBubbleAdd-progressive cdx-button__icon"></span>
+
+<span>Add topic</span>
+			</a>
+		</div>
+			<div class="vector-sticky-header-icon-end">
+				<div class="vector-user-links">
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+<div class="mw-portlet mw-portlet-dock-bottom emptyPortlet" id="p-dock-bottom">
+	<ul>
+		
+	</ul>
+</div>
+<script>(RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgHostname":"mw-web.eqiad.main-79878b48c5-ksw89","wgBackendResponseTime":108,"wgPageParseReport":{"limitreport":{"cputime":"0.474","walltime":"0.929","ppvisitednodes":{"value":1476,"limit":1000000},"revisionsize":{"value":25405,"limit":2097152},"postexpandincludesize":{"value":53587,"limit":2097152},"templateargumentsize":{"value":4470,"limit":2097152},"expansiondepth":{"value":15,"limit":100},"expensivefunctioncount":{"value":13,"limit":500},"unstrip-depth":{"value":0,"limit":20},"unstrip-size":{"value":18648,"limit":5000000},"entityaccesscount":{"value":0,"limit":500},"timingprofile":["100.00%  393.232      1 -total"," 16.55%   65.064      1 Template:Short_description"," 15.01%   59.021      6 Template:Ambox"," 14.66%   57.643      3 Template:Cite_web"," 11.06%   43.486      1 Template:Refimprove","  9.85%   38.746      2 Template:Pagetype","  8.05%   31.665      1 Template:Cleanup","  7.40%   29.118      6 Template:Main_other","  6.46%   25.404      3 Template:Citation_needed","  5.14%   20.225      3 Template:Fix"]},"scribunto":{"limitreport-timeusage":{"value":"0.111","limit":"10.000"},"limitreport-memusage":{"value":6127956,"limit":52428800}},"cachereport":{"origin":"mw-web.eqiad.main-5c4c68687c-c9cpk","timestamp":"20261117200113","ttl":2592000,"transientcontent":false,"expiry-source":"Module:Citation/CS1 (os.date(%Y))"}}});});</script>
+<script type="application/ld+json">{"@context":"https:\/\/schema.org","@type":"Article","name":"Asynchronous I\/O","url":"https:\/\/en.wikipedia.org\/wiki\/Asynchronous_I\/O","sameAs":"http:\/\/www.wikidata.org\/entity\/Q752741","mainEntity":"http:\/\/www.wikidata.org\/entity\/Q752741","author":{"@type":"Organization","name":"Contributors to Wikimedia projects"},"publisher":{"@type":"Organization","name":"Wikimedia Foundation, Inc.","logo":{"@type":"ImageObject","url":"https:\/\/www.wikimedia.org\/static\/images\/wmf-hor-googpub.png"}},"datePublished":"2005-05-13T06:25:28Z","dateModified":"2026-09-13T07:48:31Z","headline":"form of input\/output processing"}</script>
+</body>
+</html>

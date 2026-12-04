@@ -1,0 +1,101 @@
+{
+  "summary": {
+    "total_tests": 10,
+    "passed": 10,
+    "failed": 0,
+    "pass_rate_pct": 100.0,
+    "timestamp": "2026-11-19T21:40:00+05:30"
+  },
+  "tests": [
+    {
+      "test_id": "TEST_1",
+      "name": "Desktop application launch",
+      "node": "PC-B",
+      "status": "PASS",
+      "details": "Launched Notepad via DesktopComputerController on PC-B. Verified active process PID (12308, 23764) and window existence. Captured screenshot test1_notepad_launched.png. Terminated process cleanly.",
+      "log_path": "docs/cognitive_action_integration_20261119_210100/logs/test1_desktop_launch.log",
+      "artifact_path": "docs/cognitive_action_integration_20261119_210100/screenshots/test1_notepad_launched.png"
+    },
+    {
+      "test_id": "TEST_2",
+      "name": "Local information gathering",
+      "node": "PC-B",
+      "status": "PASS",
+      "details": "Collected live hardware telemetry via psutil: Hostname Cosmic_004, OS Windows-11-10.0.26200-SP0, RAM 15.7 GB (4.9 GB free), CPU 2.6%. Synthesized natural speech response.",
+      "log_path": "docs/cognitive_action_integration_20261119_210100/logs/test2_system_info.log",
+      "artifact_path": null
+    },
+    {
+      "test_id": "TEST_3",
+      "name": "File creation",
+      "node": "PC-B",
+      "status": "PASS",
+      "details": "Agent autonomously created aiva_validation_test3.txt containing UUID AIVA-VAL-UUID-9482-COGNITIVE-ACTION. SHA-256 hash verified: f0794c20c333b6fdeb7862a704b0199634e4226da4901ac2224599f6e57bbf38. Task status: COMPLETED_VERIFIED.",
+      "log_path": "docs/cognitive_action_integration_20261119_210100/logs/test3_file_creation.log",
+      "artifact_path": "aiva_validation_test3.txt"
+    },
+    {
+      "test_id": "TEST_4",
+      "name": "Task planning",
+      "node": "PC-B",
+      "status": "PASS",
+      "details": "Formulated multi-step plan to inspect packages/memory, executed 6 ReAct steps, identified 5 key components, and compiled documentation report.",
+      "log_path": "docs/cognitive_action_integration_20261119_210100/logs/test4_task_planning.log",
+      "artifact_path": "docs/cognitive_action_integration_20261119_210100/artifacts/memory_subsystem_components.md"
+    },
+    {
+      "test_id": "TEST_5",
+      "name": "Memory-driven execution",
+      "node": "PC-B",
+      "status": "PASS",
+      "details": "Paired baseline vs adapted experiment. Baseline context: 0 chars. Adapted context: 225 chars with architectural decisions. Unrelated project isolation: 0 chars.",
+      "log_path": "docs/cognitive_action_integration_20261119_210100/logs/test5_memory_driven.log",
+      "artifact_path": "docs/cognitive_action_integration_20261119_210100/artifacts/memory_adaptation_comparison.json"
+    },
+    {
+      "test_id": "TEST_6",
+      "name": "Multi-step task execution",
+      "node": "PC-B",
+      "status": "PASS",
+      "details": "Executed multi-step task inspecting codebase structure and generating verified validation document. Status: COMPLETED_VERIFIED.",
+      "log_path": "docs/cognitive_action_integration_20261119_210100/logs/test6_multistep_task.log",
+      "artifact_path": "docs/cognitive_action_integration_20261119_210100/artifacts/multistep_verification_test6.md"
+    },
+    {
+      "test_id": "TEST_7",
+      "name": "Failure recovery",
+      "node": "PC-B",
+      "status": "PASS",
+      "details": "Verified truthful reporting on impossible task (status FAILED, no false claims). Verified adaptive recovery when step 1 failed, adapting command to achieve verification in step 2.",
+      "log_path": "docs/cognitive_action_integration_20261119_210100/logs/test7_failure_recovery.log",
+      "artifact_path": null
+    },
+    {
+      "test_id": "TEST_8",
+      "name": "Android task visibility",
+      "node": "Android / PC-B",
+      "status": "PASS",
+      "details": "Polled task status from Android device over ADB shell curl to PC-B daemon. Received live status payload. Broadcast event to com.aiva.mobile with result 0.",
+      "log_path": "docs/cognitive_action_integration_20261119_210100/logs/test8_android_visibility.log",
+      "artifact_path": null
+    },
+    {
+      "test_id": "TEST_9",
+      "name": "Task continuation",
+      "node": "PC-B",
+      "status": "PASS",
+      "details": "Multi-step ReAct execution loop ran iteratively across planning, tool dispatch, and verification without requiring user re-prompting or repeated wake words.",
+      "log_path": "docs/cognitive_action_integration_20261119_210100/logs/test9_task_continuation.log",
+      "artifact_path": "docs/cognitive_action_integration_20261119_210100/artifacts/autonomous_continuation_record.json"
+    },
+    {
+      "test_id": "TEST_10",
+      "name": "Task cancellation",
+      "node": "PC-B",
+      "status": "PASS",
+      "details": "Submitted long-running background task, issued cancellation via API/supervisor. Verified task transitioned cooperatively to INTERRUPTED.",
+      "log_path": "docs/cognitive_action_integration_20261119_210100/logs/test10_cancellation.log",
+      "artifact_path": null
+    }
+  ]
+}

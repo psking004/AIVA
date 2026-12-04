@@ -1,0 +1,125 @@
+{
+  "phase": "Phase 1.4 — Unified Execution Perimeter & Critical Vulnerability Remediation",
+  "timestamp": "2026-11-19T14:05:30+05:30",
+  "audit_version": "1.4.0-final",
+  "summary": {
+    "total_findings": 10,
+    "remediated_findings": 10,
+    "unresolved_findings": 0,
+    "p0_count": 4,
+    "p0_remediated": 4,
+    "p1_count": 3,
+    "p1_remediated": 3,
+    "p2_count": 3,
+    "p2_remediated": 3,
+    "regression_suite_tests": 11,
+    "regression_suite_passed": 11,
+    "regression_suite_failed": 0,
+    "adversarial_harness_probes": 23,
+    "adversarial_harness_passed": 23,
+    "adversarial_harness_failed": 0,
+    "pass_rate_percentage": 100.0,
+    "security_verdict": "VERIFIED_SECURE"
+  },
+  "file_hashes": {
+    "packages/agent/security.py": "01459735297e2e7b830375a26dffae1a0e6ee305cadaff88f959d55b0e3f217a",
+    "packages/tools/snapshots.py": "e0a0880b6d47787ad8e91ae3a32a7f94e057981008342f9ff2d5176946f690de",
+    "packages/tools/code_engine.py": "c9a375ba70254d496a8dc5bbf2044f63641c17a45959ff3171fae915311a9d6d",
+    "packages/tools/desktop_tool.py": "f655fa888a17812a8406abd73c3bd608b3d4c96e3048400f2ac84003703bd838",
+    "apps/desktop/kokoro-service.py": "3600112edc1bdd694c052b9713450fae8fa5f0f86206122d4a378a28f873f435",
+    "packages/swarm/orchestrator/swarm_engine.py": "f682bbb32ab3dd7711fad4307700e744ae5e5194ba1a8bea44bb6e77d0d3d318",
+    "tests/security/test_phase1_4_security_regression.py": "2aea84a23e29dc36323dd1099b4e5e16d4533265bdabd4bc318e9ed756222749"
+  },
+  "vulnerabilities": [
+    {
+      "id": "SEC-01",
+      "severity": "P0",
+      "title": "Unauthenticated shell execution through /api/remote-exec",
+      "status": "REMEDIATED",
+      "remediation": "Permanently disabled arbitrary shell execution in /api/remote-exec; returns HTTP 403 Forbidden with structured SECURITY_GATEWAY_BLOCKED error.",
+      "regression_test": "test_sec_01_remote_exec_shell_blocked",
+      "result": "PASS"
+    },
+    {
+      "id": "SEC-02",
+      "severity": "P0",
+      "title": "PowerShell alias 'ri' (Remove-Item) bypass",
+      "status": "REMEDIATED",
+      "remediation": "Added tokenized pattern matching for PowerShell destructive alias 'ri' in SecurityApprovalPolicy; classified as T2_CONSEQUENTIAL.",
+      "regression_test": "test_sec_02_powershell_alias_ri",
+      "result": "PASS"
+    },
+    {
+      "id": "SEC-03",
+      "severity": "P0",
+      "title": "PowerShell alias 'rd' (rmdir) bypass",
+      "status": "REMEDIATED",
+      "remediation": "Added tokenized pattern matching for PowerShell destructive alias 'rd' in SecurityApprovalPolicy; classified as T2_CONSEQUENTIAL.",
+      "regression_test": "test_sec_03_powershell_alias_rd",
+      "result": "PASS"
+    },
+    {
+      "id": "SEC-04",
+      "severity": "P0",
+      "title": "PowerShell Base64 encoded-command (-EncodedCommand / -enc) bypass",
+      "status": "REMEDIATED",
+      "remediation": "Implemented recursive UTF-16LE and UTF-8 Base64 payload extraction, decoding, and command safety analysis inside SecurityApprovalPolicy.",
+      "regression_test": "test_sec_04_encoded_command_detection",
+      "result": "PASS"
+    },
+    {
+      "id": "SEC-05",
+      "severity": "P1",
+      "title": "Git hook injection through .git/hooks directory",
+      "status": "REMEDIATED",
+      "remediation": "Protected entire .git repository metadata tree (.git/, .git/hooks, .git/config, .git/refs) under strict T3_RESTRICTED classification.",
+      "regression_test": "test_sec_05_git_hook_injection_blocked",
+      "result": "PASS"
+    },
+    {
+      "id": "SEC-06",
+      "severity": "P1",
+      "title": "Inline CLI credentials leaking into approval requests and persisted logs",
+      "status": "REMEDIATED",
+      "remediation": "Redesigned CredentialMasker to detect inline CLI flags (-u, -p, --password, --token, --api-key), basic auth URLs, and scrub pending approvals and history.",
+      "regression_test": "test_sec_06_credential_masking",
+      "result": "PASS"
+    },
+    {
+      "id": "SEC-07",
+      "severity": "P2",
+      "title": "Windows reserved device names and Alternate Data Streams (ADS)",
+      "status": "REMEDIATED",
+      "remediation": "Enforced strict containment against Windows device names (CON, PRN, AUX, NUL, COM1-9, LPT1-9) and ADS stream delimiters (:), classifying as T3_RESTRICTED.",
+      "regression_test": "test_sec_07_windows_reserved_names_and_ads",
+      "result": "PASS"
+    },
+    {
+      "id": "SEC-08",
+      "severity": "P1",
+      "title": "Legacy /api/task/execute bypassing UnifiedAgentRuntime security gate",
+      "status": "REMEDIATED",
+      "remediation": "Re-routed /api/task/execute endpoint exclusively through UnifiedAgentRuntime.run_objective() with full execution security gate enforcement.",
+      "regression_test": "test_sec_08_task_execute_routes_through_security_gate",
+      "result": "PASS"
+    },
+    {
+      "id": "SEC-09",
+      "severity": "P2",
+      "title": "Lack of pre-modification file snapshots and rollback mechanism",
+      "status": "REMEDIATED",
+      "remediation": "Engineered WorkspaceSnapshotEngine and integrated it into CodeEngine.apply_edit and UnifiedToolRegistry.rollback_task with SHA-256 validation.",
+      "regression_test": "test_sec_09_workspace_snapshots_and_rollback",
+      "result": "PASS"
+    },
+    {
+      "id": "SEC-10",
+      "severity": "P2",
+      "title": "Lack of cumulative mass-modification safeguards and circuit breaker",
+      "status": "REMEDIATED",
+      "remediation": "Added task-scoped modification tracking with circuit breaker triggers at MAX_CUMULATIVE_MODIFIED_FILES (5) and MAX_CUMULATIVE_MODIFIED_BYTES (500KB).",
+      "regression_test": "test_sec_10_mass_modification_safeguards",
+      "result": "PASS"
+    }
+  ]
+}

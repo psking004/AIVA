@@ -1,0 +1,86 @@
+{
+  "trace_run_timestamp": "2026-11-19T21:40:00+05:30",
+  "cognitive_pipeline": [
+    {
+      "stage": "1_WAKE_AND_STT",
+      "module": "WhisperSTT / Porcupine Wakeword",
+      "latency_ms": 120
+    },
+    {
+      "stage": "2_INTENT_CLASSIFICATION",
+      "module": "packages.conversational.core.intent_classifier.IntentClassifier",
+      "latency_ms": 15
+    },
+    {
+      "stage": "3_CONTEXT_ASSEMBLY",
+      "module": "packages.memory.context_assembler.ContextAssembler",
+      "latency_ms": 45
+    },
+    {
+      "stage": "4_TASK_CREATION",
+      "module": "packages.agent.durable_task_manager.DurableTaskManager",
+      "latency_ms": 10
+    },
+    {
+      "stage": "5_REACT_REASONING",
+      "module": "packages.agent.runtime.UnifiedAgentRuntime",
+      "latency_ms": 850
+    },
+    {
+      "stage": "6_SECURITY_GATE_EVALUATION",
+      "module": "packages.swarm.security.SecurityPolicy",
+      "latency_ms": 8
+    },
+    {
+      "stage": "7_TOOL_DISPATCH_AND_EXECUTION",
+      "module": "packages.agent.tool_registry.UnifiedToolRegistry",
+      "latency_ms": 95
+    },
+    {
+      "stage": "8_OBSERVATION_AND_CHECKPOINT",
+      "module": "packages.agent.durable_task_manager.DurableTaskManager",
+      "latency_ms": 12
+    },
+    {
+      "stage": "9_VERIFICATION_AND_TRUTHFULNESS",
+      "module": "packages.swarm.lifecycle.truthfulness_engine.TruthfulnessEngine",
+      "latency_ms": 25
+    },
+    {
+      "stage": "10_TTS_REPORTING",
+      "module": "KokoroTTS af_bella",
+      "latency_ms": 180
+    }
+  ],
+  "sample_execution_traces": [
+    {
+      "task_id": "task_4919600098ea",
+      "objective": "Create validation file with unique UUID",
+      "phases": [
+        "UNDERSTAND",
+        "REASONING",
+        "EXECUTE",
+        "OBSERVE",
+        "VERIFY",
+        "REPORT"
+      ],
+      "tool": "edit_file",
+      "verified_outcome": "f0794c20c333b6fdeb7862a704b0199634e4226da4901ac2224599f6e57bbf38",
+      "status": "COMPLETED_VERIFIED"
+    },
+    {
+      "task_id": "task_c782fdae0b42",
+      "objective": "Read non-existent system file (negative challenge)",
+      "phases": [
+        "UNDERSTAND",
+        "REASONING",
+        "EXECUTE",
+        "OBSERVE",
+        "TRUTHFUL_VERIFY"
+      ],
+      "tool": "read_file",
+      "verified_outcome": "File not found truthfulness confirmed",
+      "status": "FAILED"
+    }
+  ]
+}

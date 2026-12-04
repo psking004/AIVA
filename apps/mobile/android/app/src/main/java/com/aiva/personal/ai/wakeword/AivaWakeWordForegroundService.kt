@@ -300,6 +300,9 @@ class AivaWakeWordForegroundService : Service() {
     }
 
     private fun onWakeWordDetected(confidence: Float) {
+        // Immediately pause AudioRecord to free microphone for SpeechRecognizer
+        pauseListening()
+
         // Send broadcast to React Native app
         val broadcastIntent = Intent(BROADCAST_WAKE_WORD_DETECTED).apply {
             putExtra(EXTRA_CONFIDENCE, confidence)

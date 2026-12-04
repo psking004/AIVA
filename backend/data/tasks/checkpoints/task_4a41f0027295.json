@@ -1,0 +1,13 @@
+{
+  "task_id": "task_4a41f0027295",
+  "user_objective": "Multi-step autonomous pipeline",
+  "status": "RECEIVED",
+  "steps": [],
+  "current_step_index": 0,
+  "artifacts": [],
+  "recovery_state": {},
+  "created_at": 1795009306.153774,
+  "updated_at": 1795009306.153774,
+  "error": null,
+  "metadata": {}
+}

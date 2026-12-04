@@ -1,0 +1,12 @@
+{
+  "task_id": "test_task_03_create_doc",
+  "objective": "Generate an autonomous execution deliverable.",
+  "status": "QUEUED",
+  "percent_complete": 0.0,
+  "current_step": 0,
+  "total_steps": 1,
+  "current_action": "Initialized workspace",
+  "artifacts_count": 0,
+  "last_heartbeat": 1795008839.686492,
+  "error": null
+}

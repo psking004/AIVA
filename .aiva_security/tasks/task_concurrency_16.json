@@ -1,0 +1,23 @@
+{
+  "task_id": "task_concurrency_16",
+  "files": [],
+  "bytes": 0,
+  "capabilities": [],
+  "consumed_tokens": [
+    "0ff619ffeeca9cb2110429f46eca6955",
+    "18fa088677b8b684309c710a4cdc6991",
+    "3963a693c71dd0cffec15ac3db3c57cd",
+    "5093732c712b390f75a3bf320144efc4",
+    "5281b1a8ea99ff5fa42151b46f611924",
+    "5ca6c2c5f14bffdb5b4c91778afa0947",
+    "5ee3d572e0ac2046a729b048be167476",
+    "71e915a7520098a999f96f1fa18e0f12",
+    "89aee5c5776386502a6c992731ba1ca4",
+    "a9577b59d3e5a1c2ffb8b331e82d196f",
+    "bbc444aeeaf36d244d21e8ecc8883c0d",
+    "fb6cb2568e0854ead03df8674e53d51b"
+  ],
+  "circuit_breaker_tripped": false,
+  "created_at": 1795079985.8497145,
+  "updated_at": 1795100291.5626872
+}

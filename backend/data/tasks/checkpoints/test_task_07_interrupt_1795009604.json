@@ -1,0 +1,72 @@
+{
+  "task_id": "test_task_07_interrupt_1795009604",
+  "user_objective": "Multi-step autonomous pipeline",
+  "status": "COMPLETED",
+  "steps": [
+    {
+      "step_id": "step_sys_1",
+      "description": "Gather system configuration",
+      "tool_id": "get_system_info",
+      "tool_args": {},
+      "status": "COMPLETED",
+      "result": {
+        "system": "Windows"
+      },
+      "observation": null,
+      "error": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "step_id": "step_sys_2",
+      "description": "Inspect physical screen",
+      "tool_id": "desktop_inspect_screen",
+      "tool_args": {
+        "output_filename": "test_screen_test_task_07_interrupt_1795009604.png"
+      },
+      "status": "COMPLETED",
+      "result": {
+        "success": true
+      },
+      "observation": null,
+      "error": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "step_id": "step_sys_3",
+      "description": "Create workspace report deliverable",
+      "tool_id": "create_document",
+      "tool_args": {
+        "file_path": "docs/RESUMED_DELIVERABLE.md",
+        "title": "Resumed Deliverable",
+        "sections": {
+          "Resumption Verification": "Step 3 completed after surviving restart."
+        }
+      },
+      "status": "COMPLETED",
+      "result": {
+        "success": true,
+        "file": "docs/RESUMED_DELIVERABLE.md",
+        "path": "C:\\Users\\bhara\\AIVA\\docs\\RESUMED_DELIVERABLE.md",
+        "bytes": 139
+      },
+      "observation": "path: C:\\Users\\bhara\\AIVA\\docs\\RESUMED_DELIVERABLE.md | file: docs/RESUMED_DELIVERABLE.md",
+      "error": null,
+      "started_at": 1795009604.4838896,
+      "completed_at": 1795009604.491635
+    }
+  ],
+  "current_step_index": 2,
+  "artifacts": [
+    "C:\\Users\\bhara\\AIVA\\docs\\RESUMED_DELIVERABLE.md"
+  ],
+  "recovery_state": {
+    "resumed_at": 1795009604.4803336,
+    "resumed_from_step": 2
+  },
+  "created_at": 1795009604.4742177,
+  "updated_at": 1795009604.4949214,
+  "error": null,
+  "metadata": {}
+}

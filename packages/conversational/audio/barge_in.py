@@ -35,16 +35,17 @@ class BargeInController:
             self._is_speaking = False
             self._active_stream_id = None
 
-    def trigger_interruption(self) -> bool:
+    def trigger_interruption(self, force: bool = False) -> bool:
         """Called when microphone detects user speech while AIVA is talking.
 
         Immediately terminates audio playback streams.
         """
         with self._lock:
-            if not self._is_speaking:
+            if not self._is_speaking and not force:
                 return False
 
-            logger.info(f"Barge-in detected! Canceling speech stream {self._active_stream_id}")
+            stream_id = self._active_stream_id or "default"
+            logger.info(f"Barge-in detected! Canceling speech stream {stream_id}")
             self._is_speaking = False
             self._active_stream_id = None
 

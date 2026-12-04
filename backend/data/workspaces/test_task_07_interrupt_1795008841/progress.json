@@ -1,0 +1,12 @@
+{
+  "task_id": "test_task_07_interrupt_1795008841",
+  "objective": "Multi-step autonomous pipeline",
+  "status": "INTERRUPTED",
+  "percent_complete": 66.6,
+  "current_step": 2,
+  "total_steps": 3,
+  "current_action": "Interrupted before step 3",
+  "artifacts_count": 0,
+  "last_heartbeat": 1795008841.7208273,
+  "error": null
+}

@@ -1,0 +1,12 @@
+{
+  "task_id": "task_8593ddcb8a02",
+  "files": [
+    "docs/cognitive_action_integration_20261119_210100/artifacts/autonomous_continuation_record.json"
+  ],
+  "bytes": 427,
+  "capabilities": [],
+  "consumed_tokens": [],
+  "circuit_breaker_tripped": false,
+  "created_at": 1795104547.567236,
+  "updated_at": 1795104547.57088
+}

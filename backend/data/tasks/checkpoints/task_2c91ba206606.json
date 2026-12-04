@@ -1,0 +1,16 @@
+{
+  "task_id": "task_2c91ba206606",
+  "user_objective": "Open Notepad",
+  "status": "EXECUTING",
+  "steps": [],
+  "current_step_index": 0,
+  "artifacts": [],
+  "recovery_state": {},
+  "created_at": 1795102255.820215,
+  "updated_at": 1795102255.825507,
+  "error": null,
+  "metadata": {
+    "start_time": 1795102253.761447,
+    "provider": "ollama"
+  }
+}

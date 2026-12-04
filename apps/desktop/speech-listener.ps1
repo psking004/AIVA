@@ -1,5 +1,6 @@
 param(
     [switch]$TestMic,
+    [switch]$StartPaused,
     [double]$Threshold = 0.75
 )
 
@@ -49,9 +50,10 @@ public static class StdinController {
 try {
     $sre = New-Object System.Speech.Recognition.SpeechRecognitionEngine
     $sre.SetInputToDefaultAudioDevice()
+    [StdinController]::IsPaused = [bool]$StartPaused
 
-    # Wake word choices: robust phonetic recognition for "AIVA" and "Hey AIVA"
-    $wakePhrases = @("AIVA", "Hey AIVA", "Aiva", "Hey Aiva", "Iva", "Hey Iva")
+    # Keep the recognizer grammar aligned with the centralized wake gate.
+    $wakePhrases = @("AIVA", "Hey AIVA")
     $wakeChoices = New-Object System.Speech.Recognition.Choices
     $wakeChoices.Add([string[]]$wakePhrases)
 
@@ -156,9 +158,12 @@ try {
         [Console]::WriteLine($json)
     } | Out-Null
 
-    $sre.RecognizeAsync([System.Speech.Recognition.RecognizeMode]::Multiple)
     [StdinController]::Start($sre)
-    [Console]::WriteLine('{"type":"ready","status":"LISTENING_FOR_WAKE_WORD","grammar":["AIVA","Hey AIVA"]}')
+    if (-not $StartPaused) {
+        $sre.RecognizeAsync([System.Speech.Recognition.RecognizeMode]::Multiple)
+    }
+    $readyStatus = if ($StartPaused) { 'READY_PAUSED' } else { 'LISTENING_FOR_WAKE_WORD' }
+    [Console]::WriteLine((@{ type = 'ready'; status = $readyStatus; grammar = @('AIVA', 'Hey AIVA') } | ConvertTo-Json -Compress))
 
     # Keep script listening until host terminates process
     while ($true) {

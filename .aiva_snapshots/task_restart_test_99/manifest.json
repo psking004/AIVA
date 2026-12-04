@@ -1,0 +1,24 @@
+{
+  "task_id": "task_restart_test_99",
+  "updated_at": 1795079917.6974986,
+  "snapshots": [
+    {
+      "task_id": "task_restart_test_99",
+      "relative_path": "temp_reinstantiation_test.txt",
+      "absolute_path": "C:\\Users\\bhara\\AIVA\\temp_reinstantiation_test.txt",
+      "snapshot_path": "C:\\Users\\bhara\\AIVA\\.aiva_snapshots\\task_restart_test_99\\temp_reinstantiation_test.txt_1795079891253.bak",
+      "sha256_before": "80da1d173f81baa0f8d31cc0279e955435ad0a6c4cc93369c94cbe4526fa1279",
+      "created_at": 1795079891.2583416,
+      "file_size_bytes": 26
+    },
+    {
+      "task_id": "task_restart_test_99",
+      "relative_path": "temp_reinstantiation_test.txt",
+      "absolute_path": "C:\\Users\\bhara\\AIVA\\temp_reinstantiation_test.txt",
+      "snapshot_path": "C:\\Users\\bhara\\AIVA\\.aiva_snapshots\\task_restart_test_99\\temp_reinstantiation_test.txt_1795079917691.bak",
+      "sha256_before": "80da1d173f81baa0f8d31cc0279e955435ad0a6c4cc93369c94cbe4526fa1279",
+      "created_at": 1795079917.695438,
+      "file_size_bytes": 26
+    }
+  ]
+}

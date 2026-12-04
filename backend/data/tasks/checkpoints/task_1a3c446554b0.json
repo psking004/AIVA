@@ -1,0 +1,68 @@
+{
+  "task_id": "task_1a3c446554b0",
+  "user_objective": "Multi-step task for restart and resume testing",
+  "status": "COMPLETED",
+  "steps": [
+    {
+      "step_id": "step_1",
+      "description": "Step 1: System info",
+      "tool_id": "get_system_info",
+      "tool_args": {},
+      "status": "COMPLETED",
+      "result": {
+        "os": "Windows"
+      },
+      "observation": "Step 1 OK",
+      "error": null,
+      "started_at": 1795007902.4960535,
+      "completed_at": 1795007902.502503
+    },
+    {
+      "step_id": "step_2",
+      "description": "Step 2: Read workspace file",
+      "tool_id": "read_file",
+      "tool_args": {
+        "file_path": "scratch/calculator.py"
+      },
+      "status": "COMPLETED",
+      "result": {
+        "content": "code"
+      },
+      "observation": "Step 2 OK",
+      "error": null,
+      "started_at": 1795007902.5136666,
+      "completed_at": 1795007902.5190134
+    },
+    {
+      "step_id": "step_3",
+      "description": "Step 3: Verify workspace health",
+      "tool_id": "execute_command",
+      "tool_args": {
+        "command": "Write-Output 'Step 3 verified'",
+        "timeout_sec": 30
+      },
+      "status": "COMPLETED",
+      "result": {
+        "success": true,
+        "exit_code": 0,
+        "stdout": "Step 3 verified",
+        "stderr": "",
+        "duration_ms": 403.2
+      },
+      "observation": "STDOUT: Step 3 verified",
+      "error": null,
+      "started_at": 1795007902.8460343,
+      "completed_at": 1795007903.2620988
+    }
+  ],
+  "current_step_index": 2,
+  "artifacts": [],
+  "recovery_state": {
+    "resumed_at": 1795007902.8460343,
+    "resumed_from_step": 2
+  },
+  "created_at": 1795007902.4831393,
+  "updated_at": 1795007903.2773201,
+  "error": null,
+  "metadata": {}
+}

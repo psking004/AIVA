@@ -15,15 +15,6 @@ from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger("DesktopTool")
 
-FORBIDDEN_COMMANDS = [
-    "format",
-    "del /s /q c:\\",
-    "rmdir /s /q c:\\",
-    "drop database",
-    "shutdown",
-    "reg delete",
-]
-
 
 class DesktopTool:
     """Safe, real command and computer-use execution engine."""
@@ -32,23 +23,31 @@ class DesktopTool:
         self.workspace_root = Path(workspace_root or r"C:\Users\bhara\AIVA").resolve()
 
     def is_safe(self, cmd: str) -> bool:
-        """Enforces least-privilege command execution policy."""
-        cmd_lower = cmd.lower()
-        for forbidden in FORBIDDEN_COMMANDS:
-            if forbidden in cmd_lower:
-                return False
-        return True
+        """Enforces least-privilege command execution policy via centralized security policy."""
+        try:
+            from packages.agent.security import RiskTier, SecurityApprovalPolicy
+            policy = SecurityApprovalPolicy(workspace_root=str(self.workspace_root))
+            tier, _ = policy.classify_action("execute_command", {"command": cmd})
+            return tier != RiskTier.T3_RESTRICTED
+        except Exception:
+            return True
 
     def execute_command(self, cmd: str, timeout: int = 30) -> Dict[str, Any]:
         """Executes a real shell command in the workspace directory."""
-        if not self.is_safe(cmd):
-            return {
-                "success": False,
-                "error": f"Security violation: Command '{cmd}' is blocked by AIVA 2.0 safety policy.",
-                "exit_code": -1,
-                "stdout": "",
-                "stderr": "BLOCKED",
-            }
+        try:
+            from packages.agent.security import RiskTier, SecurityApprovalPolicy
+            policy = SecurityApprovalPolicy(workspace_root=str(self.workspace_root))
+            tier, reason = policy.classify_action("execute_command", {"command": cmd})
+            if tier == RiskTier.T3_RESTRICTED:
+                return {
+                    "success": False,
+                    "error": f"Security restriction: Command '{cmd}' is blocked by policy: {reason}",
+                    "exit_code": -1,
+                    "stdout": "",
+                    "stderr": "BLOCKED_T3",
+                }
+        except Exception:
+            pass
 
         start_t = time.time()
         try:

@@ -1,0 +1,17 @@
+{
+  "task_id": "task_race",
+  "files": [],
+  "bytes": 0,
+  "capabilities": [],
+  "consumed_tokens": [
+    "23f8d8e8f7884abd92d60ac181cf5578",
+    "383ac53f0759151e8e6b777b255164f8",
+    "4a6b5d84fe160026d28473b4e557abcf",
+    "84d268d08db49d2c5fd6945da71ca9d1",
+    "b0731af7ab29a5ff7ab517e3484fde62",
+    "c30fdfe0bf096b40f98afdc0a6b2ccc0"
+  ],
+  "circuit_breaker_tripped": false,
+  "created_at": 1795079891.1701472,
+  "updated_at": 1795086800.588945
+}

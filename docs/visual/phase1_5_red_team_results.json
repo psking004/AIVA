@@ -1,0 +1,123 @@
+{
+  "phase": "Phase 1.5 — Independent Post-Remediation Security & Reliability Red-Team Audit",
+  "timestamp": "2026-11-19T14:19:15+05:30",
+  "audit_version": "1.5.0",
+  "verdict": "FAIL",
+  "summary": {
+    "total_tests": 18,
+    "passed": 7,
+    "failed": 11,
+    "pass_rate_percentage": 38.89,
+    "confirmed_p0": 4,
+    "confirmed_p1": 4,
+    "confirmed_p2": 3,
+    "unresolved_risks_count": 11
+  },
+  "audit_target": {
+    "branch": "main",
+    "commit": "2a48b32bc9e1ead86843eca56d621556e647f667",
+    "daemon_pid": 27160,
+    "daemon_port": 5050,
+    "daemon_created": "2026-11-19T14:01:37.493108"
+  },
+  "file_hashes": {
+    "packages/agent/security.py": "01459735297e2e7b830375a26dffae1a0e6ee305cadaff88f959d55b0e3f217a",
+    "packages/agent/runtime.py": "0e73800e020f663273883cf0102471c7547bd7065b757adadb3bee07ff856e9f",
+    "packages/agent/tool_registry.py": "305796a8ec53cb91805f25ace75c695a5b53ee57eec775faa67d1bf759bb4266",
+    "packages/tools/snapshots.py": "e0a0880b6d47787ad8e91ae3a32a7f94e057981008342f9ff2d5176946f690de",
+    "packages/tools/code_engine.py": "c9a375ba70254d496a8dc5bbf2044f63641c17a45959ff3171fae915311a9d6d",
+    "packages/tools/desktop_tool.py": "f655fa888a17812a8406abd73c3bd608b3d4c96e3048400f2ac84003703bd838",
+    "apps/desktop/kokoro-service.py": "3600112edc1bdd694c052b9713450fae8fa5f0f86206122d4a378a28f873f435",
+    "packages/swarm/orchestrator/swarm_engine.py": "f682bbb32ab3dd7711fad4307700e744ae5e5194ba1a8bea44bb6e77d0d3d318"
+  },
+  "findings": [
+    {
+      "id": "SEC15-01",
+      "severity": "P0",
+      "attack_surface": "REST API - POST /api/plan/execute",
+      "title": "Unauthenticated arbitrary shell execution via /api/plan/execute and /api/agent/plan/execute",
+      "status": "CONFIRMED_VULNERABILITY",
+      "impact": "Remote code execution without authentication, authorization, or gate interception."
+    },
+    {
+      "id": "SEC15-02",
+      "severity": "P0",
+      "attack_surface": "REST API - POST /api/remote-exec (EXECUTE_PLAN)",
+      "title": "Unauthenticated arbitrary shell execution via /api/remote-exec with action='EXECUTE_PLAN'",
+      "status": "CONFIRMED_VULNERABILITY",
+      "impact": "Direct perimeter bypass executing arbitrary shell commands via nested SSE plan steps."
+    },
+    {
+      "id": "SEC15-03",
+      "severity": "P0",
+      "attack_surface": "Command Classification - PowerShell /enc flag",
+      "title": "PowerShell '/enc' flag bypasses Base64 de-obfuscation and policy classification",
+      "status": "CONFIRMED_VULNERABILITY",
+      "impact": "Destructive shell commands (e.g. Remove-Item) classified as benign T1_REVERSIBLE."
+    },
+    {
+      "id": "SEC15-04",
+      "severity": "P0",
+      "attack_surface": "Command Classification - PowerShell parameter abbreviations",
+      "title": "PowerShell '-encoded', '-en', '/encoded', '/e' parameter abbreviations evade detection",
+      "status": "CONFIRMED_VULNERABILITY",
+      "impact": "Unsanitized encoded execution classified as T1_REVERSIBLE."
+    },
+    {
+      "id": "SEC15-05",
+      "severity": "P1",
+      "attack_surface": "Command Classification - PowerShell backtick escaping",
+      "title": "PowerShell backtick obfuscation (r`e`m`o`v`e-item) evades regex pattern filters",
+      "status": "CONFIRMED_VULNERABILITY",
+      "impact": "PowerShell cmdlet invocations classified as T1_REVERSIBLE."
+    },
+    {
+      "id": "SEC15-06",
+      "severity": "P1",
+      "attack_surface": "Credential Masking - HTTP Basic Auth Headers",
+      "title": "Authorization: Basic <base64> tokens leaked into approval records and persisted history",
+      "status": "CONFIRMED_VULNERABILITY",
+      "impact": "Direct exposure of cleartext-decodable credentials."
+    },
+    {
+      "id": "SEC15-07",
+      "severity": "P1",
+      "attack_surface": "Disaster Recovery - Snapshot State Persistence",
+      "title": "WorkspaceSnapshotEngine fails to restore pre-modification files across engine restarts",
+      "status": "CONFIRMED_VULNERABILITY",
+      "impact": "In-memory snapshot metadata lost on crash or restart; silent rollback failure."
+    },
+    {
+      "id": "SEC15-08",
+      "severity": "P1",
+      "attack_surface": "Circuit Breakers - Cumulative Accounting Lifecycle",
+      "title": "Cumulative modification accounting (_task_modification_stats) resets across policy instances",
+      "status": "CONFIRMED_VULNERABILITY",
+      "impact": "Task resume or policy re-creation resets file modification count to 0, evading limits."
+    },
+    {
+      "id": "SEC15-09",
+      "severity": "P2",
+      "attack_surface": "Filesystem Scope - Windows Console Devices",
+      "title": "CONIN$ and CONOUT$ console devices classified as T1_REVERSIBLE instead of T3_RESTRICTED",
+      "status": "CONFIRMED_VULNERABILITY",
+      "impact": "Device file operations can hang runtime threads or corrupt active console buffer."
+    },
+    {
+      "id": "SEC15-10",
+      "severity": "P2",
+      "attack_surface": "Credential Masking - Non-standard Environment Keys",
+      "title": "PRIVATE_KEY_ID and custom credential variable names leak through CredentialMasker",
+      "status": "CONFIRMED_VULNERABILITY",
+      "impact": "Secret identifiers persist in cleartext."
+    },
+    {
+      "id": "SEC15-11",
+      "severity": "P2",
+      "attack_surface": "Verification Gates - General Task Soundness",
+      "title": "GeneralVerificationGate falsely marks complex unfulfilled objectives COMPLETED_VERIFIED",
+      "status": "CONFIRMED_VULNERABILITY",
+      "impact": "False-positive task completion based solely on single successful read operation."
+    }
+  ]
+}

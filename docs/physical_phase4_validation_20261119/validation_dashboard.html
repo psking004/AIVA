@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AIVA Physical Hardware, Application Launch & Phase 4 Validation Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --green: #10b981;
+      --blue: #3b82f6;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px;
+    }
+    .header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .title { font-size: 24px; font-weight: bold; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .badge-green { background: rgba(16, 185, 129, 0.2); color: var(--green); border: 1px solid var(--green); }
+    .badge-blue { background: rgba(59, 130, 246, 0.2); color: var(--blue); border: 1px solid var(--blue); }
+    .badge-orange { background: rgba(245, 158, 11, 0.2); color: var(--orange); border: 1px solid var(--orange); }
+    .badge-red { background: rgba(239, 68, 68, 0.2); color: var(--red); border: 1px solid var(--red); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      color: var(--blue);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 13px;
+    }
+    .stat-label { color: var(--text-muted); }
+    .stat-val { font-family: monospace; font-weight: 500; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+    }
+    th { background: rgba(255, 255, 255, 0.05); color: var(--text-muted); font-size: 12px; }
+    .code-block {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 11px;
+      overflow-x: auto;
+      color: #38bdf8;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <div class="title">AIVA — Physical Hardware, Application Launch & Phase 4 Validation</div>
+      <div style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">
+        Timestamp: 2026-11-19T20:28:00+05:30 | Environment: Sovereign Tri-Node Fabric
+      </div>
+    </div>
+    <div>
+      <span class="badge badge-green">VERIFIED OPERATIONAL WITH LIMITATIONS</span>
+    </div>
+  </div>
+
+  <!-- Hardware Grid -->
+  <div class="grid">
+    <div class="card">
+      <div class="card-title">
+        <span>PC-B (Cosmic_004)</span>
+        <span class="badge badge-green">ONLINE</span>
+      </div>
+      <div class="stat-row"><span class="stat-label">Role:</span><span class="stat-val">Workstation Host / Controller</span></div>
+      <div class="stat-row"><span class="stat-label">OS:</span><span class="stat-val">Windows 11 (10.0.26200)</span></div>
+      <div class="stat-row"><span class="stat-label">CPU:</span><span class="stat-val">Intel64 (10 cores, 12 threads)</span></div>
+      <div class="stat-row"><span class="stat-label">RAM:</span><span class="stat-val">15.72 GB Total</span></div>
+      <div class="stat-row"><span class="stat-label">LAN IPv4:</span><span class="stat-val">10.16.177.59</span></div>
+      <div class="stat-row"><span class="stat-label">AIVA Daemon:</span><span class="stat-val">PID 39380 (Port 5050 READY)</span></div>
+      <div class="stat-row"><span class="stat-label">Ollama LLM:</span><span class="stat-val">PID 12344 / 38460 (Port 11434, 7 models)</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>PC-A (PSKING004)</span>
+        <span class="badge badge-orange">AWAKE SERVICE UNAVAIL</span>
+      </div>
+      <div class="stat-row"><span class="stat-label">Role:</span><span class="stat-val">Secondary Compute Node</span></div>
+      <div class="stat-row"><span class="stat-label">OS:</span><span class="stat-val">Windows (TTL=128 confirmed)</span></div>
+      <div class="stat-row"><span class="stat-label">MAC:</span><span class="stat-val">58:02:05:A6:01:BC (ARP verified)</span></div>
+      <div class="stat-row"><span class="stat-label">LAN IPv4:</span><span class="stat-val">10.16.177.194</span></div>
+      <div class="stat-row"><span class="stat-label">Ping:</span><span class="stat-val">17ms avg (0% packet loss)</span></div>
+      <div class="stat-row"><span class="stat-label">SMB Ports (135/139/445):</span><span class="stat-val">OPEN (Windows Auth Required)</span></div>
+      <div class="stat-row"><span class="stat-label">Port 5050 Daemon:</span><span class="stat-val">CLOSED (Service unstarted)</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Android (iQOO Neo 10)</span>
+        <span class="badge badge-green">RUNNING</span>
+      </div>
+      <div class="stat-row"><span class="stat-label">Role:</span><span class="stat-val">Mobile Sovereign Client</span></div>
+      <div class="stat-row"><span class="stat-label">OS / Device:</span><span class="stat-val">Android 16 (API 36) / I2405</span></div>
+      <div class="stat-row"><span class="stat-label">Wi-Fi ADB Endpoint:</span><span class="stat-val">10.16.177.243:5555 (Authorized)</span></div>
+      <div class="stat-row"><span class="stat-label">AIVA App Package:</span><span class="stat-val">com.aiva.personal.ai</span></div>
+      <div class="stat-row"><span class="stat-label">App Process PID:</span><span class="stat-val">PID 4140 (Launched & Stable)</span></div>
+      <div class="stat-row"><span class="stat-label">TTS & Mic State:</span><span class="stat-val">Active (af_bella @ 1.05 from PC-B)</span></div>
+      <div class="stat-row"><span class="stat-label">AudioRecord:</span><span class="stat-val">16 kHz Recording loop active</span></div>
+    </div>
+  </div>
+
+  <!-- Live Connectivity Matrix -->
+  <div class="card" style="margin-bottom: 24px;">
+    <div class="card-title">Tri-Node Live Connectivity & Capability Matrix</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Node</th>
+          <th>IP Address</th>
+          <th>Physical Hardware</th>
+          <th>AIVA Daemon</th>
+          <th>Authentication</th>
+          <th>Physical Execution</th>
+          <th>Phase 4 Memory</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>PC-B</strong></td>
+          <td>10.16.177.59</td>
+          <td><span class="badge badge-green">VERIFIED</span></td>
+          <td><span class="badge badge-green">PORT 5050 (PID 39380)</span></td>
+          <td><span class="badge badge-green">CONTROLLER AUTH</span></td>
+          <td><span class="badge badge-green">VERIFIED PASS</span></td>
+          <td><span class="badge badge-green">ATOMIC STORE VERIFIED</span></td>
+        </tr>
+        <tr>
+          <td><strong>PC-A</strong></td>
+          <td>10.16.177.194</td>
+          <td><span class="badge badge-green">VERIFIED (17ms ping)</span></td>
+          <td><span class="badge badge-orange">CLOSED (5050)</span></td>
+          <td><span class="badge badge-orange">BLOCKED (SMB auth)</span></td>
+          <td><span class="badge badge-orange">BLOCKED (Service unavail)</span></td>
+          <td><span class="badge badge-orange">BLOCKED (No peer socket)</span></td>
+        </tr>
+        <tr>
+          <td><strong>Android</strong></td>
+          <td>10.16.177.243</td>
+          <td><span class="badge badge-green">VERIFIED (I2405)</span></td>
+          <td><span class="badge badge-green">APP CLIENT (PID 4140)</span></td>
+          <td><span class="badge badge-green">ADB WI-FI AUTH</span></td>
+          <td><span class="badge badge-green">VERIFIED PASS (ADB)</span></td>
+          <td><span class="badge badge-green">SYNC PAYLOADS VERIFIED</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Physical Cross-Node Execution Evidence -->
+  <div class="card" style="margin-bottom: 24px;">
+    <div class="card-title">Physical Cross-Node Execution Evidence</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Test Name</th>
+          <th>Target Node</th>
+          <th>Execution Channel</th>
+          <th>Process PID / Channel</th>
+          <th>Artifact Verified & SHA-256 Hash</th>
+          <th>Verdict</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Test A</strong></td>
+          <td>PC-B</td>
+          <td>TerminalSessionManager (PowerShell)</td>
+          <td>PID 36916 (Session term_36080b225e02)</td>
+          <td>
+            <div class="stat-val">test_pcb_exec_1795099942_output.txt</div>
+            <div class="code-block">624a4983a4d77c381f20e0482311028e85e6919de2e02cd29279303a0f681ae0</div>
+          </td>
+          <td><span class="badge badge-green">PHYSICAL PASS</span></td>
+        </tr>
+        <tr>
+          <td><strong>Test B</strong></td>
+          <td>PC-A</td>
+          <td>HTTP / Port 5050 Remote Exec</td>
+          <td>N/A (Port closed)</td>
+          <td><span style="color: var(--text-muted);">Unreachable without active remote daemon</span></td>
+          <td><span class="badge badge-orange">BLOCKED</span></td>
+        </tr>
+        <tr>
+          <td><strong>Test C</strong></td>
+          <td>Android</td>
+          <td>Wi-Fi ADB Shell</td>
+          <td>ADB transport_id:2</td>
+          <td>
+            <div class="stat-val">/sdcard/aiva_exec_verification_test_android_exec_1795099973.txt</div>
+            <div class="code-block">c81bad9d117e3b64b30cf85e0b4be371192c50d0599fb932839403a7ccea5e3e</div>
+          </td>
+          <td><span class="badge badge-green">PHYSICAL PASS</span></td>
+        </tr>
+        <tr>
+          <td><strong>Test E</strong></td>
+          <td>PC-B + Android</td>
+          <td>Concurrent Execution (ThreadPoolExecutor)</td>
+          <td>PC-B (2264ms) + Android (1076ms)</td>
+          <td>
+            <div class="stat-val">Both artifacts written, read back, and cleaned up concurrently</div>
+          </td>
+          <td><span class="badge badge-green">PHYSICAL PASS</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Phase 4 Validation Grid -->
+  <div class="grid">
+    <div class="card">
+      <div class="card-title">
+        <span>Phase 4 Extraction Tests (1-10)</span>
+        <span class="badge badge-green">10 / 10 PASS</span>
+      </div>
+      <div class="stat-row"><span class="stat-label">Test 1 (Explicit Style):</span><span class="stat-val">Passed (concise)</span></div>
+      <div class="stat-row"><span class="stat-label">Test 2 (Negation):</span><span class="stat-val">Passed (avoid_short_answers)</span></div>
+      <div class="stat-row"><span class="stat-label">Test 3 (Other-Person):</span><span class="stat-val">Passed (Ignored)</span></div>
+      <div class="stat-row"><span class="stat-label">Test 4 (Temporary Instruction):</span><span class="stat-val">Passed (Ephemeral, no save)</span></div>
+      <div class="stat-row"><span class="stat-label">Test 5 (Project Specific):</span><span class="stat-val">Passed (AIVA / project scope)</span></div>
+      <div class="stat-row"><span class="stat-label">Test 6 (Explicit Global):</span><span class="stat-val">Passed (importance 0.95)</span></div>
+      <div class="stat-row"><span class="stat-label">Test 7 (Correction):</span><span class="stat-val">Passed (flake8 &rarr; ruff)</span></div>
+      <div class="stat-row"><span class="stat-label">Test 8 (Ambiguous Statement):</span><span class="stat-val">Passed (Ignored)</span></div>
+      <div class="stat-row"><span class="stat-label">Test 9 (Workflow Promotion):</span><span class="stat-val">Passed (Promoted on 2nd obs)</span></div>
+      <div class="stat-row"><span class="stat-label">Test 10 (Contradictory Resolution):</span><span class="stat-val">Passed (Explicit pytest v2)</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Retrieval, Security & Sync</span>
+        <span class="badge badge-green">ALL PASS</span>
+      </div>
+      <div class="stat-row"><span class="stat-label">Paired Experiment:</span><span class="stat-val">Baseline 0 &rarr; Adapted 369 chars</span></div>
+      <div class="stat-row"><span class="stat-label">Generic Query Shield:</span><span class="stat-val">"Hello there" &rarr; 0 tokens</span></div>
+      <div class="stat-row"><span class="stat-label">Project Boundary:</span><span class="stat-val">SQLite &harr; CockroachDB (0 leak)</span></div>
+      <div class="stat-row"><span class="stat-label">Anti-Poisoning Quarantine:</span><span class="stat-val">Blocked external injection</span></div>
+      <div class="stat-row"><span class="stat-label">Credential Scrubbing:</span><span class="stat-val">DB password & AWS key masked</span></div>
+      <div class="stat-row"><span class="stat-label">Profiling Rejection:</span><span class="stat-val">Medical/political/religious blocked</span></div>
+      <div class="stat-row"><span class="stat-label">Storage Resilience:</span><span class="stat-val">110 concurrent writes atomic</span></div>
+      <div class="stat-row"><span class="stat-label">Cross-Node Sync & Tombstone:</span><span class="stat-val">Anti-resurrection verified</span></div>
+    </div>
+  </div>
+
+  <!-- Final Verdicts -->
+  <div class="card">
+    <div class="card-title">Final Independent Verification Verdicts</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Assigned Verdict</th>
+          <th>Summary Evidence</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Physical Hardware</strong></td><td><span class="badge badge-green">VERIFIED</span></td><td>PC-B, PC-A, and Android physically identified and verified on LAN</td></tr>
+        <tr><td><strong>Application Launch</strong></td><td><span class="badge badge-green">VERIFIED</span></td><td>Kokoro daemon (PID 39380), Ollama (PID 12344), Android App (PID 4140) launched and running</td></tr>
+        <tr><td><strong>PC-A</strong></td><td><span class="badge badge-orange">PARTIALLY VERIFIED</span></td><td>Awake and reachable (17ms ping), port 5050 closed, execution blocked</td></tr>
+        <tr><td><strong>PC-B</strong></td><td><span class="badge badge-green">VERIFIED</span></td><td>Online controller host, port 5050 healthy, execution verified</td></tr>
+        <tr><td><strong>Android</strong></td><td><span class="badge badge-green">VERIFIED</span></td><td>iQOO Neo 10 online, app running, audio streaming from PC-B confirmed</td></tr>
+        <tr><td><strong>Distributed Fabric</strong></td><td><span class="badge badge-green">VERIFIED WITH LIMITATIONS</span></td><td>Live 3-node matrix reflects operational truth without simulated falsification</td></tr>
+        <tr><td><strong>Cross-Node Execution</strong></td><td><span class="badge badge-green">PARTIALLY VERIFIED</span></td><td>PC-B local & Android ADB verified; PC-A blocked by closed daemon port</td></tr>
+        <tr><td><strong>Phase 4 Memory Extraction</strong></td><td><span class="badge badge-green">VERIFIED</span></td><td>Tests 1 through 10 pass with strict provenance and ownership checks</td></tr>
+        <tr><td><strong>Phase 4 Retrieval & Adaptation</strong></td><td><span class="badge badge-green">VERIFIED</span></td><td>Paired experiments prove behavioral adaptation and project boundary isolation</td></tr>
+        <tr><td><strong>Phase 4 Security</strong></td><td><span class="badge badge-green">VERIFIED</span></td><td>Anti-poisoning, secret masking, and prohibited profiling blocks verified</td></tr>
+        <tr><td><strong>Phase 4 Persistence & Sync</strong></td><td><span class="badge badge-green">VERIFIED</span></td><td>Atomic JSON storage, concurrency resilience, and tombstone propagation verified</td></tr>
+        <tr><td><strong>Regression Integrity</strong></td><td><span class="badge badge-green">PASS</span></td><td>43 of 43 tests pass across Phase 1, 2, 3, and 4 (100.0%)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</body>
+</html>

@@ -122,7 +122,7 @@ class SSEAdapter:
             plan_dict = dynamic_sse_planner(clean_q)
 
             # Map generated steps to specialist agents
-            assigned = self._assign_specialists_to_plan(plan_dict.get("steps", []))
+            assigned = self._assign_specialists_to_plan(plan_dict.get("steps", []), clean_q)
             risk = "high" if any(s.get("action") in ["INSTALL_APP", "MODIFY_FILE", "EXECUTE_SHELL"] for s in plan_dict.get("steps", [])) else "medium"
 
             return StrategicPlanResult(
@@ -170,26 +170,53 @@ class SSEAdapter:
             audit_notes=f"Evaluation completed in {round(execution_time, 2)}s with verdict {verdict}.",
         )
 
-    def _assign_specialists_to_plan(self, steps: List[Dict[str, Any]]) -> List[str]:
+    def _assign_specialists_to_plan(self, steps: List[Dict[str, Any]], query: str = "") -> List[str]:
         agents = set()
         agents.add("agent_strategic_planner")
+        q_lower = (query or "").lower()
+
+        if any(w in q_lower for w in ["research", "spec", "specification", "esp32", "compare", "comparison", "report", "wiki"]):
+            agents.add("agent_researcher")
+        if any(w in q_lower for w in ["arch", "architecture", "component", "technical document", "communication path"]):
+            agents.add("agent_architect")
+        if any(w in q_lower for w in ["code", "build", "script", "tracker", "expense", "program", "software", "file", "create"]):
+            agents.add("agent_coder")
+        if any(w in q_lower for w in ["test", "tests", "validation", "automated", "assert", "unittest", "pytest"]):
+            agents.add("agent_tester")
+
         for step in steps:
             action = step.get("action", "").upper()
             node = step.get("node", "").upper()
+            cmd = str(step.get("command", "")).lower()
             if "INSTALL" in action or "PACKAGE" in action:
                 agents.add("agent_infra")
-            elif "FILE" in action or "CODE" in action:
+            elif "FILE" in action or "CODE" in action or "code" in cmd or "build" in cmd:
                 agents.add("agent_coder")
-            elif "TEST" in action:
+            elif "TEST" in action or "test" in cmd:
                 agents.add("agent_tester")
             elif "NOTE" in action or "CALENDAR" in action or "CALL" in action or "MOBILE" in node:
                 agents.add("agent_android")
             elif "APP" in action or "DESKTOP" in node:
                 agents.add("agent_desktop")
             else:
-                agents.add("agent_researcher")
+                if not any(ag in agents for ag in ["agent_researcher", "agent_architect", "agent_coder", "agent_tester"]):
+                    agents.add("agent_researcher")
+
         agents.add("agent_reviewer")
-        return list(agents)
+
+        # Canonical execution order for predictable sequential pipeline
+        order = [
+            "agent_strategic_planner",
+            "agent_researcher",
+            "agent_architect",
+            "agent_coder",
+            "agent_tester",
+            "agent_desktop",
+            "agent_infra",
+            "agent_android",
+            "agent_reviewer",
+        ]
+        return [ag for ag in order if ag in agents]
 
     def _deterministic_fallback_plan(self, query: str, start_time: float) -> StrategicPlanResult:
         """Deterministic fallback when SSE solvers are unavailable."""

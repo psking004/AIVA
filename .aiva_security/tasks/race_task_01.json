@@ -1,0 +1,21 @@
+{
+  "task_id": "race_task_01",
+  "files": [],
+  "bytes": 0,
+  "capabilities": [],
+  "consumed_tokens": [
+    "044b9b72e196d9b59f52959259abec27",
+    "0e53989816b6c711d6ef05deff71173e",
+    "303e82253746c92e5dfc54f92fcc4bf9",
+    "4cbc62836407ae1da5ef7219c22cf4cc",
+    "ab352928a61413cd08005a5b696e1ae7",
+    "cc9651df82648f59915f4743f143f277",
+    "e41b8d46ded0693edba2d1eb67ca9089",
+    "e59f19f3d601f10bf649d9af132cbab0",
+    "eb42284f9db4cae57c7c61aebcee0068",
+    "fb641f48a67bb1d3b05775287c9cbce3"
+  ],
+  "circuit_breaker_tripped": false,
+  "created_at": 1795079992.0976455,
+  "updated_at": 1795096776.502927
+}

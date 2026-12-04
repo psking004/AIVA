@@ -1,0 +1,67 @@
+{
+  "task_id": "task_3a2aa387b4af",
+  "user_objective": "Multi-step task for restart and resume testing",
+  "status": "FAILED",
+  "steps": [
+    {
+      "step_id": "step_1",
+      "description": "Step 1: System info",
+      "tool_id": "get_system_info",
+      "tool_args": {},
+      "status": "COMPLETED",
+      "result": {
+        "os": "Windows"
+      },
+      "observation": "Step 1 OK",
+      "error": null,
+      "started_at": 1795007798.1818748,
+      "completed_at": 1795007798.1835718
+    },
+    {
+      "step_id": "step_2",
+      "description": "Step 2: Read workspace file",
+      "tool_id": "read_file",
+      "tool_args": {
+        "file_path": "scratch/calculator.py"
+      },
+      "status": "COMPLETED",
+      "result": {
+        "content": "code"
+      },
+      "observation": "Step 2 OK",
+      "error": null,
+      "started_at": 1795007798.1852674,
+      "completed_at": 1795007798.186633
+    },
+    {
+      "step_id": "step_3",
+      "description": "Step 3: Run unit tests",
+      "tool_id": "run_tests",
+      "tool_args": {
+        "test_command": "python -m unittest scratch/test_calculator.py"
+      },
+      "status": "FAILED",
+      "result": {
+        "success": false,
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "..E\n======================================================================\nERROR: test_divide_zero_raises_value_error (scratch.test_calculator.TestCalculator.test_divide_zero_raises_value_error)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\bhara\\AIVA\\scratch\\test_calculator.py\", line 13, in test_divide_zero_raises_value_error\n    divide(10, 0)\n  File \"C:\\Users\\bhara\\AIVA\\scratch\\calculator.py\", line 3, in divide\n    return a / b\n           ~~^~~\nZeroDivisionError: division by zero\n\n----------------------------------------------------------------------\nRan 3 tests in 0.001s\n\nFAILED (errors=1)",
+        "duration_ms": 693.37
+      },
+      "observation": "Action FAILED: ..E\n======================================================================\nERROR: test_divide_zero_raises_value_error (scratch.test_calculator.TestCalculator.test_divide_zero_raises_value_error)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\bhara\\AIVA\\scratch\\test_calculator.py\", line 13, in test_divide_zero_raises_value_error\n    divide(10, 0)\n  File \"C:\\Users\\bhara\\AIVA\\scratch\\calculator.py\", line 3, in divide\n    return a / b\n           ~~^~~\nZeroDivisionError: division by zero\n\n----------------------------------------------------------------------\nRan 3 tests in 0.001s\n\nFAILED (errors=1)",
+      "error": "Test suite failed with exit code 1: ..E\n======================================================================\nERROR: test_divide_zero_raises_value_error (scratch.test_calculator.TestCalculator.test_divide_zero_raises_value_error)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\bhara\\AIVA\\scratch\\test_calculator.py\", line 13, in test_divide_zero_raises_value_error\n    divide(10, 0)\n  File \"C:\\Users\\bhara\\AIVA\\scratch\\calculator.py\", line 3, in divide\n    return a / b\n           ~~^~~\nZeroDivisionError: division by zero\n\n----------------------------------------------------------------------\nRan 3 tests in 0.001s\n\nFAILED (errors=1)",
+      "started_at": 1795007798.2544632,
+      "completed_at": 1795007798.9516037
+    }
+  ],
+  "current_step_index": 2,
+  "artifacts": [],
+  "recovery_state": {
+    "resumed_at": 1795007798.2524445,
+    "resumed_from_step": 2
+  },
+  "created_at": 1795007798.176306,
+  "updated_at": 1795007798.9558592,
+  "error": "Test suite failed with exit code 1: ..E\n======================================================================\nERROR: test_divide_zero_raises_value_error (scratch.test_calculator.TestCalculator.test_divide_zero_raises_value_error)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\bhara\\AIVA\\scratch\\test_calculator.py\", line 13, in test_divide_zero_raises_value_error\n    divide(10, 0)\n  File \"C:\\Users\\bhara\\AIVA\\scratch\\calculator.py\", line 3, in divide\n    return a / b\n           ~~^~~\nZeroDivisionError: division by zero\n\n----------------------------------------------------------------------\nRan 3 tests in 0.001s\n\nFAILED (errors=1)",
+  "metadata": {}
+}

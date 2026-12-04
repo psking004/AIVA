@@ -1,0 +1,12 @@
+{
+  "task_id": "task_eafd427d1350",
+  "files": [
+    "workspace_health_report.md"
+  ],
+  "bytes": 358,
+  "capabilities": [],
+  "consumed_tokens": [],
+  "circuit_breaker_tripped": false,
+  "created_at": 1795264876.5958805,
+  "updated_at": 1795264876.5983868
+}

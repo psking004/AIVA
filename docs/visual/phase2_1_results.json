@@ -1,0 +1,87 @@
+{
+  "phase": "2.1",
+  "name": "Real-World Agentic Capability Validation & Stabilization",
+  "timestamp": "2026-11-19T18:50:00+05:30",
+  "verdict": "PASS",
+  "metrics": {
+    "total_tests": 56,
+    "passed": 56,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "total_execution_time_seconds": 7.531
+  },
+  "defects_remediated": [
+    {
+      "id": "DEF-21-01",
+      "severity": "CRITICAL",
+      "title": "HTTP 301/302 Redirect Bypass to Cloud Metadata / Protected Networks",
+      "root_cause": "Default urllib.request.urlopen followed redirects unconditionally without evaluating is_safe_url on redirect destination.",
+      "remediation": "Implemented SafeHTTPRedirectHandler verifying each redirect hop against the security boundary and blocking unsafe targets with HTTP 403.",
+      "verified": true
+    },
+    {
+      "id": "DEF-21-02",
+      "severity": "HIGH",
+      "title": "Alternate IP Encodings (Integer, Hex, Octal, IPv6-Mapped) Metadata Bypass",
+      "root_cause": "is_safe_url relied exclusively on exact string matching of '169.254.169.254'.",
+      "remediation": "Implemented _parse_ip with support for integer, hex, octal, IPv6-mapped, and link-local (169.254.0.0/16, fe80::/10) addresses.",
+      "verified": true
+    },
+    {
+      "id": "DEF-21-03",
+      "severity": "HIGH",
+      "title": "Internal AIVA Daemon (Port 5050) Exposure to Browser Navigation",
+      "root_cause": "Browser controller permitted navigation to any localhost port by default.",
+      "remediation": "Restricted port 5050 and non-whitelisted localhost ports unless explicitly authorized for testing.",
+      "verified": true
+    },
+    {
+      "id": "DEF-21-04",
+      "severity": "HIGH",
+      "title": "Desktop Blind Coordinate Execution on Stale/Lost Window Focus",
+      "root_cause": "click_coordinate and type_keys blindly dispatched inputs without validating foreground window title.",
+      "remediation": "Implemented get_foreground_window_title and expected_window_title verification, returning TARGET_CONTEXT_INVALIDATED if focus changed.",
+      "verified": true
+    },
+    {
+      "id": "DEF-21-05",
+      "severity": "MEDIUM",
+      "title": "Missing Verification Engine Download & Research Gates",
+      "root_cause": "VerificationEngine general gate only checked file edits and lacked specific checks for downloads and research reports.",
+      "remediation": "Added DownloadVerificationGate verifying file existence, size, and SHA-256 on disk, and expanded inspection tool inventory.",
+      "verified": true
+    }
+  ],
+  "test_suites": [
+    {
+      "suite": "tests/agent/test_phase2_1_end_to_end.py",
+      "tests": 12,
+      "passed": 12,
+      "failed": 0
+    },
+    {
+      "suite": "tests/agent/test_phase2_1_adversarial.py",
+      "tests": 11,
+      "passed": 11,
+      "failed": 0
+    },
+    {
+      "suite": "tests/agent/test_phase2_browser_computer_use.py",
+      "tests": 11,
+      "passed": 11,
+      "failed": 0
+    },
+    {
+      "suite": "tests/security/test_phase1_6_capability_security.py",
+      "tests": 11,
+      "passed": 11,
+      "failed": 0
+    },
+    {
+      "suite": "tests/security/test_phase1_4_security_regression.py",
+      "tests": 11,
+      "passed": 11,
+      "failed": 0
+    }
+  ]
+}

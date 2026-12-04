@@ -1,0 +1,66 @@
+{
+  "timestamp": "2026-11-20T14:57:00+05:30",
+  "commit": "2a48b32bc9e1ead86843eca56d621556e647f667",
+  "git_status": "tracked_modifications_active",
+  "environment": {
+    "pc_b": {
+      "hostname": "Cosmic_004",
+      "os": "Windows-11-10.0.26200-SP0",
+      "ip": "10.16.177.59",
+      "port": 5050,
+      "service": "Kokoro-82M ONNX TTS & Desktop Daemon",
+      "health": "ready"
+    },
+    "pc_a": {
+      "hostname": "PSKING004",
+      "os": "Windows 11",
+      "ip": "10.16.177.194",
+      "mac": "58:02:05:A6:01:BC",
+      "ports": [5985, 445],
+      "health": "ONLINE"
+    },
+    "android": {
+      "serial": "10.16.177.243:5555",
+      "model": "I2405 (iQOO Neo 10)",
+      "android_version": "16",
+      "package_name": "com.aiva.personal.ai",
+      "pid": 16084,
+      "state": "running"
+    }
+  },
+  "subsystem_inventory": {
+    "wake_word": {
+      "engine": "TwoStageWakeWord / Porcupine ONNX",
+      "service": "AivaWakeWordForegroundService.kt",
+      "thread": "AivaWakeWordAudioThread (AudioRecord 16kHz PCM)"
+    },
+    "speech_recognition": {
+      "engine": "Android RecognitionService / Google SODA",
+      "native_module": "AivaVoiceModule.kt",
+      "callback_events": ["onSpeechStart", "onSpeechResults", "onSpeechError", "onSpeechEnd"]
+    },
+    "text_to_speech": {
+      "engine": "Kokoro-82M ONNX Neural Streaming (af_bella @ 1.05) with Android native TTS fallback",
+      "playback": "Android MediaPlayerNative & TextToSpeech",
+      "callback_events": ["onTtsStart", "onTtsDone", "onTtsError", "onInterrupted"]
+    },
+    "session_controller": {
+      "file": "apps/mobile/app/index.tsx",
+      "states": ["IDLE", "LISTENING", "PROCESSING", "SPEAKING", "EXECUTING", "ERROR"],
+      "hud_modes": ["DORMANT", "FLOATING", "EXPANDED"],
+      "remote_exec_service": "apps/mobile/src/services/remote/remote-exec.service.ts"
+    },
+    "avatar_component": {
+      "file": "apps/mobile/src/components/aiva-mobile-face.tsx",
+      "states": ["idle", "listening", "processing", "speaking", "executing", "error", "sleeping"],
+      "audio_envelope": "RMS envelope stream (20ms frames)"
+    }
+  },
+  "observed_core_failures": [
+    "AIVA sometimes wakes but does not respond",
+    "Conversation does not maintain continuous multi-turn session",
+    "Wake word required before every individual utterance",
+    "Avatar closes/disappears before spoken output finishes",
+    "Independent UI timers overriding actual playback lifecycle"
+  ]
+}

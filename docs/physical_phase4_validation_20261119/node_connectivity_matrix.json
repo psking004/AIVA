@@ -1,0 +1,32 @@
+{
+  "timestamp": "2026-11-19T20:28:00+05:30",
+  "matrix": [
+    {
+      "node": "PC-B",
+      "ip": "10.16.177.59",
+      "physical_state": "VERIFIED (Cosmic_004, Windows 11)",
+      "aiva_service": "VERIFIED (Port 5050, PID 39380)",
+      "authenticated": "VERIFIED (Local controller registered)",
+      "execution": "VERIFIED (TerminalSessionManager, verified artifact hash)",
+      "memory": "VERIFIED (Durable store atomic JSON, 23/23 tests pass)"
+    },
+    {
+      "node": "PC-A",
+      "ip": "10.16.177.194",
+      "physical_state": "VERIFIED (PSKING004, MAC 58:02:05:A6:01:BC, Ping 17ms, SMB open)",
+      "aiva_service": "UNAVAILABLE (Port 5050 CLOSED, AWAKE_SERVICE_UNAVAILABLE)",
+      "authenticated": "BLOCKED (No daemon port open to authenticate token)",
+      "execution": "BLOCKED (Remote agent service unreachable)",
+      "memory": "BLOCKED (Cannot establish peer replication socket)"
+    },
+    {
+      "node": "Android",
+      "ip": "10.16.177.243",
+      "physical_state": "VERIFIED (iQOO Neo 10, Android 16, Wi-Fi ADB connected)",
+      "aiva_service": "VERIFIED (Client App PID 4140, streaming from PC-B:5050)",
+      "authenticated": "VERIFIED (Wi-Fi ADB device transport_id:2 authorized)",
+      "execution": "VERIFIED (ADB shell file I/O & SHA-256 verification)",
+      "memory": "VERIFIED (Delta sync serialization, RESTRICTED isolation)"
+    }
+  ]
+}

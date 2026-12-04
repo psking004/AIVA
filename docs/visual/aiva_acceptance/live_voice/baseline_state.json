@@ -1,0 +1,26 @@
+{
+  "timestamp": "2026-11-20T13:25:00+05:30",
+  "git_commit": "2a48b32bc9e1ead86843eca56d621556e647f667",
+  "git_branch": "main",
+  "modified_files_summary": "apps/desktop/kokoro-service.py                     |    815 +-\n .../app/src/main/assets/index.android.bundle       | 120489 +-----------------\n .../aiva/personal/ai/wakeword/AivaVoiceModule.kt   |    233 +-\n apps/mobile/app/index.tsx                          |    131 +-\n apps/mobile/src/components/aiva-mobile-face.tsx    |    395 +-\n apps/mobile/src/components/contextual-sheet.tsx    |     35 +-\n .../src/services/remote/remote-exec.service.ts     |     58 +\n apps/mobile/src/services/voice/voice.service.ts    |    100 +-\n docs/visual/swarm-events.json                      |   3606 +-\n packages/conversational/audio/barge_in.py          |      7 +-\n packages/conversational/core/intent_classifier.py  |     51 +-\n .../conversational/engine/conversation_engine.py   |    445 +-\n packages/memory/__init__.py                        |     55 +-\n packages/memory/memory_manager.py                  |    294 +-\n packages/shared/types/src/aiva-engine.ts           |     27 +\n packages/swarm/adapters/sse_adapter.py             |     39 +-\n packages/swarm/orchestrator/swarm_engine.py        |    476 +-\n packages/swarm/verification/verifier.py            |     30 +\n packages/tools/code_engine.py                      |     16 +-\n packages/tools/desktop_tool.py                     |     45 +-\n packages/tools/document_engine.py                  |     33 +-\n packages/tools/research_engine.py                  |     29 +-\n 22 files changed, 7294 insertions(+), 120115 deletions(-)",
+  "daemon": {
+    "port": 5050,
+    "status": "ONLINE",
+    "health": {
+      "status": "ready",
+      "model": "kokoro-v0_19",
+      "voices": "voices.bin",
+      "provider": "kokoro"
+    }
+  },
+  "android_device": {
+    "adb_devices": "List of devices attached\r\n10.16.177.243:5555\tdevice",
+    "package": "com.aiva.personal.ai",
+    "active_pid": "385"
+  },
+  "active_execution_node": "PC-B (Cosmic_004)",
+  "preserved_directories": [
+    "docs/cognitive_action_integration_20261119_210100",
+    "docs/cognitive_action_integration_20261120_130613"
+  ]
+}

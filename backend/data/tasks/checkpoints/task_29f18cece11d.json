@@ -1,0 +1,58 @@
+{
+  "task_id": "task_29f18cece11d",
+  "user_objective": "Test self-correction on syntax error",
+  "status": "EXECUTING",
+  "steps": [
+    {
+      "step_id": "step_fail",
+      "description": "Attempt write with broken syntax",
+      "tool_id": "edit_file",
+      "tool_args": {
+        "file_path": "scratch/broken_syntax.py",
+        "content": "def broken_func(:\n    return 42\n"
+      },
+      "status": "FAILED",
+      "result": {
+        "success": false,
+        "error": "Syntax validation failed: SyntaxError at line 1: invalid syntax"
+      },
+      "observation": "Failed with Syntax validation failed: SyntaxError at line 1: invalid syntax [Validation failed: output did not meet acceptance criteria]. Auto-recovery scheduled: Autonomous self-correction: re-apply edit with corrected syntax",
+      "error": "Syntax validation failed: SyntaxError at line 1: invalid syntax [Validation failed: output did not meet acceptance criteria]",
+      "started_at": 1795007798.973252,
+      "completed_at": 1795007798.9790447
+    },
+    {
+      "step_id": "step_fail_recover",
+      "description": "Autonomous self-correction: re-apply edit with corrected syntax",
+      "tool_id": "edit_file",
+      "tool_args": {
+        "file_path": "scratch/broken_syntax.py",
+        "content": "def broken_func():\n    return 42\n"
+      },
+      "status": "COMPLETED",
+      "result": {
+        "success": true,
+        "file": "scratch/broken_syntax.py",
+        "bytes_written": 33,
+        "diff_lines": 5,
+        "diff_preview": "--- a/scratch/broken_syntax.py\n+++ b/scratch/broken_syntax.py\n@@ -0,0 +1,2 @@\n+def broken_func():\n+    return 42\n"
+      },
+      "observation": "diff_preview: --- a/scratch/broken_syntax.py\n+++ b/scratch/broken_syntax.py\n@@ -0,0 +1,2 @@\n+def broken_func():\n+    return 42\n | file: scratch/broken_syntax.py",
+      "error": null,
+      "started_at": 1795007798.9822133,
+      "completed_at": 1795007798.9952064
+    }
+  ],
+  "current_step_index": 1,
+  "artifacts": [
+    "C:\\Users\\bhara\\AIVA\\scratch\\broken_syntax.py"
+  ],
+  "recovery_state": {
+    "resumed_at": 1795007798.9690292,
+    "resumed_from_step": 0
+  },
+  "created_at": 1795007798.9619174,
+  "updated_at": 1795007799.0019853,
+  "error": null,
+  "metadata": {}
+}

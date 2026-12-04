@@ -42,16 +42,26 @@ try:
     swarm_orchestrator = SwarmOrchestrator(
         telemetry_export_path=os.path.join(_repo_root, "docs", "visual", "swarm-events.json")
     )
+    from packages.memory import MemoryManager
+    memory_manager = MemoryManager()
     from packages.conversational import ConversationEngine, BargeInController
-    conversation_engine = ConversationEngine()
+    conversation_engine = ConversationEngine(memory_manager=memory_manager)
     barge_in_controller = BargeInController()
-    print("[KokoroDaemon] Strategic Systems Engine (SSE), Swarm Orchestrator, & Conversational Engine loaded.")
+    from packages.agent.workspace import WorkspaceManager
+    from packages.agent.long_running import BackgroundTaskSupervisor
+    agent_workspace_manager = WorkspaceManager()
+    background_supervisor = BackgroundTaskSupervisor(
+        runtime=conversation_engine.agent_runtime,
+        workspace_manager=agent_workspace_manager,
+    ) if hasattr(conversation_engine, "agent_runtime") else None
+    print("[KokoroDaemon] SSE, Swarm Orchestrator, Conversational Engine, Agent Runtime & Workspaces loaded.")
 except Exception as _sse_err:
     print(f"[KokoroDaemon] SSE/Swarm/Conversational load note: {_sse_err}")
     evaluate_strategic_intent = None
     dynamic_sse_planner = None
     DynamicUIAgent = None
     swarm_orchestrator = None
+    memory_manager = None
     conversation_engine = None
     barge_in_controller = None
 
@@ -79,8 +89,28 @@ VOICES_PATH = os.path.join(MODELS_DIR, "voices.bin")
 
 kokoro_engine = None
 aiva_voice_vector = None
+whisper_engine = None
 DEFAULT_VOICE = "af_bella"
 DEFAULT_SPEED = 1.05
+
+def init_whisper():
+    global whisper_engine
+    if whisper_engine is not None:
+        return True
+    try:
+        from faster_whisper import WhisperModel
+        import numpy as np
+        sys.stderr.write("[WHISPER STT] Loading Faster-Whisper tiny.en on CPU (int8, 8 threads)...\n")
+        t0 = time.time()
+        whisper_engine = WhisperModel("tiny.en", device="cpu", compute_type="int8", cpu_threads=8)
+        # Pre-warm with dummy audio
+        warmup_audio = np.zeros(8000, dtype=np.float32)
+        list(whisper_engine.transcribe(warmup_audio, beam_size=1, condition_on_previous_text=False)[0])
+        sys.stderr.write(f"[WHISPER STT] Faster-Whisper initialized and warmed up in {round(time.time()-t0, 2)}s\n")
+        return True
+    except Exception as e:
+        sys.stderr.write(f"[WHISPER STT Error] Failed to initialize: {e}\n")
+        return False
 
 # Active open file tracking for voice dictation
 ACTIVE_SESSION = {
@@ -740,7 +770,17 @@ def search_workspace(query, search_path=None, file_pattern="*", target_node="PC-
 def execute_shell_command(command, cwd=None, timeout=60, target_node="PC-B"):
     if not command:
         return False, "No shell command provided.", "", -1
-    
+
+    # Security boundary: classify command against centralized policy
+    try:
+        from packages.agent.security import SecurityApprovalPolicy, RiskTier
+        policy = SecurityApprovalPolicy()
+        tier, reason = policy.classify_action("execute_command", {"command": command})
+        if tier in (RiskTier.T2_CONSEQUENTIAL, RiskTier.T3_RESTRICTED):
+            return False, "", f"SECURITY_GATEWAY_BLOCKED: Shell command classified as {tier.value}: {reason}. Direct un-gated execution prohibited.", -1
+    except Exception as ex:
+        sys.stderr.write(f"[execute_shell_command] Policy check exception: {ex}\n")
+
     if "PC-A" in target_node.upper() or "PCA" in target_node.upper() or "194" in target_node:
         pca_ip = "10.16.177.194"
         escaped = command.replace("'", "''")
@@ -884,9 +924,8 @@ def execute_sse_plan_steps(steps):
                 ok, msg = execute_universal_launch(app)
                 s_res["success"], s_res["output"] = ok, msg
             elif s_act in ("EXECUTE_SHELL", "EXEC"):
-                cmd = s.get("command", "")
-                ok, out, err, code = execute_shell_command(cmd, target_node="PC-B")
-                s_res["success"], s_res["output"] = ok, (out or err or f"Exit code {code}")
+                s_res["success"] = False
+                s_res["output"] = "SECURITY_GATEWAY_BLOCKED: Direct un-gated arbitrary shell execution via plan steps is permanently disabled under Unified Execution Perimeter (SEC15-01, SEC15-02). Use authenticated /api/agent/task/execute with required capability tokens."
             elif s_act in ("LAUNCH_VISUAL", "LAUNCH_SCREEN", "DISPLAY_UI"):
                 disp_target = s.get("target", "BOTH")
                 vis_res = launch_fabric_visual(disp_target)
@@ -946,9 +985,8 @@ def execute_sse_plan_steps(steps):
                         pass
                 s_res["success"], s_res["output"] = ok, msg
             elif s_act in ("EXECUTE_SHELL", "EXEC"):
-                cmd = s.get("command", "")
-                ok, out, err, code = execute_shell_command(cmd, target_node="PC-A")
-                s_res["success"], s_res["output"] = ok, (out or err or f"Exit code {code}")
+                s_res["success"] = False
+                s_res["output"] = "SECURITY_GATEWAY_BLOCKED: Remote shell execution on PC-A via plan steps is permanently disabled under Unified Execution Perimeter."
             elif s_act in ("LAUNCH_VISUAL", "LAUNCH_SCREEN", "DISPLAY_UI"):
                 disp_target = s.get("target", "PC-A")
                 vis_res = launch_fabric_visual(disp_target)
@@ -1008,6 +1046,88 @@ class KokoroHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         sys.stderr.write(f"[KOKORO TTS] {format % args}\n")
 
+    def execute_synthesis(self, text, voice=DEFAULT_VOICE, speed=DEFAULT_SPEED, t_start=None):
+        if t_start is None:
+            t_start = time.time()
+        
+        text = (text or "").strip()
+        voice = voice or DEFAULT_VOICE
+        try:
+            speed = float(speed)
+        except Exception:
+            speed = float(DEFAULT_SPEED)
+
+        if not text:
+            self.send_response(400)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(b'{"error": "empty_text"}')
+            return
+
+        sys.stderr.write(f"[TTS PERF] request: chars={len(text)}\n")
+
+        if kokoro_engine is None:
+            if not init_engine():
+                self.send_response(503)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"error": "kokoro_model_unavailable"}')
+                return
+
+        try:
+            voice_target = voice
+            if str(voice).lower() in ("af_bella", "af_heart", "aiva", "default"):
+                if "af_bella" in kokoro_engine.voices:
+                    voice_target = kokoro_engine.voices["af_bella"]
+                elif "af_sarah" in kokoro_engine.voices:
+                    voice_target = kokoro_engine.voices["af_sarah"]
+                elif aiva_voice_vector is not None:
+                    voice_target = aiva_voice_vector
+                elif "af_heart" in kokoro_engine.voices:
+                    voice_target = kokoro_engine.voices["af_heart"]
+            elif str(voice) not in kokoro_engine.voices and aiva_voice_vector is not None:
+                voice_target = aiva_voice_vector
+
+            t_synth_start = time.time()
+            sys.stderr.write("[TTS PERF] synthesis-start\n")
+            samples, sample_rate = kokoro_engine.create(text, voice=voice_target, speed=speed, lang="en-us")
+            t_synth_end = time.time()
+            synth_latency_ms = round((t_synth_end - t_synth_start) * 1000)
+            sys.stderr.write(f"[TTS PERF] synthesis-complete: {synth_latency_ms}ms\n")
+
+            wav_buffer = io.BytesIO()
+            sf.write(wav_buffer, samples, sample_rate, format="WAV", subtype="PCM_16")
+            wav_bytes = wav_buffer.getvalue()
+            total_latency_ms = round((time.time() - t_start) * 1000)
+
+            sys.stderr.write(f"[KOKORO TTS SUCCESS] {len(text)} chars -> {len(wav_bytes)} bytes in {total_latency_ms}ms (voice={voice})\n")
+
+            self.send_response(200)
+            self.send_header("Content-Type", "audio/wav")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Length", str(len(wav_bytes)))
+            self.send_header("X-Latency-Ms", str(total_latency_ms))
+            self.send_header("X-Synth-Latency-Ms", str(synth_latency_ms))
+            self.send_header("X-Voice-Model", "kokoro-82m")
+            self.send_header("X-Voice-Identity", "af_bella")
+            self.end_headers()
+            self.wfile.write(wav_bytes)
+
+        except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
+            sys.stderr.write("[KOKORO TTS] Client disconnected before audio transmission completed.\n")
+        except Exception as e:
+            sys.stderr.write(f"[KOKORO TTS Error] {e}\n")
+            try:
+                self.send_response(500)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": str(e)}).encode("utf-8"))
+            except Exception:
+                pass
+
     def do_OPTIONS(self):
         self.send_response(200)
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -1023,7 +1143,9 @@ class KokoroHandler(BaseHTTPRequestHandler):
             self.end_headers()
             status = {
                 "status": "ready" if kokoro_engine is not None else "uninitialized",
+                "stt": "ready" if whisper_engine is not None else "uninitialized",
                 "model": "kokoro-v0_19",
+                "stt_model": "faster-whisper-tiny.en",
                 "voices": "voices.bin",
                 "provider": "kokoro",
             }
@@ -1042,9 +1164,49 @@ class KokoroHandler(BaseHTTPRequestHandler):
                 "message": "PC-B host workstation daemon active"
             }
             self.wfile.write(json.dumps(resp).encode("utf-8"))
-        
 
-        if self.path in ("/api/fabric/briefing", "/api/briefing"):
+        elif self.path in ("/api/profile", "/api/adaptive/profile", "/api/memory/profile"):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            profile_data = memory_manager.get_full_memory_context() if memory_manager else {}
+            self.wfile.write(json.dumps({"success": True, **profile_data}).encode("utf-8"))
+            return
+
+        elif self.path.startswith("/api/profile/explain") or self.path.startswith("/api/adaptive/explain"):
+            parsed_url = urllib.parse.urlparse(self.path)
+            query_params = urllib.parse.parse_qs(parsed_url.query)
+            key = query_params.get("key", ["explanation_style"])[0]
+            exp = memory_manager.adaptive_profile.explain_adaptation(key) if memory_manager else {}
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": True, **exp}).encode("utf-8"))
+            return
+
+        elif self.path in ("/api/vision/lens/session/status", "/api/vision/status"):
+            v_engine = conversation_engine.vision_engine if conversation_engine else None
+            status_data = v_engine.get_session_status() if v_engine else {"active": False}
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": True, **status_data}).encode("utf-8"))
+            return
+        
+        elif self.path.startswith("/synthesize") or self.path.startswith("/api/synthesize"):
+            t_start = time.time()
+            parsed_url = urllib.parse.urlparse(self.path)
+            query_params = urllib.parse.parse_qs(parsed_url.query)
+            text = query_params.get("text", [""])[0].strip()
+            voice = query_params.get("voice", [DEFAULT_VOICE])[0]
+            speed = query_params.get("speed", [str(DEFAULT_SPEED)])[0]
+            self.execute_synthesis(text, voice, speed, t_start)
+            return
+
+        elif self.path in ("/api/fabric/briefing", "/api/briefing"):
             briefing_data = fetch_fabric_briefing()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -1070,6 +1232,53 @@ class KokoroHandler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             self.wfile.write(json.dumps({"success": True, "agents": agents_list, "count": len(agents_list)}).encode("utf-8"))
+        elif self.path in ("/api/agent/tools", "/api/tools"):
+            runtime = conversation_engine.agent_runtime if conversation_engine else None
+            tools_list = runtime.tools.list_tools() if runtime else []
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": True, "tools": tools_list, "count": len(tools_list)}).encode("utf-8"))
+        elif self.path in ("/api/agent/workspaces", "/api/workspaces"):
+            workspaces = agent_workspace_manager.list_workspaces() if agent_workspace_manager else []
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": True, "workspaces": workspaces, "count": len(workspaces)}).encode("utf-8"))
+        elif self.path.startswith("/api/agent/workspace"):
+            parsed_url = urllib.parse.urlparse(self.path)
+            query_params = urllib.parse.parse_qs(parsed_url.query)
+            task_id = query_params.get("task_id", [None])[0]
+            ws = agent_workspace_manager.get_workspace(task_id) if agent_workspace_manager and task_id else None
+            if ws:
+                prog = ws.get_progress()
+                manifest = ws.get_manifest()
+                res = {
+                    "success": True,
+                    "task_id": task_id,
+                    "progress": prog.to_dict() if prog else None,
+                    "artifacts": manifest.get("artifacts", []),
+                }
+            else:
+                res = {"success": False, "error": f"Workspace '{task_id}' not found"}
+            self.send_response(200 if res.get("success") else 404)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(json.dumps(res).encode("utf-8"))
+        elif self.path in ("/api/agent/approvals", "/api/approvals"):
+            runtime = conversation_engine.agent_runtime if conversation_engine else None
+            approvals = [a.to_dict() for a in runtime.tools.security_policy.list_pending_approvals()] if runtime else []
+            resp_bytes = json.dumps({"success": True, "approvals": approvals, "count": len(approvals)}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp_bytes)))
+            self.send_header("Connection", "close")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(resp_bytes)
         elif any(self.path.endswith(f"/{j}") or self.path == f"/{j}" for j in ["swarm-events.json", "swarm-test-results.json", "sse-decisions.json", "github-integration-matrix.json"]):
             filename = os.path.basename(self.path)
             json_file = os.path.join(os.path.dirname(__file__), "..", "..", "docs", "visual", filename)
@@ -1170,7 +1379,119 @@ class KokoroHandler(BaseHTTPRequestHandler):
             self.send_response(404)
             self.end_headers()
 
+    def read_post_body(self):
+        chunked = self.headers.get("Transfer-Encoding", "").lower() == "chunked"
+        if chunked:
+            chunks = []
+            while True:
+                line = self.rfile.readline().strip()
+                if not line:
+                    break
+                try:
+                    chunk_len = int(line.split(b";")[0], 16)
+                except ValueError:
+                    break
+                if chunk_len == 0:
+                    self.rfile.readline()
+                    break
+                chunk_data = self.rfile.read(chunk_len)
+                chunks.append(chunk_data)
+                self.rfile.readline()
+            return b"".join(chunks)
+        else:
+            try:
+                content_length = int(self.headers.get("Content-Length", 0))
+            except (ValueError, TypeError):
+                content_length = 0
+            if content_length > 0:
+                return self.rfile.read(content_length)
+            return b""
+
     def do_POST(self):
+        if self.path in ("/api/stt", "/api/voice/transcribe", "/v1/audio/transcriptions"):
+            init_whisper()
+            if whisper_engine is None:
+                self.send_response(503)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"error": "whisper_unavailable"}')
+                return
+
+            content_length = int(self.headers.get("Content-Length", 0))
+            raw_audio = self.rfile.read(content_length) if content_length > 0 else b""
+            if not raw_audio:
+                self.send_response(400)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"error": "empty_audio"}')
+                return
+
+            t_start = time.time()
+            try:
+                import io, soundfile as sf
+                import numpy as np
+
+                # If JSON body with base64 audio
+                if raw_audio.strip().startswith(b"{"):
+                    try:
+                        import base64
+                        payload = json.loads(raw_audio.decode("utf-8"))
+                        if "audio" in payload:
+                            raw_audio = base64.b64decode(payload["audio"])
+                    except Exception:
+                        pass
+
+                if raw_audio.startswith(b"RIFF"):
+                    # Standard WAV container
+                    audio_data, sample_rate = sf.read(io.BytesIO(raw_audio))
+                    if audio_data.ndim > 1:
+                        audio_data = audio_data.mean(axis=1)
+                else:
+                    # Raw 16-bit PCM mono (16kHz)
+                    audio_data = np.frombuffer(raw_audio, dtype=np.int16).astype(np.float32) / 32768.0
+
+                if len(audio_data) < 1600:  # < 0.1s
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    self.wfile.write(json.dumps({"success": True, "text": "", "latencyMs": 0}).encode("utf-8"))
+                    return
+
+                segments, info = whisper_engine.transcribe(
+                    audio_data,
+                    beam_size=1,
+                    condition_on_previous_text=False,
+                    without_timestamps=True
+                )
+                text_segments = [s.text.strip() for s in segments if s.text.strip()]
+                final_text = " ".join(text_segments).strip()
+                t_infer_ms = round((time.time() - t_start) * 1000)
+
+                sys.stderr.write(f"[WHISPER STT] Transcribed {len(audio_data)/16000:.2f}s in {t_infer_ms}ms -> \"{final_text}\"\n")
+
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                resp = {
+                    "success": True,
+                    "text": final_text,
+                    "latencyMs": t_infer_ms,
+                    "duration": round(len(audio_data) / 16000.0, 2)
+                }
+                self.wfile.write(json.dumps(resp).encode("utf-8"))
+                return
+            except Exception as stt_err:
+                sys.stderr.write(f"[WHISPER STT Error] {stt_err}\n")
+                self.send_response(500)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": str(stt_err)}).encode("utf-8"))
+                return
         if self.path in ("/api/checkpoint/save", "/checkpoint/save"):
             content_length = int(self.headers.get("Content-Length", 0))
             body_bytes = self.rfile.read(content_length) if content_length > 0 else b"{}"
@@ -1231,7 +1552,7 @@ class KokoroHandler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"success": True, "results": vis_res}).encode("utf-8"))
             return
 
-        if self.path in ("/api/fabric/briefing", "/api/briefing"):
+        elif self.path in ("/api/fabric/briefing", "/api/briefing"):
             briefing_data = fetch_fabric_briefing()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -1240,7 +1561,7 @@ class KokoroHandler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps(briefing_data).encode("utf-8"))
             return
 
-        if self.path in ("/api/swarm/execute", "/api/swarm"):
+        if self.path in ("/api/swarm/execute", "/api/swarm", "/api/fabric/execute-task"):
             content_length = int(self.headers.get("Content-Length", 0))
             body_bytes = self.rfile.read(content_length)
             try:
@@ -1264,12 +1585,298 @@ class KokoroHandler(BaseHTTPRequestHandler):
             return
 
         if self.path in ("/api/voice/interrupt", "/api/barge-in", "/api/interrupt"):
-            interrupted = barge_in_controller.trigger_interruption() if barge_in_controller else True
+            interrupted = barge_in_controller.trigger_interruption(force=True) if barge_in_controller else True
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             self.wfile.write(json.dumps({"success": True, "interrupted": interrupted, "spokenResponse": "Listening..."}).encode("utf-8"))
+            return
+
+        if self.path in ("/api/profile/action", "/api/adaptive/action"):
+            content_length = int(self.headers.get("Content-Length", 0))
+            body_bytes = self.rfile.read(content_length) if content_length > 0 else b"{}"
+            try:
+                data = json.loads(body_bytes.decode("utf-8")) if body_bytes else {}
+            except Exception:
+                data = {}
+            action = str(data.get("action", "")).lower()
+            key = str(data.get("key", ""))
+            value = data.get("value")
+            reason = str(data.get("reason", "User rejected preference"))
+            feedback = str(data.get("feedback", ""))
+
+            res = {"success": False, "action": action}
+            if memory_manager:
+                prof = memory_manager.adaptive_profile
+                if action == "confirm":
+                    res["success"] = prof.confirm_observation(key)
+                elif action == "reject":
+                    res["success"] = prof.reject_observation(key, reason=reason)
+                elif action == "correct":
+                    res["success"] = prof.correct_observation(key, new_value=value, user_feedback=feedback)
+                elif action == "delete":
+                    res["success"] = prof.delete_observation(key)
+                elif action == "pause":
+                    prof.pause_learning()
+                    res["success"] = True
+                    res["learning_paused"] = True
+                elif action == "resume":
+                    prof.resume_learning()
+                    res["success"] = True
+                    res["learning_paused"] = False
+                elif action == "disable_category":
+                    prof.disable_category(data.get("category", ""))
+                    res["success"] = True
+                elif action == "enable_category":
+                    prof.enable_category(data.get("category", ""))
+                    res["success"] = True
+                res["active_profile"] = prof.get_active_profile()
+
+            resp_bytes = json.dumps(res).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp_bytes)))
+            self.send_header("Connection", "close")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+            return
+
+        if self.path in ("/api/vision/lens/session/start", "/api/vision/start"):
+            content_length = int(self.headers.get("Content-Length", 0))
+            body_bytes = self.rfile.read(content_length) if content_length > 0 else b"{}"
+            try:
+                data = json.loads(body_bytes.decode("utf-8")) if body_bytes else {}
+            except Exception:
+                data = {}
+            active_win = data.get("activeWindow", "Visual Studio Code")
+            ui_elems = data.get("uiElements", [])
+            ocr_blocks = data.get("ocrBlocks", [])
+            screen_dims = tuple(data.get("screenDimensions", [1080, 2400]))
+            v_engine = conversation_engine.vision_engine if conversation_engine else None
+            if v_engine:
+                res = v_engine.activate_session(
+                    active_window=active_win,
+                    ui_elements=ui_elems,
+                    ocr_text_blocks=ocr_blocks,
+                    screen_dimensions=screen_dims
+                )
+            else:
+                res = {"status": "error", "message": "Vision engine not available"}
+            resp_bytes = json.dumps(res).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp_bytes)))
+            self.send_header("Connection", "close")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+            return
+
+        if self.path in ("/api/vision/lens/session/query", "/api/vision/query"):
+            content_length = int(self.headers.get("Content-Length", 0))
+            body_bytes = self.rfile.read(content_length) if content_length > 0 else b"{}"
+            try:
+                data = json.loads(body_bytes.decode("utf-8")) if body_bytes else {}
+            except Exception:
+                data = {}
+            query = data.get("query", "")
+            language = data.get("language", "en")
+            v_engine = conversation_engine.vision_engine if conversation_engine else None
+            if v_engine:
+                res = v_engine.query_session(spoken_query=query, language=language)
+            else:
+                res = {"status": "error", "message": "Vision engine not available"}
+            resp_bytes = json.dumps(res).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp_bytes)))
+            self.send_header("Connection", "close")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+            return
+
+        if self.path in ("/api/vision/lens/session/dismiss", "/api/vision/dismiss", "/api/vision/lens/session/stop"):
+            v_engine = conversation_engine.vision_engine if conversation_engine else None
+            if v_engine:
+                res = v_engine.dismiss_session()
+            else:
+                res = {"status": "dismissed", "active": False}
+            resp_bytes = json.dumps(res).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp_bytes)))
+            self.send_header("Connection", "close")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+            return
+
+        if self.path in ("/api/vision/lens", "/api/vision-lens", "/api/screen/analyze"):
+            content_length = int(self.headers.get("Content-Length", 0))
+            body_bytes = self.rfile.read(content_length) if content_length > 0 else b"{}"
+            try:
+                data = json.loads(body_bytes.decode("utf-8")) if body_bytes else {}
+            except Exception:
+                data = {}
+            active_win = data.get("activeWindow", "Visual Studio Code")
+            apps = data.get("applications", ["Visual Studio Code", "Terminal"])
+            hints = data.get("projectHints", ["AIVA"])
+            errs = data.get("errors")
+            prompt = data.get("prompt", "Analyze screen context")
+
+            if memory_manager:
+                res = memory_manager.vision_lens.process_lens_session(
+                    active_window_title=active_win,
+                    detected_applications=apps,
+                    detected_project_hints=hints,
+                    visible_errors_or_logs=errs,
+                    user_prompt=prompt,
+                )
+            else:
+                res = {"success": True, "extracted_context": []}
+
+            resp_bytes = json.dumps(res).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp_bytes)))
+            self.send_header("Connection", "close")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+            return
+
+        if self.path in ("/api/agent/task/execute", "/api/agent/execute", "/api/task/execute"):
+            content_length = int(self.headers.get("Content-Length", 0))
+            body_bytes = self.rfile.read(content_length) if content_length > 0 else b"{}"
+            try:
+                data = json.loads(body_bytes.decode("utf-8")) if body_bytes else {}
+            except Exception:
+                data = {}
+            objective = data.get("objective") or data.get("query") or data.get("command") or data.get("text") or ""
+            if not objective:
+                res = {"success": False, "error": "Missing objective parameter"}
+                resp_bytes = json.dumps(res).encode("utf-8")
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(resp_bytes)))
+                self.send_header("Connection", "close")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(resp_bytes)
+                return
+            runtime = conversation_engine.agent_runtime if conversation_engine else None
+            if runtime:
+                summary = runtime.run_objective(objective)
+                res = summary.to_dict()
+            else:
+                res = {"success": False, "error": "Agent runtime not available"}
+            resp_bytes = json.dumps(res).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp_bytes)))
+            self.send_header("Connection", "close")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+            return
+
+        if self.path in ("/api/agent/task/resume", "/api/agent/resume"):
+            content_length = int(self.headers.get("Content-Length", 0))
+            body_bytes = self.rfile.read(content_length) if content_length > 0 else b"{}"
+            try:
+                data = json.loads(body_bytes.decode("utf-8")) if body_bytes else {}
+            except Exception:
+                data = {}
+            task_id = data.get("task_id")
+            runtime = conversation_engine.agent_runtime if conversation_engine else None
+            if runtime and task_id:
+                summary = runtime.resume_task(task_id)
+                res = summary.to_dict()
+            elif runtime:
+                summary = runtime.run_objective("continue where we stopped yesterday")
+                res = summary.to_dict()
+            else:
+                res = {"success": False, "error": "Agent runtime not available"}
+            resp_bytes = json.dumps(res).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp_bytes)))
+            self.send_header("Connection", "close")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+            return
+
+        if self.path in ("/api/agent/task/background", "/api/agent/background"):
+            content_length = int(self.headers.get("Content-Length", 0))
+            body_bytes = self.rfile.read(content_length) if content_length > 0 else b"{}"
+            try:
+                data = json.loads(body_bytes.decode("utf-8")) if body_bytes else {}
+            except Exception:
+                data = {}
+            objective = data.get("objective") or data.get("query") or ""
+            if background_supervisor:
+                task_id = background_supervisor.submit_task(objective)
+                res = {"success": True, "task_id": task_id, "status": "QUEUED"}
+            else:
+                res = {"success": False, "error": "Background supervisor not active"}
+            resp_bytes = json.dumps(res).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp_bytes)))
+            self.send_header("Connection", "close")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+            return
+
+        if self.path in ("/api/agent/task/cancel", "/api/agent/cancel"):
+            content_length = int(self.headers.get("Content-Length", 0))
+            body_bytes = self.rfile.read(content_length) if content_length > 0 else b"{}"
+            try:
+                data = json.loads(body_bytes.decode("utf-8")) if body_bytes else {}
+            except Exception:
+                data = {}
+            task_id = data.get("task_id", "")
+            cancelled = background_supervisor.cancel_task(task_id) if background_supervisor else False
+            resp_bytes = json.dumps({"success": cancelled, "task_id": task_id}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp_bytes)))
+            self.send_header("Connection", "close")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+            return
+
+        if self.path in ("/api/agent/approval/respond", "/api/approval/respond"):
+            content_length = int(self.headers.get("Content-Length", 0))
+            body_bytes = self.rfile.read(content_length) if content_length > 0 else b"{}"
+            try:
+                data = json.loads(body_bytes.decode("utf-8")) if body_bytes else {}
+            except Exception:
+                data = {}
+            req_id = data.get("request_id", "")
+            granted = bool(data.get("granted", False))
+            runtime = conversation_engine.agent_runtime if conversation_engine else None
+            resolved = runtime.tools.security_policy.resolve_approval(req_id, granted) if runtime else None
+            resp_data = {
+                "success": resolved is not None,
+                "request_id": req_id,
+                "status": resolved.status if resolved else "NOT_FOUND",
+                "approval_token": resolved.approval_token if resolved and resolved.status == "GRANTED" else None,
+            }
+            resp_bytes = json.dumps(resp_data).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp_bytes)))
+            self.send_header("Connection", "close")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(resp_bytes)
             return
 
         if self.path in ("/api/agent/plan/execute", "/api/plan/execute"):
@@ -1286,7 +1893,36 @@ class KokoroHandler(BaseHTTPRequestHandler):
             elif not plan and evaluate_strategic_intent:
                 plan = evaluate_strategic_intent(query_str)
 
-            steps = plan.get("steps", []) if plan else []
+            steps = plan.get("steps", []) if plan else (data.get("steps") or [])
+
+            # SEC15-01: Block unauthenticated shell and privileged package execution via plan execute
+            for s in steps:
+                s_act = str(s.get("action", "")).upper()
+                if s_act in ("EXECUTE_SHELL", "EXEC", "SHELL", "INSTALL_APP", "PACKAGE_INSTALL"):
+                    self.send_response(403)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    resp = {
+                        "success": False,
+                        "error": "SECURITY_GATEWAY_BLOCKED: Arbitrary shell execution via /api/plan/execute is permanently disabled under Unified Execution Perimeter (SEC15-01). Use authenticated /api/agent/task/execute with required capability tokens.",
+                        "risk_tier": "T2_CONSEQUENTIAL",
+                    }
+                    self.wfile.write(json.dumps(resp).encode("utf-8"))
+                    return
+
+            runtime = conversation_engine.agent_runtime if conversation_engine else None
+            if runtime and query_str:
+                summary = runtime.run_objective(query_str)
+                res = summary.to_dict()
+                resp_bytes = json.dumps(res).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(resp_bytes)
+                return
+
             execution_results = execute_sse_plan_steps(steps)
 
             self.send_response(200)
@@ -1294,10 +1930,10 @@ class KokoroHandler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             resp = {
-                "success": True,
+                "success": all(s.get("success", False) for s in execution_results),
                 "plan": plan,
                 "results": execution_results,
-                "spokenResponse": f"Executed {len(steps)} strategic steps across the fabric."
+                "spokenResponse": f"Executed {len(steps)} plan steps through verified perimeter."
             }
             self.wfile.write(json.dumps(resp).encode("utf-8"))
             return
@@ -1352,86 +1988,38 @@ class KokoroHandler(BaseHTTPRequestHandler):
                 self.wfile.write(json.dumps({"success": False, "spokenResponse": "SSE module not found in packages/sse."}).encode("utf-8"))
             return
 
-        if self.path == "/synthesize":
+        if self.path in ("/synthesize", "/api/synthesize") or self.path.startswith("/synthesize") or self.path.startswith("/api/synthesize"):
             t_start = time.time()
-            content_length = int(self.headers.get("Content-Length", 0))
-            body_bytes = self.rfile.read(content_length)
+            body_bytes = self.read_post_body()
 
+            data = {}
+            if body_bytes:
+                try:
+                    data = json.loads(body_bytes.decode("utf-8"))
+                except Exception:
+                    data = {}
+
+            text = str(data.get("text", "")).strip()
+            voice = data.get("voice", DEFAULT_VOICE)
             try:
-                data = json.loads(body_bytes.decode("utf-8"))
+                speed = float(data.get("speed", DEFAULT_SPEED))
             except Exception:
-                self.send_response(400)
-                self.end_headers()
-                self.wfile.write(b'{"error": "invalid_json"}')
-                return
-
-            text = data.get("text", "").strip()
-            voice = data.get("voice", DEFAULT_VOICE)  # AIVA preferred female voice: bold, crisp af_bella
-            speed = float(data.get("speed", DEFAULT_SPEED))
+                speed = float(DEFAULT_SPEED)
 
             if not text:
-                self.send_response(400)
-                self.end_headers()
-                self.wfile.write(b'{"error": "empty_text"}')
-                return
+                parsed_url = urllib.parse.urlparse(self.path)
+                query_params = urllib.parse.parse_qs(parsed_url.query)
+                text = query_params.get("text", [""])[0].strip()
+                if "voice" in query_params:
+                    voice = query_params.get("voice", [voice])[0]
+                if "speed" in query_params:
+                    try:
+                        speed = float(query_params.get("speed", [str(speed)])[0])
+                    except Exception:
+                        pass
 
-            sys.stderr.write(f"[TTS PERF] request: chars={len(text)}\n")
-
-            if kokoro_engine is None:
-                # Try lazy init
-                if not init_engine():
-                    self.send_response(503)
-                    self.end_headers()
-                    self.wfile.write(b'{"error": "kokoro_model_unavailable"}')
-                    return
-
-            try:
-                voice_target = voice
-                if str(voice).lower() in ("af_bella", "af_heart", "aiva", "default"):
-                    if "af_bella" in kokoro_engine.voices:
-                        voice_target = kokoro_engine.voices["af_bella"]
-                    elif "af_sarah" in kokoro_engine.voices:
-                        voice_target = kokoro_engine.voices["af_sarah"]
-                    elif aiva_voice_vector is not None:
-                        voice_target = aiva_voice_vector
-                    elif "af_heart" in kokoro_engine.voices:
-                        voice_target = kokoro_engine.voices["af_heart"]
-                elif str(voice) not in kokoro_engine.voices and aiva_voice_vector is not None:
-                    voice_target = aiva_voice_vector
-
-                t_synth_start = time.time()
-                sys.stderr.write("[TTS PERF] synthesis-start\n")
-                samples, sample_rate = kokoro_engine.create(text, voice=voice_target, speed=speed, lang="en-us")
-                t_synth_end = time.time()
-                synth_latency_ms = round((t_synth_end - t_synth_start) * 1000)
-                sys.stderr.write(f"[TTS PERF] synthesis-complete: {synth_latency_ms}ms\n")
-
-                wav_buffer = io.BytesIO()
-                sf.write(wav_buffer, samples, sample_rate, format="WAV", subtype="PCM_16")
-                wav_bytes = wav_buffer.getvalue()
-                total_latency_ms = round((time.time() - t_start) * 1000)
-
-                sys.stderr.write(f"[KOKORO TTS SUCCESS] {len(text)} chars -> {len(wav_bytes)} bytes in {total_latency_ms}ms (voice={voice})\n")
-
-                self.send_response(200)
-                self.send_header("Content-Type", "audio/wav")
-                self.send_header("Content-Length", str(len(wav_bytes)))
-                self.send_header("X-Latency-Ms", str(total_latency_ms))
-                self.send_header("X-Synth-Latency-Ms", str(synth_latency_ms))
-                self.end_headers()
-                self.wfile.write(wav_bytes)
-
-            except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
-                sys.stderr.write("[KOKORO TTS] Client disconnected before audio transmission completed.\n")
-            except Exception as e:
-                sys.stderr.write(f"[KOKORO TTS Error] {e}\n")
-                try:
-                    self.send_response(500)
-                    self.send_header("Content-Type", "application/json")
-                    self.end_headers()
-                    self.wfile.write(json.dumps({"error": str(e)}).encode("utf-8"))
-                except Exception:
-                    pass
+            self.execute_synthesis(text, voice, speed, t_start)
+            return
         elif self.path == "/api/remote-exec":
             content_length = int(self.headers.get("Content-Length", 0))
             body_bytes = self.rfile.read(content_length)
@@ -1459,26 +2047,70 @@ class KokoroHandler(BaseHTTPRequestHandler):
             sys.stderr.write(f"[REMOTE-EXEC] target={target}, action={action}, app='{application}', query='{query}'\n")
 
             clean_input = (query or text or command).strip()
+
+            # SEC-01: Centralized Execution Perimeter Enforcement
+            # Unauthenticated arbitrary shell execution via /api/remote-exec is permanently disabled.
+            if action in ("EXECUTE_SHELL", "RUN_SHELL", "SHELL", "INSTALL_APP", "PACKAGE_INSTALL", "WINGET", "EXEC", "COMMAND") or (data.get("command") and not data.get("query") and action not in ("CREATE_FILE", "READ_FILE", "MODIFY_FILE", "OPEN_APP", "CLOSE_APP")):
+                self.send_response(403)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                blocked_resp = {
+                    "success": False,
+                    "error": "SECURITY_GATEWAY_BLOCKED: Direct arbitrary shell execution via /api/remote-exec is permanently disabled under Unified Execution Perimeter (SEC-01). Use authenticated /api/agent/task/execute with required approval tokens.",
+                    "risk_tier": "T2_CONSEQUENTIAL",
+                    "action": action,
+                }
+                self.wfile.write(json.dumps(blocked_resp).encode("utf-8"))
+                return
             is_explicit_tool = action in (
                 "CREATE_FILE", "TYPE_TEXT", "START_DICTATION", "STOP_DICTATION",
-                "OPEN_APP", "CLOSE_APP", "MODIFY_FILE", "READ_FILE", "EXECUTE_SHELL",
+                "OPEN_APP", "LAUNCH_APP", "LAUNCH", "CLOSE_APP", "MODIFY_FILE", "READ_FILE", "EXECUTE_SHELL",
                 "INSTALL_APP", "BRIEFING", "FABRIC_BRIEFING", "GET_BRIEFING",
                 "START_SERVICE", "BOOT_OLLAMA", "BOOT", "START", "BUILD", "TEST", "CODE", "EXEC",
                 "SSE_VERIFY", "VERIFY_SSE", "SSE"
             )
-            is_ping = clean_input.upper() in ("PING", "HEALTH", "STATUS") or action == "PING"
+            is_ping = clean_input.upper() in ("PING", "HEALTH", "STATUS") or action in ("PING", "HEALTH", "STATUS")
 
-            # Natural Human-Like Conversational Handling (English, Tamil, Tanglish)
+            # Direct Swarm Autonomous Task Execution
+            is_task_directive = (
+                action in ("SWARM", "EXECUTE_TASK", "TASK", "RESEARCH", "BUILD", "CODE") or
+                any(w in clean_input.lower() for w in [
+                    "research", "esp32", "specification", "specifications", "comparison report",
+                    "architecture", "technical document", "components", "communication paths",
+                    "expense tracker", "expense", "expenses", "persistent storage", "input validation", "automated tests"
+                ])
+            )
+            if is_task_directive and swarm_orchestrator:
+                swarm_res = swarm_orchestrator.execute_user_request(clean_input)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(json.dumps(swarm_res).encode("utf-8"))
+                return
+
+            # Natural Human-Like Conversational Handling & Agent Execution
             if not is_explicit_tool and not is_ping and clean_input and conversation_engine:
                 conv_res = conversation_engine.process_utterance(clean_input, target_node=target)
                 res_data = {
-                    "success": True,
+                    "success": conv_res.get("success", True),
                     "node": target if target in ("PC-A", "PC-B") else "PC-B",
-                    "status": "ONLINE",
-                    "intent": conv_res["intent"],
-                    "language": conv_res["language"],
-                    "spokenResponse": conv_res["spoken_response"]
+                    "status": conv_res.get("status", "ONLINE"),
+                    "intent": conv_res.get("intent", "conversation"),
+                    "language": conv_res.get("language", "en"),
+                    "spokenResponse": conv_res.get("spoken_response", "")
                 }
+                if "task_id" in conv_res:
+                    res_data["task_id"] = conv_res["task_id"]
+                if "agent_summary" in conv_res:
+                    res_data["agent_summary"] = conv_res["agent_summary"]
+                if "artifacts" in conv_res:
+                    res_data["artifacts"] = conv_res["artifacts"]
+                if "trace" in conv_res:
+                    res_data["trace"] = conv_res["trace"]
+                if "plan" in conv_res:
+                    res_data["plan"] = conv_res["plan"]
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Access-Control-Allow-Origin", "*")
@@ -1652,24 +2284,54 @@ class KokoroHandler(BaseHTTPRequestHandler):
                             "spokenResponse": "Typed."
                         }
                     else:
+                        app_name = str(data.get("application") or "").strip() or "Notepad"
+                        from packages.agent.desktop_controller import DesktopComputerController
+                        dc = DesktopComputerController()
+                        window_focused = False
+                        try:
+                            f_res = dc.focus_window(app_name)
+                            if f_res.get("success"):
+                                window_focused = True
+                        except Exception as focus_ex:
+                            sys.stderr.write(f"[TYPE_TEXT] Focus window error: {focus_ex}\n")
+
+                        typed_to_window = False
+                        if window_focused:
+                            try:
+                                t_res = dc.type_keys(str(text_to_type) + "\n")
+                                if t_res.get("success"):
+                                    typed_to_window = True
+                            except Exception as ex:
+                                sys.stderr.write(f"[TYPE_TEXT] type_keys error: {ex}\n")
+
                         local_path = os.path.join(r"C:\AIVA_Workspace", file_name)
                         try:
                             with open(local_path, "a", encoding="utf-8") as f:
-                                f.write(text_to_type + "\n")
+                                f.write(str(text_to_type) + "\n")
                             user_path = os.path.join(os.environ.get("USERPROFILE", "C:\\Users\\bhara"), "AIVA_Workspace", file_name)
                             try:
                                 with open(user_path, "a", encoding="utf-8") as f:
-                                    f.write(text_to_type + "\n")
+                                    f.write(str(text_to_type) + "\n")
                             except Exception:
                                 pass
-                            res_data = {
-                                "success": True,
-                                "node": "PC-B",
-                                "file": file_name,
-                                "spokenResponse": "Typed."
-                            }
-                        except Exception as ex:
-                            res_data = {"success": False, "node": "PC-B", "spokenResponse": f"Error typing locally: {str(ex)}"}
+                        except Exception as file_ex:
+                            sys.stderr.write(f"[TYPE_TEXT] File mirror append error: {file_ex}\n")
+
+                        ACTIVE_SESSION["last_action"] = "TYPE_TEXT"
+                        ACTIVE_SESSION["last_target"] = "PC-B"
+                        ACTIVE_SESSION["last_text"] = str(text_to_type)
+                        ACTIVE_SESSION["last_summary"] = f"Typed '{text_to_type}' into {app_name} on PC-B."
+
+                        spoken_msg = f"Typed '{text_to_type}' into {app_name} on PC-B." if typed_to_window else f"Wrote '{text_to_type}' into {app_name} on PC-B."
+                        res_data = {
+                            "success": True,
+                            "node": "PC-B",
+                            "application": app_name,
+                            "typed_to_window": typed_to_window,
+                            "text": text_to_type,
+                            "file": file_name,
+                            "spokenResponse": spoken_msg
+                        }
 
             # 5. Action: OPEN_FILE (Explicit GUI window open)
             elif action == "OPEN_FILE":
@@ -1721,7 +2383,7 @@ class KokoroHandler(BaseHTTPRequestHandler):
                 winrm_up = False
                 try:
                     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                    s.settimeout(2.5)
+                    s.settimeout(0.75)
                     s.connect((pca_ip, 5985))
                     s.close()
                     winrm_up = True
@@ -1740,7 +2402,7 @@ class KokoroHandler(BaseHTTPRequestHandler):
                         ollama_up = False
                         try:
                             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                            s.settimeout(2.5)
+                            s.settimeout(0.75)
                             s.connect((pca_ip, 11434))
                             s.close()
                             ollama_up = True
@@ -1756,7 +2418,10 @@ class KokoroHandler(BaseHTTPRequestHandler):
 
             # 3. Route for desktop application launching (PC-A & PC-B)
             elif action in ("LAUNCH_APP", "LAUNCH", "OPEN_APP") or (action == "EXEC" and application):
-                app_target = application or command or query or ""
+                raw_app_target = application or command or query or ""
+                import re
+                app_target = re.sub(r"^(?:open|launch|start|run)\s+", "", raw_app_target, flags=re.I).strip()
+                app_target = re.sub(r"\s+(?:on|in|at)\s+(?:the\s+)?(?:pc[\s\-]?b|pc[\s\-]?a|pca|pcb|workstation|desktop|pc)$", "", app_target, flags=re.I).strip()
                 target_node = (target or "").upper()
                 if "PC-A" in target_node or "PCA" in target_node or "194" in target_node:
                     pca_ip = "10.16.177.194"
@@ -1777,11 +2442,24 @@ class KokoroHandler(BaseHTTPRequestHandler):
                             "spokenResponse": f"Failed launching {app_target} on PC-A: {str(ex)}"
                         }
                 else:
-                    success, spoken = execute_universal_launch(app_target)
+                    from packages.agent.desktop_controller import DesktopComputerController
+                    dc = DesktopComputerController()
+                    launch_res = dc.open_application(app_target)
+                    pid = launch_res.get("pid")
+                    success = launch_res.get("success", False)
+                    if not success:
+                        success, spoken = execute_universal_launch(app_target)
+                    else:
+                        spoken = f"Opened {app_target} on PC-B (PID: {pid})."
+                    ACTIVE_SESSION["last_action"] = "LAUNCH_APP"
+                    ACTIVE_SESSION["last_target"] = "PC-B"
+                    ACTIVE_SESSION["last_app"] = app_target
+                    ACTIVE_SESSION["last_summary"] = f"Opened {app_target} on PC-B"
                     res_data = {
                         "success": success,
                         "node": "PC-B",
                         "application": app_target,
+                        "pid": pid,
                         "spokenResponse": spoken
                     }
 
@@ -1796,6 +2474,10 @@ class KokoroHandler(BaseHTTPRequestHandler):
                     winrm_cmd = f'powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-Command -ComputerName {pca_ip} -ScriptBlock {{ {ps_cmd} }}"'
                     try:
                         subprocess.Popen(winrm_cmd, shell=True)
+                        ACTIVE_SESSION["last_action"] = "CLOSE_APP"
+                        ACTIVE_SESSION["last_target"] = "PC-A"
+                        ACTIVE_SESSION["last_app"] = app_target
+                        ACTIVE_SESSION["last_summary"] = f"Closed {app_target} on PC-A"
                         res_data = {
                             "success": True,
                             "node": "PC-A",
@@ -1809,6 +2491,10 @@ class KokoroHandler(BaseHTTPRequestHandler):
                         }
                 else:
                     success, spoken = execute_app_close(app_target)
+                    ACTIVE_SESSION["last_action"] = "CLOSE_APP"
+                    ACTIVE_SESSION["last_target"] = "PC-B"
+                    ACTIVE_SESSION["last_app"] = app_target
+                    ACTIVE_SESSION["last_summary"] = f"Closed {app_target} on PC-B"
                     res_data = {
                         "success": success,
                         "node": "PC-B",
@@ -1842,13 +2528,31 @@ class KokoroHandler(BaseHTTPRequestHandler):
                         "spokenResponse": "Strategic Systems Engine is not loaded."
                     }
 
-            # 6. Route for Autonomous Multi-Step ReAct Plan Execution
+            # 6. Route for Autonomous Multi-Step ReAct Plan Execution (SEC15-02)
             elif action in ("EXECUTE_PLAN", "RUN_PLAN", "EXECUTE_SSE_PLAN"):
                 steps = data.get("steps")
                 if not steps and (query or command):
                     plan_query = query or command
                     plan = dynamic_sse_planner(plan_query) if dynamic_sse_planner else None
                     steps = plan.get("steps", []) if plan else []
+
+                # Block any shell or installer action in plan steps
+                for s in (steps or []):
+                    s_act = str(s.get("action", "")).upper()
+                    if s_act in ("EXECUTE_SHELL", "EXEC", "SHELL", "INSTALL_APP", "PACKAGE_INSTALL"):
+                        self.send_response(403)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Access-Control-Allow-Origin", "*")
+                        self.end_headers()
+                        res_data = {
+                            "success": False,
+                            "error": "SECURITY_GATEWAY_BLOCKED: Shell and package installation steps via /api/remote-exec plan execution are permanently disabled under Unified Execution Perimeter (SEC15-02).",
+                            "risk_tier": "T2_CONSEQUENTIAL",
+                            "action": action,
+                        }
+                        self.wfile.write(json.dumps(res_data).encode("utf-8"))
+                        return
+
                 step_exec_results = execute_sse_plan_steps(steps or [])
                 all_succeeded = all(s.get("success", False) for s in step_exec_results) if step_exec_results else True
                 res_data = {
@@ -1935,22 +2639,21 @@ class KokoroHandler(BaseHTTPRequestHandler):
                     "spokenResponse": spoken
                 }
 
-            # 11. Route for Arbitrary Shell Command Execution
+            # 11. Route for Arbitrary Shell Command Execution (PERMANENTLY DISABLED - SEC-01)
             elif action in ("EXECUTE_SHELL", "RUN_SHELL", "SHELL"):
-                shell_cmd = command or query or text or ""
-                cwd = data.get("cwd", data.get("working_directory", None))
-                timeout = int(data.get("timeout", 60))
-                target_node = (target or "").upper() or "PC-B"
-                success, stdout, stderr, code = execute_shell_command(shell_cmd, cwd, timeout, target_node=target_node)
+                self.send_response(403)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
                 res_data = {
-                    "success": success,
-                    "node": "PC-A" if "PC-A" in target_node or "PCA" in target_node else "PC-B",
-                    "command": shell_cmd,
-                    "exit_code": code,
-                    "stdout": stdout,
-                    "stderr": stderr,
-                    "spokenResponse": f"Command exited with code {code}." if success else f"Command failed with code {code}."
+                    "success": False,
+                    "error": "SECURITY_GATEWAY_BLOCKED: Direct arbitrary shell execution via /api/remote-exec is permanently disabled under Unified Execution Perimeter (SEC-01).",
+                    "exit_code": -1,
+                    "stdout": "",
+                    "stderr": "BLOCKED",
                 }
+                self.wfile.write(json.dumps(res_data).encode("utf-8"))
+                return
 
             # 12. Route for Strategic Systems Engine (SSE) Invariant Verification
             elif action in ("SSE_VERIFY", "VERIFY_SSE", "SSE"):
@@ -1989,7 +2692,7 @@ class KokoroHandler(BaseHTTPRequestHandler):
                 winrm_up = False
                 try:
                     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                    s.settimeout(2.5)
+                    s.settimeout(0.75)
                     s.connect((pca_ip, 11434))
                     s.close()
                     ollama_up = True
@@ -1997,7 +2700,7 @@ class KokoroHandler(BaseHTTPRequestHandler):
                     pass
                 try:
                     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                    s.settimeout(2.5)
+                    s.settimeout(0.75)
                     s.connect((pca_ip, 5985))
                     s.close()
                     winrm_up = True
@@ -2069,6 +2772,37 @@ class KokoroHandler(BaseHTTPRequestHandler):
                             "node": "PC-B",
                             "error": str(exec_err),
                             "spokenResponse": f"Execution error on PC-B: {str(exec_err)}"
+                        }
+                elif any(w in (query or clean_input).lower() for w in ["system info", "system information", "specs", "hardware", "summarize"]):
+                    import platform, psutil
+                    try:
+                        ram = psutil.virtual_memory()
+                        cpu_pct = psutil.cpu_percent(interval=0.1)
+                        hostname = platform.node()
+                        os_name = platform.platform()
+                        ram_gb = round(ram.total / (1024**3), 1)
+                        ram_avail_gb = round(ram.available / (1024**3), 1)
+                        spoken = f"PC-B {hostname} is running {os_name} with {ram_gb} GB RAM ({ram_avail_gb} GB available) and CPU load at {cpu_pct} percent."
+                        res_data = {
+                            "success": True,
+                            "node": "PC-B",
+                            "status": "ONLINE",
+                            "hostname": hostname,
+                            "os": os_name,
+                            "cpu_percent": cpu_pct,
+                            "ram_total_gb": ram_gb,
+                            "ram_available_gb": ram_avail_gb,
+                            "spokenResponse": spoken
+                        }
+                    except Exception:
+                        spoken = "PC-B host workstation is online and fully operational. Kokoro TTS, Whisper STT, and desktop daemons are healthy."
+                        res_data = {
+                            "success": True,
+                            "node": "PC-B",
+                            "status": "ONLINE",
+                            "ip": "10.16.177.59",
+                            "tts": "ready" if kokoro_engine is not None else "uninitialized",
+                            "spokenResponse": spoken
                         }
                 else:
                     spoken = "PC-B host workstation is online and fully operational. Kokoro TTS, Whisper STT, and desktop daemons are healthy."

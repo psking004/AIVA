@@ -15,6 +15,8 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from packages.tools.snapshots import WorkspaceSnapshotEngine
+
 logger = logging.getLogger("CodeEngine")
 
 
@@ -23,6 +25,7 @@ class CodeEngine:
 
     def __init__(self, workspace_root: Optional[str] = None):
         self.workspace_root = Path(workspace_root or r"C:\Users\bhara\AIVA").resolve()
+        self.snapshot_engine = WorkspaceSnapshotEngine(workspace_root=str(self.workspace_root))
 
     def search_code(self, pattern: str, file_ext: str = ".py", max_results: int = 20) -> List[Dict[str, Any]]:
         """Searches files in the workspace for a text or symbol pattern."""
@@ -82,8 +85,8 @@ class CodeEngine:
                 return {"valid": False, "error": f"SyntaxError at line {e.lineno}: {e.msg}"}
         return {"valid": True, "error": "Syntax validator not configured for this language"}
 
-    def apply_edit(self, rel_path: str, new_content: str, validate_first: bool = True) -> Dict[str, Any]:
-        """Atomically edits a file in the workspace, validating syntax first."""
+    def apply_edit(self, rel_path: str, new_content: str, validate_first: bool = True, task_id: str = "") -> Dict[str, Any]:
+        """Atomically edits a file in the workspace, preserving pre-modification snapshot and validating syntax first."""
         target = (self.workspace_root / rel_path).resolve()
         if not str(target).startswith(str(self.workspace_root)):
             return {"success": False, "error": "Path traversal blocked"}
@@ -94,7 +97,10 @@ class CodeEngine:
                 return {"success": False, "error": f"Syntax validation failed: {val['error']}"}
 
         old_content = ""
+        snapshot_record = None
         if target.exists():
+            # Create verified pre-modification snapshot backup (SEC-09)
+            snapshot_record = self.snapshot_engine.create_snapshot(task_id or "default_task", rel_path)
             old_content = target.read_text(encoding="utf-8", errors="replace")
 
         # Generate diff preview
@@ -114,7 +120,13 @@ class CodeEngine:
             "bytes_written": len(new_content.encode("utf-8")),
             "diff_lines": len(diff),
             "diff_preview": "".join(diff[:20]),
+            "snapshot_created": snapshot_record is not None,
+            "snapshot_path": snapshot_record.snapshot_path if snapshot_record else None,
         }
+
+    def rollback_task(self, task_id: str) -> Dict[str, Any]:
+        """Rolls back all modifications performed under a task_id to their pre-task snapshots."""
+        return self.snapshot_engine.rollback_task_modifications(task_id)
 
     def run_tests(self, test_command: str = "pytest tests", timeout: int = 45) -> Dict[str, Any]:
         """Executes a real test runner in the workspace."""

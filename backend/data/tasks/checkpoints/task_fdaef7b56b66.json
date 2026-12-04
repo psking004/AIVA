@@ -1,0 +1,32 @@
+{
+  "task_id": "task_fdaef7b56b66",
+  "user_objective": "Open Notepad",
+  "status": "EXECUTING",
+  "steps": [
+    {
+      "step_id": "step_1",
+      "description": "I will launch Notepad using the desktop_launch_app tool to fulfill the objective of opening Notepad.",
+      "tool_id": "desktop_launch_app",
+      "tool_args": {
+        "app_name": "notepad.exe",
+        "args": []
+      },
+      "status": "RUNNING",
+      "result": null,
+      "observation": null,
+      "error": null,
+      "started_at": 1795101360.0379498,
+      "completed_at": null
+    }
+  ],
+  "current_step_index": 0,
+  "artifacts": [],
+  "recovery_state": {},
+  "created_at": 1795101338.0976486,
+  "updated_at": 1795101360.0379498,
+  "error": null,
+  "metadata": {
+    "start_time": 1795101335.9972935,
+    "provider": "ollama"
+  }
+}

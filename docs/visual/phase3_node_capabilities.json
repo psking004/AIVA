@@ -1,0 +1,73 @@
+{
+  "nodes": {
+    "node_pca": {
+      "name": "PC-A",
+      "role": "Primary Local Controller",
+      "os": "Windows 11",
+      "status": "ONLINE",
+      "ip_address": "127.0.0.1",
+      "mac_address": "00:1A:2B:3C:4D:5E",
+      "port": 5050,
+      "capabilities": {
+        "tools": ["browser", "desktop", "powershell", "cmd", "antigravity", "vscode", "python", "filesystem"],
+        "models": ["qwen3:4b", "gemini-2.5-flash", "claude-3-5-sonnet"],
+        "cpu_cores": 12,
+        "ram_gb": 32.0,
+        "gpu": "NVIDIA RTX 4080 (16GB)",
+        "task_capacity": 6
+      },
+      "active_tasks": 0,
+      "resource_utilization": {
+        "cpu_percent": 15.0,
+        "ram_percent": 42.0,
+        "disk_percent": 55.0
+      }
+    },
+    "node_pcb": {
+      "name": "PC-B",
+      "role": "Secondary Heavy Compute & Coding",
+      "os": "Windows 11",
+      "status": "SLEEPING",
+      "ip_address": "10.84.73.59",
+      "mac_address": "04:D4:C4:4C:E6:36",
+      "port": 5050,
+      "capabilities": {
+        "tools": ["powershell", "cmd", "vscode", "python", "filesystem", "docker", "git"],
+        "models": ["qwen3:4b", "deepseek-coder", "ollama-local"],
+        "cpu_cores": 16,
+        "ram_gb": 64.0,
+        "gpu": "NVIDIA RTX 4090 (24GB)",
+        "task_capacity": 8
+      },
+      "active_tasks": 0,
+      "resource_utilization": {
+        "cpu_percent": 0.0,
+        "ram_percent": 0.0,
+        "disk_percent": 0.0
+      }
+    },
+    "node_android": {
+      "name": "Android-Phone",
+      "role": "Mobile Companion & Edge Node",
+      "os": "Android 15",
+      "status": "ONLINE",
+      "ip_address": "10.84.73.120",
+      "mac_address": "3C:5A:37:D1:88:92",
+      "port": 8080,
+      "capabilities": {
+        "tools": ["termux", "android_notifications", "camera", "voice_mic", "telephony"],
+        "models": ["gemini-nano"],
+        "cpu_cores": 8,
+        "ram_gb": 12.0,
+        "gpu": "Adreno 750",
+        "task_capacity": 2
+      },
+      "active_tasks": 0,
+      "resource_utilization": {
+        "cpu_percent": 8.0,
+        "ram_percent": 28.0,
+        "disk_percent": 30.0
+      }
+    }
+  }
+}

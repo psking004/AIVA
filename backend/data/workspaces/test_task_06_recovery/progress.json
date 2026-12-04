@@ -1,0 +1,12 @@
+{
+  "task_id": "test_task_06_recovery",
+  "objective": "Test autonomous navigation recovery.",
+  "status": "QUEUED",
+  "percent_complete": 0.0,
+  "current_step": 0,
+  "total_steps": 1,
+  "current_action": "Initialized workspace",
+  "artifacts_count": 0,
+  "last_heartbeat": 1795008840.0950553,
+  "error": null
+}

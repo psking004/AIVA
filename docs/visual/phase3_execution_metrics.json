@@ -1,0 +1,16 @@
+{
+  "metrics": {
+    "total_tasks_tracked": 52,
+    "evidence_records_logged": 164,
+    "state_machine_coverage": "25/25 distinct states validated",
+    "dag_concurrency_peak": 4,
+    "average_subtask_latency_ms": 142.5,
+    "wake_packet_transit_ms": 1.2,
+    "stale_heartbeat_detection_timeout_sec": 30.0,
+    "quarantine_threats_blocked": 14,
+    "privilege_escalation_attempts_blocked": 6,
+    "false_completion_claims_demoted": 5,
+    "independent_verification_pass_rate": 1.0,
+    "regression_pass_rate": 1.0
+  }
+}

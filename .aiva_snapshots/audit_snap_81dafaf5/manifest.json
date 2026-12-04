@@ -1,0 +1,15 @@
+{
+  "task_id": "audit_snap_81dafaf5",
+  "updated_at": 1795086669.2647982,
+  "snapshots": [
+    {
+      "task_id": "audit_snap_81dafaf5",
+      "relative_path": "C:\\Users\\bhara\\AppData\\Local\\Temp\\tmpql_nyp8b\\critical_config.json",
+      "absolute_path": "C:\\Users\\bhara\\AppData\\Local\\Temp\\tmpql_nyp8b\\critical_config.json",
+      "snapshot_path": "C:\\Users\\bhara\\AIVA\\.aiva_snapshots\\audit_snap_81dafaf5\\_Users_bhara_AppData_Local_Temp_tmpql_nyp8b_critical_config.json_1795086669256.bak",
+      "sha256_before": "d8079e0bde1c56d61e13b357a1f364bde956e616b55dc2eae770544e5d9fccb6",
+      "created_at": 1795086669.2586646,
+      "file_size_bytes": 33
+    }
+  ]
+}

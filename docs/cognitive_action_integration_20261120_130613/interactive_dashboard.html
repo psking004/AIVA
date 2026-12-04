@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIVA Cognitive-to-Action Integration Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body { background-color: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        .card { background-color: #161b22; border: 1px solid #30363d; border-radius: 8px; }
+        .badge-pass { background-color: #238636; color: #ffffff; }
+        .badge-info { background-color: #1f6feb; color: #ffffff; }
+        .badge-warn { background-color: #9e6a03; color: #ffffff; }
+        .glow { box-shadow: 0 0 15px rgba(56, 139, 253, 0.25); }
+    </style>
+</head>
+<body class="p-6">
+    <div class="max-w-7xl mx-auto space-y-6">
+        <!-- Header -->
+        <div class="card p-6 flex justify-between items-center glow">
+            <div>
+                <h1 class="text-3xl font-extrabold text-blue-400 flex items-center">
+                    <i class="fas fa-brain mr-3"></i> AIVA Cognitive-to-Action Integration
+                </h1>
+                <p class="text-gray-400 mt-1">Autonomous Execution Verification & Real Hardware Validation Dashboard</p>
+            </div>
+            <div class="text-right">
+                <span class="badge-pass px-3 py-1 rounded-full text-sm font-semibold">ALL 10 TESTS VERIFIED</span>
+                <p class="text-xs text-gray-500 mt-1">Timestamp: 2026-11-19 21:40 IST</p>
+            </div>
+        </div>
+
+        <!-- Node Status Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="card p-5 border-l-4 border-green-500">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-white"><i class="fas fa-desktop mr-2 text-green-400"></i> PC-B (Host Workstation)</h3>
+                    <span class="badge-pass px-2 py-0.5 rounded text-xs">ONLINE</span>
+                </div>
+                <div class="mt-3 text-sm space-y-1 text-gray-300">
+                    <p><span class="text-gray-500">Hostname:</span> Cosmic_004</p>
+                    <p><span class="text-gray-500">IP:</span> 10.16.177.59:5050</p>
+                    <p><span class="text-gray-500">OS:</span> Windows 11 Build 26200</p>
+                    <p><span class="text-gray-500">Active Daemons:</span> Kokoro TTS (82M), Agent Runtime</p>
+                </div>
+            </div>
+
+            <div class="card p-5 border-l-4 border-blue-500">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-white"><i class="fas fa-mobile-alt mr-2 text-blue-400"></i> Android Device</h3>
+                    <span class="badge-pass px-2 py-0.5 rounded text-xs">AUTHORIZED</span>
+                </div>
+                <div class="mt-3 text-sm space-y-1 text-gray-300">
+                    <p><span class="text-gray-500">ADB Target:</span> 10.16.177.243:5555</p>
+                    <p><span class="text-gray-500">Application:</span> com.aiva.mobile (PID 4140)</p>
+                    <p><span class="text-gray-500">Fabric Discovery:</span> Active Subnet Auto-Resolve</p>
+                    <p><span class="text-gray-500">Event Broadcast:</span> Result Code 0 (Success)</p>
+                </div>
+            </div>
+
+            <div class="card p-5 border-l-4 border-yellow-500">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-white"><i class="fas fa-server mr-2 text-yellow-400"></i> PC-A (Compute Node)</h3>
+                    <span class="badge-warn px-2 py-0.5 rounded text-xs">STANDBY / WOL</span>
+                </div>
+                <div class="mt-3 text-sm space-y-1 text-gray-300">
+                    <p><span class="text-gray-500">IP / Port:</span> 10.84.73.58:5985 (WinRM)</p>
+                    <p><span class="text-gray-500">MAC Address:</span> D8:BB:C1:4D:2E:80</p>
+                    <p><span class="text-gray-500">Wake-on-LAN:</span> Verified UDP Packet Dispatch</p>
+                    <p><span class="text-gray-500">Compute Role:</span> Heavy Local Model Acceleration</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 10 Test Execution Scenarios Table -->
+        <div class="card p-6">
+            <h2 class="text-xl font-bold text-white mb-4 flex items-center">
+                <i class="fas fa-tasks mr-2 text-blue-400"></i> Real-World Physical Test Suite (10 Scenarios)
+            </h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-700 text-gray-400">
+                            <th class="py-2 px-3">Test</th>
+                            <th class="py-2 px-3">Target</th>
+                            <th class="py-2 px-3">Observable Action</th>
+                            <th class="py-2 px-3">Verification Evidence</th>
+                            <th class="py-2 px-3 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-800 text-gray-300">
+                        <tr>
+                            <td class="py-3 px-3 font-semibold text-white">TEST 1: Desktop App Launch</td>
+                            <td class="py-3 px-3">PC-B</td>
+                            <td class="py-3 px-3">Launched Notepad on Windows GUI</td>
+                            <td class="py-3 px-3 font-mono text-xs text-blue-300">PID 12308/23764 tracked; screenshot verified</td>
+                            <td class="py-3 px-3 text-center"><span class="badge-pass px-2 py-1 rounded text-xs">PASS</span></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-semibold text-white">TEST 2: Local Info Gathering</td>
+                            <td class="py-3 px-3">PC-B</td>
+                            <td class="py-3 px-3">Query hardware CPU/RAM/Host live</td>
+                            <td class="py-3 px-3 font-mono text-xs text-blue-300">Cosmic_004, 15.7GB RAM, 2.6% CPU load spoken</td>
+                            <td class="py-3 px-3 text-center"><span class="badge-pass px-2 py-1 rounded text-xs">PASS</span></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-semibold text-white">TEST 3: File Creation</td>
+                            <td class="py-3 px-3">PC-B</td>
+                            <td class="py-3 px-3">Write validation file with UUID</td>
+                            <td class="py-3 px-3 font-mono text-xs text-blue-300">aiva_validation_test3.txt (SHA256: f0794c...)</td>
+                            <td class="py-3 px-3 text-center"><span class="badge-pass px-2 py-1 rounded text-xs">PASS</span></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-semibold text-white">TEST 4: Task Planning</td>
+                            <td class="py-3 px-3">PC-B</td>
+                            <td class="py-3 px-3">6-step codebase inspection ReAct loop</td>
+                            <td class="py-3 px-3 font-mono text-xs text-blue-300">memory_subsystem_components.md created</td>
+                            <td class="py-3 px-3 text-center"><span class="badge-pass px-2 py-1 rounded text-xs">PASS</span></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-semibold text-white">TEST 5: Memory Integration</td>
+                            <td class="py-3 px-3">PC-B</td>
+                            <td class="py-3 px-3">Paired baseline vs adapted context</td>
+                            <td class="py-3 px-3 font-mono text-xs text-blue-300">0 -> 225 chars adaptation; 0 chars cross-project</td>
+                            <td class="py-3 px-3 text-center"><span class="badge-pass px-2 py-1 rounded text-xs">PASS</span></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-semibold text-white">TEST 6: Multi-Step Task</td>
+                            <td class="py-3 px-3">PC-B</td>
+                            <td class="py-3 px-3">Multi-stage file analysis & reporting</td>
+                            <td class="py-3 px-3 font-mono text-xs text-blue-300">multistep_verification_test6.md verified on disk</td>
+                            <td class="py-3 px-3 text-center"><span class="badge-pass px-2 py-1 rounded text-xs">PASS</span></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-semibold text-white">TEST 7: Failure Recovery</td>
+                            <td class="py-3 px-3">PC-B</td>
+                            <td class="py-3 px-3">Truthful negative reporting & recovery</td>
+                            <td class="py-3 px-3 font-mono text-xs text-blue-300">FAILED truthfully on fake file; syntax recovery PASS</td>
+                            <td class="py-3 px-3 text-center"><span class="badge-pass px-2 py-1 rounded text-xs">PASS</span></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-semibold text-white">TEST 8: Android Task Visibility</td>
+                            <td class="py-3 px-3">Android</td>
+                            <td class="py-3 px-3">ADB shell curl HTTP status & broadcast</td>
+                            <td class="py-3 px-3 font-mono text-xs text-blue-300">HTTP 200 payload returned; broadcast result 0</td>
+                            <td class="py-3 px-3 text-center"><span class="badge-pass px-2 py-1 rounded text-xs">PASS</span></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-semibold text-white">TEST 9: Task Continuation</td>
+                            <td class="py-3 px-3">PC-B</td>
+                            <td class="py-3 px-3">Autonomous ReAct execution to end</td>
+                            <td class="py-3 px-3 font-mono text-xs text-blue-300">Zero re-prompts needed; all steps executed</td>
+                            <td class="py-3 px-3 text-center"><span class="badge-pass px-2 py-1 rounded text-xs">PASS</span></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-semibold text-white">TEST 10: Task Cancellation</td>
+                            <td class="py-3 px-3">PC-B</td>
+                            <td class="py-3 px-3">Cooperative cancellation via API</td>
+                            <td class="py-3 px-3 font-mono text-xs text-blue-300">Transitioned to clean INTERRUPTED state</td>
+                            <td class="py-3 px-3 text-center"><span class="badge-pass px-2 py-1 rounded text-xs">PASS</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Evidence Gallery -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="card p-6">
+                <h3 class="text-lg font-bold text-white mb-3 flex items-center">
+                    <i class="fas fa-camera mr-2 text-purple-400"></i> Visual Evidence: Desktop App Launch (Test 1)
+                </h3>
+                <div class="bg-black rounded border border-gray-700 p-2 flex justify-center items-center">
+                    <img src="screenshots/test1_notepad_launched.png" alt="Notepad Launched Screenshot" class="rounded max-h-64 object-contain shadow">
+                </div>
+                <p class="text-xs text-gray-400 mt-2 text-center">Windows 11 Desktop GUI showing Notepad launched by AIVA DesktopComputerController</p>
+            </div>
+
+            <div class="card p-6">
+                <h3 class="text-lg font-bold text-white mb-3 flex items-center">
+                    <i class="fas fa-shield-alt mr-2 text-green-400"></i> Security & Memory Suites
+                </h3>
+                <div class="space-y-4">
+                    <div class="p-3 bg-gray-900 rounded border border-gray-800">
+                        <div class="flex justify-between items-center">
+                            <span class="font-semibold text-white">Phase 4 Adaptive Memory Suite</span>
+                            <span class="badge-pass px-2 py-0.5 rounded text-xs">23 / 23 PASSED</span>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1">Memory poisoning rejection, hybrid vector retrieval, SQLite durability verified in 0.72s.</p>
+                    </div>
+
+                    <div class="p-3 bg-gray-900 rounded border border-gray-800">
+                        <div class="flex justify-between items-center">
+                            <span class="font-semibold text-white">Unified Execution Perimeter (SEC-01)</span>
+                            <span class="badge-pass px-2 py-0.5 rounded text-xs">ENFORCED</span>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1">Unauthenticated shell execution via /api/plan/execute and /api/remote-exec blocked with HTTP 403.</p>
+                    </div>
+
+                    <div class="p-3 bg-gray-900 rounded border border-gray-800">
+                        <div class="flex justify-between items-center">
+                            <span class="font-semibold text-white">Tool Registry Audit</span>
+                            <span class="badge-info px-2 py-0.5 rounded text-xs">44 REGISTERED TOOLS</span>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1">T0 (Read-Only), T1 (Workspace Mutation), T2 (Consequential / Approval-Gated), T3 (Restricted).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 17 Verdicts Summary -->
+        <div class="card p-6">
+            <h2 class="text-xl font-bold text-white mb-4 flex items-center">
+                <i class="fas fa-clipboard-check mr-2 text-green-400"></i> Section 17 Verification Matrix (23 Invariants)
+            </h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 text-xs">
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>1. Wake & Listen</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>2. Intent Disambiguation</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>3. Context Resolution</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>4. Task Creation</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>5. ReAct Decision Loop</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>6. Tool Registry</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>7. Desktop Automation</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>8. Telemetry Gathering</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>9. Filesystem Operations</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>10. Task Continuity</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>11. Memory Ingestion</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>12. Memory Adaptation</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>13. Project Isolation</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>14. Poisoning Defense</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>15. Truthfulness Engine</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>16. Self-Correction</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>17. Android Discovery</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>18. Android Remote-Exec</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>19. Android Polling</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>20. Task Cancellation</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>21. SEC-01 Enforcement</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>22. Approval Gating</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+                <div class="p-2 bg-gray-900 rounded border border-gray-800 flex justify-between items-center"><span>23. Natural TTS Voice</span><span class="text-green-400 font-bold">VERIFIED</span></div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

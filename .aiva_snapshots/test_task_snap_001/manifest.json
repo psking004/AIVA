@@ -1,0 +1,24 @@
+{
+  "task_id": "test_task_snap_001",
+  "updated_at": 1795092972.1125069,
+  "snapshots": [
+    {
+      "task_id": "test_task_snap_001",
+      "relative_path": "temp_snapshot_test.txt",
+      "absolute_path": "C:\\Users\\bhara\\AIVA\\temp_snapshot_test.txt",
+      "snapshot_path": "C:\\Users\\bhara\\AIVA\\.aiva_snapshots\\test_task_snap_001\\temp_snapshot_test.txt_1795079992274.bak",
+      "sha256_before": "cd5945ff51b22d5415b4d5aa096b5280436ee9278bab678a60109bdabc673317",
+      "created_at": 1795079992.277757,
+      "file_size_bytes": 19
+    },
+    {
+      "task_id": "test_task_snap_001",
+      "relative_path": "temp_snapshot_test.txt",
+      "absolute_path": "C:\\Users\\bhara\\AIVA\\temp_snapshot_test.txt",
+      "snapshot_path": "C:\\Users\\bhara\\AIVA\\.aiva_snapshots\\test_task_snap_001\\temp_snapshot_test.txt_1795092972101.bak",
+      "sha256_before": "cd5945ff51b22d5415b4d5aa096b5280436ee9278bab678a60109bdabc673317",
+      "created_at": 1795092972.1071095,
+      "file_size_bytes": 19
+    }
+  ]
+}

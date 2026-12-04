@@ -1,0 +1,58 @@
+{
+  "task_id": "task_522312ec8b3f",
+  "user_objective": "Test self-correction on syntax error",
+  "status": "COMPLETED",
+  "steps": [
+    {
+      "step_id": "step_fail",
+      "description": "Attempt write with broken syntax",
+      "tool_id": "edit_file",
+      "tool_args": {
+        "file_path": "scratch/broken_syntax.py",
+        "content": "def broken_func(:\n    return 42\n"
+      },
+      "status": "RECOVERED",
+      "result": {
+        "success": false,
+        "error": "Syntax validation failed: SyntaxError at line 1: invalid syntax"
+      },
+      "observation": "Failed with Syntax validation failed: SyntaxError at line 1: invalid syntax [Validation failed: output did not meet acceptance criteria]. Auto-recovery scheduled: Autonomous self-correction: re-apply edit with corrected syntax",
+      "error": "Syntax validation failed: SyntaxError at line 1: invalid syntax [Validation failed: output did not meet acceptance criteria]",
+      "started_at": 1795009302.2731953,
+      "completed_at": 1795009302.277565
+    },
+    {
+      "step_id": "step_fail_recover",
+      "description": "Autonomous self-correction: re-apply edit with corrected syntax",
+      "tool_id": "edit_file",
+      "tool_args": {
+        "file_path": "scratch/broken_syntax.py",
+        "content": "def broken_func():\n    return 42\n"
+      },
+      "status": "COMPLETED",
+      "result": {
+        "success": true,
+        "file": "scratch/broken_syntax.py",
+        "bytes_written": 33,
+        "diff_lines": 0,
+        "diff_preview": ""
+      },
+      "observation": "diff_preview:  | file: scratch/broken_syntax.py",
+      "error": null,
+      "started_at": 1795009302.280107,
+      "completed_at": 1795009302.286783
+    }
+  ],
+  "current_step_index": 1,
+  "artifacts": [
+    "C:\\Users\\bhara\\AIVA\\scratch\\broken_syntax.py"
+  ],
+  "recovery_state": {
+    "resumed_at": 1795009302.2713935,
+    "resumed_from_step": 0
+  },
+  "created_at": 1795009302.265468,
+  "updated_at": 1795009302.288462,
+  "error": null,
+  "metadata": {}
+}

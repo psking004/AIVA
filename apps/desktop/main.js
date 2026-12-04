@@ -48,17 +48,19 @@ const os = require('os');
 const crypto = require('crypto');
 const { execSync, spawn } = require('child_process');
 // Safe resilient module imports with bulletproof fallbacks
-let isValidWakeEvent, getWakeTelemetry, ALLOWED_WAKE_PHRASES, ACOUSTIC_SETTLING_WINDOW_MS;
+let isValidWakeEvent, shouldResumeWakeListener, getWakeTelemetry, ALLOWED_WAKE_PHRASES, ACOUSTIC_SETTLING_WINDOW_MS;
 try {
   const wakeGate = require('./wake-gate');
-  isValidWakeEvent = wakeGate.isValidWakeEvent || ((p) => ({ accepted: true, confidence: p && typeof p.confidence === 'number' ? p.confidence : 1.0, keyword: 'AIVA' }));
+  isValidWakeEvent = wakeGate.isValidWakeEvent || (() => ({ accepted: false, confidence: null, reason: 'wake gate unavailable' }));
+  shouldResumeWakeListener = wakeGate.shouldResumeWakeListener || (() => false);
   getWakeTelemetry = wakeGate.getWakeTelemetry || (() => ({ totalEvaluations: 0, accepted: 0, rejected: 0 }));
-  ALLOWED_WAKE_PHRASES = wakeGate.ALLOWED_WAKE_PHRASES || new Set(['AIVA', 'Hey AIVA']);
+  ALLOWED_WAKE_PHRASES = wakeGate.ALLOWED_WAKE_PHRASES || new Set();
   ACOUSTIC_SETTLING_WINDOW_MS = wakeGate.ACOUSTIC_SETTLING_WINDOW_MS || 800;
 } catch (_e) {
-  ALLOWED_WAKE_PHRASES = new Set(['AIVA', 'Hey AIVA']);
+  ALLOWED_WAKE_PHRASES = new Set();
   ACOUSTIC_SETTLING_WINDOW_MS = 800;
-  isValidWakeEvent = (p) => ({ accepted: true, confidence: p && typeof p.confidence === 'number' ? p.confidence : 1.0, keyword: 'AIVA' });
+  isValidWakeEvent = () => ({ accepted: false, confidence: null, reason: 'wake gate unavailable' });
+  shouldResumeWakeListener = () => false;
   getWakeTelemetry = () => ({ totalEvaluations: 0, accepted: 0, rejected: 0 });
 }
 
@@ -220,7 +222,11 @@ let voiceSessionActive = false;
 let voiceState = 'DORMANT';
 let assistantState = 'DORMANT';
 let sessionWatchdogTimer = null;
-let isWakeListenerPaused = false;
+// The listener starts paused and is resumed only after state and settling checks.
+let isWakeListenerPaused = true;
+let wakeListeningEnabled = true;
+let wakeResumeNotBefore = 0;
+let wakeListenerSyncTimer = null;
 
 // Model Selection & Performance Tracking
 let selectedProvider = process.env.AIVA_DEFAULT_PROVIDER || 'gemini'; // 'gemini' | 'openrouter' | 'ollama' | 'auto'
@@ -310,15 +316,24 @@ function setSelectedModel(provider, model) {
 }
 
 function pauseWakeListener() {
-  if (speechProcess && speechProcess.stdin && speechProcess.stdin.writable && !isWakeListenerPaused) {
+  const wasPaused = isWakeListenerPaused;
+  isWakeListenerPaused = true;
+  if (speechProcess && speechProcess.stdin && speechProcess.stdin.writable && !wasPaused) {
     try {
       speechProcess.stdin.write('pause\n');
-      isWakeListenerPaused = true;
     } catch (_) {}
   }
 }
 
 function resumeWakeListener() {
+  if (!shouldResumeWakeListener({
+    assistantState,
+    wakeListeningEnabled,
+    wakeResumeNotBefore,
+  })) {
+    pauseWakeListener();
+    return;
+  }
   if (speechProcess && speechProcess.stdin && speechProcess.stdin.writable && isWakeListenerPaused) {
     try {
       speechProcess.stdin.write('resume\n');
@@ -327,10 +342,35 @@ function resumeWakeListener() {
   }
 }
 
+function syncWakeListenerState() {
+  if (wakeListenerSyncTimer) {
+    clearTimeout(wakeListenerSyncTimer);
+    wakeListenerSyncTimer = null;
+  }
+
+  if (shouldResumeWakeListener({ assistantState, wakeListeningEnabled, wakeResumeNotBefore })) {
+    resumeWakeListener();
+    return;
+  }
+
+  pauseWakeListener();
+  if (assistantState === 'DORMANT' && wakeListeningEnabled && wakeResumeNotBefore > Date.now()) {
+    wakeListenerSyncTimer = setTimeout(syncWakeListenerState, wakeResumeNotBefore - Date.now());
+  }
+}
+
 function setAssistantState(newState, payload = {}) {
   const prevState = assistantState;
   assistantState = newState;
   voiceState = newState;
+  if (newState !== 'DORMANT') {
+    wakeResumeNotBefore = 0;
+    if (wakeListenerSyncTimer) {
+      clearTimeout(wakeListenerSyncTimer);
+      wakeListenerSyncTimer = null;
+    }
+    pauseWakeListener();
+  }
   const turnId = payload.turnId || currentActiveTurnId || (newState === 'MATERIALIZING' ? generateTurnId() : null);
   if (turnId) {
     currentActiveTurnId = turnId;
@@ -360,12 +400,9 @@ function setAssistantState(newState, payload = {}) {
       clearTimeout(sessionWatchdogTimer);
       sessionWatchdogTimer = null;
     }
-    // Re-enable wake listener ONLY after acoustic settling window (Section 13)
-    setTimeout(() => {
-      if (assistantState === 'DORMANT') {
-        resumeWakeListener();
-      }
-    }, ACOUSTIC_SETTLING_WINDOW_MS || 800);
+    // Re-enable only after settling; a listener restart uses this same deadline.
+    wakeResumeNotBefore = Date.now() + (ACOUSTIC_SETTLING_WINDOW_MS || 800);
+    syncWakeListenerState();
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('desktop-voice-state', { state: 'DORMANT', turnId });
       mainWindow.setIgnoreMouseEvents(true, { forward: true });
@@ -373,6 +410,7 @@ function setAssistantState(newState, payload = {}) {
     logEvent('info', '[WINDOW] hide');
     currentActiveTurnId = null;
   } else if (newState === 'MATERIALIZING') {
+    wakeResumeNotBefore = 0;
     if (materializeTimer) {
       clearTimeout(materializeTimer);
       materializeTimer = null;
@@ -398,6 +436,7 @@ function setAssistantState(newState, payload = {}) {
       }
     }, 80);
   } else if (newState === 'LISTENING') {
+    wakeResumeNotBefore = 0;
     pauseWakeListener();
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('desktop-voice-state', { state: 'LISTENING', turnId: currentActiveTurnId });
@@ -410,12 +449,14 @@ function setAssistantState(newState, payload = {}) {
       }
     }, 15000);
   } else if (newState === 'THINKING') {
+    wakeResumeNotBefore = 0;
     pauseWakeListener();
     if (sessionWatchdogTimer) clearTimeout(sessionWatchdogTimer);
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('desktop-voice-state', { state: 'THINKING', turnId: currentActiveTurnId });
     }
   } else if (newState === 'SPEAKING') {
+    wakeResumeNotBefore = 0;
     pauseWakeListener(); // Suppress wake listener during TTS output to eliminate acoustic echo
     if (sessionWatchdogTimer) clearTimeout(sessionWatchdogTimer);
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -434,12 +475,14 @@ function setAssistantState(newState, payload = {}) {
       }
     }, 75000);
   } else if (newState === 'EXECUTING') {
+    wakeResumeNotBefore = 0;
     pauseWakeListener();
     if (sessionWatchdogTimer) clearTimeout(sessionWatchdogTimer);
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('desktop-voice-state', { state: 'EXECUTING', turnId: currentActiveTurnId });
     }
   } else if (newState === 'COOLDOWN') {
+    wakeResumeNotBefore = 0;
     pauseWakeListener();
     if (sessionWatchdogTimer) clearTimeout(sessionWatchdogTimer);
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -1196,6 +1239,10 @@ function killOrphanedWhisperProcesses() {
 
 // 6b. VOICE SUBSYSTEMS (NATIVE WAKE-WORD, WHISPER STT, KOKORO TTS)
 function startSpeechRecognition() {
+  if (!wakeListeningEnabled) {
+    logEvent('info', 'Wake listener start skipped because listening is disabled');
+    return;
+  }
   if (speechProcess && !speechProcess.killed) {
     logEvent('info', `Speech listener already running (PID: ${speechProcess.pid})`);
     return;
@@ -1217,6 +1264,7 @@ function startSpeechRecognition() {
     'Bypass',
     '-File',
     scriptPath,
+    '-StartPaused',
   ]);
 
   speechProcess.stdout.on('data', (data) => {
@@ -1230,13 +1278,17 @@ function startSpeechRecognition() {
         const parsed = JSON.parse(line);
         if (parsed.type === 'ready') {
           logEvent('info', 'Native wake-word listener ready: ' + parsed.status);
+          // The child starts with recognition paused. Decide from current state
+          // only after it confirms initialization, so restarts cannot listen
+          // briefly during an active conversation.
+          syncWakeListenerState();
         } else if (parsed.type === 'status') {
           logEvent('debug', 'Speech listener status: ' + parsed.state);
         } else if (parsed.type === 'candidate' || parsed.type === 'wake') {
           // Centralized Wake Gate evaluation (Section 3 - Section 13)
           const gateResult = isValidWakeEvent(
             parsed,
-            { assistantState, isWakeListenerPaused, lastTtsEndTime },
+            { assistantState, isWakeListenerPaused, lastTtsEndTime, wakeResumeNotBefore },
             (diagMsg) => logEvent('info', diagMsg)
           );
 
@@ -1272,8 +1324,9 @@ function startSpeechRecognition() {
 
   speechProcess.on('close', (code) => {
     logEvent('info', `Speech listener exited with code ${code}`);
+    isWakeListenerPaused = true;
     speechProcess = null;
-    if (!app.isQuitting) {
+    if (!app.isQuitting && wakeListeningEnabled) {
       setTimeout(startSpeechRecognition, 3000);
     }
   });
@@ -2495,7 +2548,7 @@ ipcMain.handle('set-voice-session-state', (_event, state) => {
 
 ipcMain.handle('get-wake-word-status', () => {
   return {
-    enabled: true,
+    enabled: wakeListeningEnabled,
     keyword: 'AIVA',
     allowedPhrases: Array.from(ALLOWED_WAKE_PHRASES),
     provider: 'windows-speech-strict',
@@ -2536,11 +2589,14 @@ ipcMain.handle('get-app-version', () => {
 
 // Explicit IPC handlers for voice lifecycle management
 ipcMain.handle('start-wake-listener', () => {
+  wakeListeningEnabled = true;
   startSpeechRecognition();
   return { active: Boolean(speechProcess) };
 });
 
 ipcMain.handle('stop-wake-listener', () => {
+  wakeListeningEnabled = false;
+  pauseWakeListener();
   killProcessSafely(speechProcess, 'speechProcess');
   speechProcess = null;
   return { active: false };

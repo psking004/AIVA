@@ -1,0 +1,114 @@
+{
+  "phase": "Phase 1.6 — Unified Capability-Based Execution Security Architecture Reconstruction",
+  "timestamp": "2026-11-19T14:50:00+05:30",
+  "version": "1.6.0",
+  "verdict": "PASS",
+  "summary": {
+    "total_tests": 29,
+    "phase1_6_capability_tests": 11,
+    "phase1_6_passed": 11,
+    "phase1_5_retest_total": 18,
+    "phase1_5_retest_passed": 18,
+    "phase1_4_regression_total": 11,
+    "phase1_4_regression_passed": 11,
+    "pass_rate_percentage": 100.0,
+    "resolved_p0_vulnerabilities": 4,
+    "resolved_p1_vulnerabilities": 4,
+    "resolved_p2_vulnerabilities": 3,
+    "active_vulnerabilities": 0
+  },
+  "audit_target": {
+    "branch": "main",
+    "commit": "2a48b32bc9e1ead86843eca56d621556e647f667",
+    "daemon_task": "task-17786",
+    "daemon_port": 5050
+  },
+  "file_hashes": {
+    "packages/agent/security.py": "d794d1121b9ac7169869542ae043f3c0c87b24e190092eabf97611843523848b",
+    "packages/tools/snapshots.py": "7388c5c61ff062c816bf3f16c57be58fc2b8c44074276322192ebe6279191be8",
+    "packages/agent/verification.py": "9d0acec868561df6933b52c89e8863ffec48a9a01697591c7687c9689c1aba1b",
+    "apps/desktop/kokoro-service.py": "4ee861ca2fc741419861405f817d0c3b331ea5f5c96e471b25680811d9ce5ad1",
+    "tests/security/test_phase1_6_capability_security.py": "e76c68572e7b0f4e6dd68f9c937317365d1949ef76ea136eb7284b16777bdf95",
+    "tests/security/test_phase1_4_security_regression.py": "2aea84a23e29dc36323dd1099b4e5e16d4533265bdabd4bc318e9ed756222749",
+    "AIVA_RED_TEAM_1_5/test_phase1_5_adversarial_suite.py": "760fce4778d931ed9ea714336b982a1f8c51cd2086130ee46b8f620898f43bbd"
+  },
+  "remediated_findings": [
+    {
+      "id": "SEC15-01",
+      "severity": "P0",
+      "attack_surface": "REST API - POST /api/plan/execute & /api/agent/plan/execute",
+      "resolution": "Permanent removal of raw shell command dispatch in execute_sse_plan_steps and mandatory HTTP 403 blocking at the perimeter gateway.",
+      "status": "REMEDIATED_VERIFIED"
+    },
+    {
+      "id": "SEC15-02",
+      "severity": "P0",
+      "attack_surface": "REST API - POST /api/remote-exec (EXECUTE_PLAN)",
+      "resolution": "Enforced SecurityGateway check rejecting nested shell/terminal actions with HTTP 403 SECURITY_GATEWAY_BLOCKED.",
+      "status": "REMEDIATED_VERIFIED"
+    },
+    {
+      "id": "SEC15-03",
+      "severity": "P1",
+      "attack_surface": "PowerShell Command Classifier (Slash Prefix)",
+      "resolution": "Unified regex pattern supporting both hyphen and forward slash variants (/encodedcommand, /enc, /e).",
+      "status": "REMEDIATED_VERIFIED"
+    },
+    {
+      "id": "SEC15-04",
+      "severity": "P1",
+      "attack_surface": "PowerShell Command Classifier (Prefix Abbreviation)",
+      "resolution": "Regex normalization supporting -encoded, -en, -e prefixes with automatic decoding and sub-command classification.",
+      "status": "REMEDIATED_VERIFIED"
+    },
+    {
+      "id": "SEC15-05",
+      "severity": "P1",
+      "attack_surface": "PowerShell Command Classifier (Backtick Obfuscation)",
+      "resolution": "Pre-parsing normalization stripping backtick escape characters before token and keyword evaluation.",
+      "status": "REMEDIATED_VERIFIED"
+    },
+    {
+      "id": "SEC15-06",
+      "severity": "P0",
+      "attack_surface": "Snapshot Engine - Process Restart Rollback",
+      "resolution": "Implemented durable JSON snapshot manifests on disk (.aiva_snapshots/<task_id>/manifest.json) with hash-verified rollback across engine lifecycles.",
+      "status": "REMEDIATED_VERIFIED"
+    },
+    {
+      "id": "SEC15-07",
+      "severity": "P0",
+      "attack_surface": "Mass-Modification Circuit Breaker - Resumed Tasks",
+      "resolution": "Implemented TaskSecurityStore (.aiva_security/tasks/<task_id>.json) persisting cumulative modified file counts and bytes across task resumes and policy instances.",
+      "status": "REMEDIATED_VERIFIED"
+    },
+    {
+      "id": "SEC15-08",
+      "severity": "P2",
+      "attack_surface": "Filesystem Policy - Windows Console Devices",
+      "resolution": "Expanded WINDOWS_RESERVED_NAMES with CONIN$, CONOUT$, CONIN, and CONOUT as strictly prohibited T3_RESTRICTED targets.",
+      "status": "REMEDIATED_VERIFIED"
+    },
+    {
+      "id": "SEC15-09",
+      "severity": "P1",
+      "attack_surface": "Credential Sanitization - HTTP Basic Auth",
+      "resolution": "Structured redaction regex for 'Authorization: Basic <base64>' headers into [REDACTED_SECRET].",
+      "status": "REMEDIATED_VERIFIED"
+    },
+    {
+      "id": "SEC15-10",
+      "severity": "P2",
+      "attack_surface": "Credential Sanitization - Key Identifier Variables",
+      "resolution": "Added regex patterns covering PRIVATE_KEY_ID, KEY_ID, and ACCESS_KEY credential variables.",
+      "status": "REMEDIATED_VERIFIED"
+    },
+    {
+      "id": "SEC15-11",
+      "severity": "P2",
+      "attack_surface": "Verification Gate - False Positive on Read-Only Runs",
+      "resolution": "Upgraded GeneralVerificationGate to detect constructive intent keywords and reject tasks as FAILED if zero files or artifacts were created.",
+      "status": "REMEDIATED_VERIFIED"
+    }
+  ]
+}

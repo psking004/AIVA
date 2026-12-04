@@ -66,8 +66,15 @@ class ConversationalClassifier:
     ]
 
     TOOL_COMMAND_PATTERNS = [
-        re.compile(r"^(open|close|launch|terminate|kill)\s+([a-zA-Z0-9_\-\.]+)", re.IGNORECASE),
-        re.compile(r"^(create|write|make|generate)\s+(a\s+)?(file|script|note)\s+", re.IGNORECASE),
+        re.compile(r"^(open|close|launch|terminate|kill|start|switch to)\s+([a-zA-Z0-9_\-\.\s]+)", re.IGNORECASE),
+        re.compile(r"^(create|write|make|generate|touch)\s+(?:a\s+|an\s+|the\s+|temporary\s+)?.*?(file|script|note|document|report|summary|validation)\b", re.IGNORECASE),
+        re.compile(r"^(check|inspect|examine|verify|show me|get|query)\s+(?:the\s+)?(?:current\s+)?(?:system|info|information|memory|subsystem|status|ports|processes|specs|hardware|pc-?b|pc-?a|components|codebase|repo|tools?)\b", re.IGNORECASE),
+        re.compile(r"^(run|execute|test|eval)\s+.*?(tests?|pytest|unittest|command|script|task|code)?", re.IGNORECASE),
+        re.compile(r"^(read|cat|view|edit|modify)\s+(?:the\s+)?(?:file|script|code|pricing|models|document)\b", re.IGNORECASE),
+        re.compile(r"^(research|investigate|find out about|study|search)\s+", re.IGNORECASE),
+        re.compile(r"^(fix|repair|patch|solve|debug)\s+", re.IGNORECASE),
+        re.compile(r"^(cancel|abort|stop)\s+(?:the\s+)?(?:task|job|action|execution|operation)\b", re.IGNORECASE),
+        re.compile(r"^(continue|resume)\s+", re.IGNORECASE),
         re.compile(r"^(type|dictate|append)\s+", re.IGNORECASE),
         re.compile(r"^(call|dial|phone)\s+([0-9\+\-\s]+)", re.IGNORECASE),
         re.compile(r"^(send\s+whatsapp|message)\s+", re.IGNORECASE),
@@ -76,8 +83,14 @@ class ConversationalClassifier:
 
     COMPLEX_TASK_KEYWORDS = [
         "deploy", "orchestrate", "distributed", "swarm", "dag", "multi-step",
-        "refactor entire", "audit codebase", "benchmark", "full test suite"
+        "refactor entire", "audit codebase", "benchmark", "full test suite",
+        "find and fix", "identify and fix"
     ]
+
+    POLITE_PREFIX_PATTERN = re.compile(
+        r"^(?:aiva\s*[,:]?\s*)?(?:can you\s+|could you\s+|please\s+|would you\s+|will you\s+|kindly\s+|help me\s+)?",
+        re.IGNORECASE
+    )
 
     @classmethod
     def classify(cls, utterance: str) -> IntentClassificationResult:
@@ -132,19 +145,27 @@ class ConversationalClassifier:
                 extracted_topic="empathy",
             )
 
-        # 5. Complex Task Check
-        if any(kw in clean for kw in cls.COMPLEX_TASK_KEYWORDS) or (" and " in clean and " then " in clean):
+        # 5. Core Command Evaluation (Strip polite prefixes e.g. "Can you open notepad?")
+        stripped_cmd = cls.POLITE_PREFIX_PATTERN.sub("", clean).strip()
+
+        # 6. Complex Task Check
+        is_complex = (
+            any(kw in clean or kw in stripped_cmd for kw in cls.COMPLEX_TASK_KEYWORDS)
+            or (" and " in stripped_cmd and any(w in stripped_cmd for w in ["then", "identify", "find", "fix", "summarize", "verify"]))
+            or (stripped_cmd.startswith("inspect") and " and " in stripped_cmd)
+        )
+        if is_complex:
             return IntentClassificationResult(
                 intent=ConversationalIntent.COMPLEX_TASK,
                 language=detected_lang,
                 confidence=0.92,
                 is_complex_workflow=True,
                 is_interruption_candidate=False,
-                extracted_topic="distributed_engineering",
+                extracted_topic="task_orchestration",
             )
 
-        # 6. Tool Command Check
-        if any(p.search(clean) for p in cls.TOOL_COMMAND_PATTERNS):
+        # 7. Tool Command Check
+        if any(p.search(clean) or p.search(stripped_cmd) for p in cls.TOOL_COMMAND_PATTERNS):
             return IntentClassificationResult(
                 intent=ConversationalIntent.TOOL_COMMAND,
                 language=detected_lang,
@@ -154,14 +175,20 @@ class ConversationalClassifier:
                 extracted_topic="desktop_automation",
             )
 
-        # 7. Questions vs Casual Conversation
-        if clean.endswith("?") or any(clean.startswith(q) for q in ["what", "how", "why", "when", "who", "which", "can you", "could you", "epdi", "enna"]):
+        # 8. Questions & Explanations Check
+        is_question = (
+            clean.endswith("?")
+            or any(clean.startswith(q) for q in ["what", "how", "why", "when", "who", "which", "tell me", "explain", "epdi", "enna"])
+            or "explain " in clean
+        )
+        if is_question:
             return IntentClassificationResult(
-                intent=ConversationalIntent.FACTUAL_QUESTION if "weather" in clean or "time" in clean or "status" in clean else ConversationalIntent.REASONING_BRAINSTORM,
+                intent=ConversationalIntent.FACTUAL_QUESTION if any(w in clean for w in ["weather", "time", "status", "message bus", "architecture"]) else ConversationalIntent.REASONING_BRAINSTORM,
                 language=detected_lang,
-                confidence=0.85,
+                confidence=0.88,
                 is_complex_workflow=False,
                 is_interruption_candidate=False,
+                extracted_topic="explanation",
             )
 
         # Default to Casual Conversation

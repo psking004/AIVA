@@ -1,0 +1,16 @@
+{
+  "task_id": "task_ec8f23f5df98",
+  "user_objective": "Test self-correction on syntax error",
+  "status": "COMPLETED",
+  "steps": [],
+  "current_step_index": 0,
+  "artifacts": [],
+  "recovery_state": {
+    "resumed_at": 1795008281.912186,
+    "resumed_from_step": 0
+  },
+  "created_at": 1795008072.5716891,
+  "updated_at": 1795008281.9213436,
+  "error": null,
+  "metadata": {}
+}

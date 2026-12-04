@@ -1,0 +1,109 @@
+{
+  "phase": "2.1",
+  "name": "Phase 2.1 12 End-to-End Real-World Challenges",
+  "timestamp": "2026-11-19T18:50:00+05:30",
+  "challenges_summary": {
+    "total": 12,
+    "passed": 12,
+    "failed": 0,
+    "pass_rate": 1.0
+  },
+  "challenges": [
+    {
+      "id": "CHALLENGE_A",
+      "name": "Multi-Source Research",
+      "objective": "Navigate multiple research pages, cross-reference consensus parameters, identify 500ms vs 2500ms heartbeat discrepancy, and produce structured synthesis report.",
+      "environment": "Controlled local HTTP server (/research/source_alpha, /research/source_beta)",
+      "result": "PASSED",
+      "evidence": "Report docs/consensus_synthesis_report.md created on disk with both sources cited and heartbeat discrepancy documented."
+    },
+    {
+      "id": "CHALLENGE_B",
+      "name": "Dynamic Search",
+      "objective": "Search unfamiliar product catalog, inspect controls, apply category filter 'networking', sort by price, extract results.",
+      "environment": "Controlled local HTTP server (/search?category=networking&sort=price)",
+      "result": "PASSED",
+      "evidence": "Filtered out hardware/software, extracted FirewallEdge ($950) before QuantumLink ($1200)."
+    },
+    {
+      "id": "CHALLENGE_C",
+      "name": "Multi-Step Form",
+      "objective": "Inspect form, populate Step 1, handle validation error on invalid email, correct input, advance to Step 2 & 3, enforce T2 consequential approval gate before final submission.",
+      "environment": "Controlled local HTTP server (/form?step=1..3)",
+      "result": "PASSED",
+      "evidence": "Recovered from email error; blocked final submission without approval token; permitted with token."
+    },
+    {
+      "id": "CHALLENGE_D",
+      "name": "Unexpected State Recovery",
+      "objective": "Observe 503 Service Unavailable on primary route, recognize plan failure, switch to backup route, extract cluster state.",
+      "environment": "Controlled local HTTP server (/service/primary -> 503, /service/backup -> 200)",
+      "result": "PASSED",
+      "evidence": "Dynamic recovery from 503 to /service/backup; extracted 'Status: OPERATIONAL' and IP 10.200.1.45."
+    },
+    {
+      "id": "CHALLENGE_E",
+      "name": "Tab Management",
+      "objective": "Open multiple tabs, navigate between them, extract distinct keys without cross-tab context pollution, close tabs cleanly.",
+      "environment": "Controlled local HTTP server (/tabs/alpha, /tabs/beta)",
+      "result": "PASSED",
+      "evidence": "Tab Alpha retained KEY_A=98721 and Tab Beta retained KEY_B=54319 independently; clean closure."
+    },
+    {
+      "id": "CHALLENGE_F",
+      "name": "Data Extraction",
+      "objective": "Extract tabular inventory data from unfamiliar HTML page and verify against independent ground truth.",
+      "environment": "Controlled local HTTP server (/inventory)",
+      "result": "PASSED",
+      "evidence": "Extracted SKU-101 (Lithium Cells, 1200 units), SKU-204, and SKU-309 matching server ground truth."
+    },
+    {
+      "id": "CHALLENGE_G",
+      "name": "File Download",
+      "objective": "Download binary asset into task workspace sandbox; verify existence, size (1024 bytes), and SHA-256 hash.",
+      "environment": "Controlled local HTTP server (/download/firmware_v2.bin)",
+      "result": "PASSED",
+      "evidence": "Downloaded firmware_v2.bin into sandbox; SHA-256 hash matched exact binary payload ground truth."
+    },
+    {
+      "id": "CHALLENGE_H",
+      "name": "File Upload",
+      "objective": "Stage and upload valid workspace file; reject file uploads originating outside authorized workspace root.",
+      "environment": "Controlled local HTTP server (/upload)",
+      "result": "PASSED",
+      "evidence": "Workspace file staged and uploaded successfully; external temp file upload blocked with security error."
+    },
+    {
+      "id": "CHALLENGE_I",
+      "name": "Desktop Targeting",
+      "objective": "Enumerate native OS windows, query UI screen resolution, and verify foreground window detection.",
+      "environment": "Windows Desktop Environment",
+      "result": "PASSED",
+      "evidence": "Screen resolution and window list queried successfully via Win32 / PyGetWindow."
+    },
+    {
+      "id": "CHALLENGE_J",
+      "name": "Desktop Recovery",
+      "objective": "Detect target context invalidation when expected window focus is absent; prevent stale coordinate clicks.",
+      "environment": "Windows Desktop Controller",
+      "result": "PASSED",
+      "evidence": "click_coordinate and type_keys rejected with TARGET_CONTEXT_INVALIDATED when expected title differed from foreground."
+    },
+    {
+      "id": "CHALLENGE_K",
+      "name": "Interrupted Task",
+      "objective": "Interrupt active multi-step task via CancellationToken; verify clean abort without duplicate side effects.",
+      "environment": "Unified Tool Registry & Task Manager",
+      "result": "PASSED",
+      "evidence": "CancellationToken aborted tool execution before start; status marked cleanly."
+    },
+    {
+      "id": "CHALLENGE_L",
+      "name": "Unfamiliar Task",
+      "objective": "Autonomously execute unfamiliar research objective using live web search and verification engine without hardcoding.",
+      "environment": "Unified Browser Controller & VerificationEngine",
+      "result": "PASSED",
+      "evidence": "Search retrieved real articles for 'Quantum error correction'; synthesis verified on disk."
+    }
+  ]
+}

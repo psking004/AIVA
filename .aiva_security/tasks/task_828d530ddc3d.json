@@ -1,0 +1,12 @@
+{
+  "task_id": "task_828d530ddc3d",
+  "files": [
+    "docs\\cognitive_action_integration_20261119_210100\\artifacts\\multistep_verification_test6.md"
+  ],
+  "bytes": 447,
+  "capabilities": [],
+  "consumed_tokens": [],
+  "circuit_breaker_tripped": false,
+  "created_at": 1795103380.9767187,
+  "updated_at": 1795103380.9787316
+}

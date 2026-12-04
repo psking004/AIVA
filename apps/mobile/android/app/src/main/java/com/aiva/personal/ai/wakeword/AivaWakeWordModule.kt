@@ -40,7 +40,7 @@ class AivaWakeWordModule(private val reactContext: ReactApplicationContext) :
 
         val filter = IntentFilter(AivaWakeWordForegroundService.BROADCAST_WAKE_WORD_DETECTED)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            reactContext.registerReceiver(wakeWordReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            reactContext.registerReceiver(wakeWordReceiver, filter, Context.RECEIVER_EXPORTED)
         } else {
             reactContext.registerReceiver(wakeWordReceiver, filter)
         }

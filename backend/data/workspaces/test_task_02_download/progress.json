@@ -1,0 +1,12 @@
+{
+  "task_id": "test_task_02_download",
+  "objective": "Download real schema document into isolated downloads folder.",
+  "status": "QUEUED",
+  "percent_complete": 0.0,
+  "current_step": 0,
+  "total_steps": 1,
+  "current_action": "Initialized workspace",
+  "artifacts_count": 0,
+  "last_heartbeat": 1795008839.152231,
+  "error": null
+}
