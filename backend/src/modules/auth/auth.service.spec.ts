@@ -65,7 +65,7 @@ async function main() {
   });
 
   const jwtService = new JwtService();
-  const DEV = { deviceId: 'dev-1', deviceName: 'Test Device', platform: 'android' };
+  const DEV = { deviceId: 'dev-1', deviceName: 'Test Device', platform: 'android' as const };
   const signAccess = (deviceId: string | undefined, extra: Record<string, any> = {}, opts: Record<string, any> = {}) =>
     jwtService.sign(
       { sub: 'owner-id', email: 'owner@aiva.local', type: 'access', ...(deviceId ? { deviceId } : {}), ...extra },
