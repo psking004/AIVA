@@ -11,6 +11,7 @@ import {
   Request,
   Res,
   Optional,
+  ForbiddenException,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { AIVAService } from './aiva.service';
@@ -177,7 +178,14 @@ export class AIController {
    * Register or Update Node in AIVA Compute Fabric
    */
   @Post('fabric/register')
-  async registerNode(@Body() body: Omit<ComputeNodeRegistration, 'lastHeartbeat'>) {
+  async registerNode(
+    @Request() req: any,
+    @Body() body: Omit<ComputeNodeRegistration, 'lastHeartbeat'>,
+  ) {
+    // A device may only register itself. Identity comes from the verified token binding.
+    if (!req.deviceId || body?.deviceId !== req.deviceId) {
+      throw new ForbiddenException('Authenticated device cannot register a different device identity');
+    }
     return this.computeNodeService.registerNode(body);
   }
 
@@ -186,6 +194,7 @@ export class AIController {
    */
   @Post('fabric/heartbeat')
   async heartbeat(
+    @Request() req: any,
     @Body()
     body: {
       deviceId: string;
@@ -194,6 +203,9 @@ export class AIController {
       port?: number;
     },
   ) {
+    if (!req.deviceId || body?.deviceId !== req.deviceId) {
+      throw new ForbiddenException('Authenticated device cannot send heartbeats for a different device');
+    }
     const success = this.computeNodeService.recordHeartbeat(
       body.deviceId,
       body.latencyMs,
@@ -310,6 +322,7 @@ export class AIController {
    */
   @Post('fabric/telemetry')
   async updateTelemetry(
+    @Request() req: any,
     @Body()
     body: {
       nodeId: string;
@@ -320,7 +333,11 @@ export class AIController {
       status?: 'ONLINE' | 'BUSY' | 'OFFLINE';
     },
   ) {
-    return this.computeNodeService.updateTelemetry(body.nodeId, body);
+    const own = req.deviceId ? this.computeNodeService.getNode(req.deviceId) : null;
+    if (!own || own.nodeId !== body?.nodeId) {
+      throw new ForbiddenException('Authenticated device cannot report telemetry for another node');
+    }
+    return this.computeNodeService.updateTelemetry(own.deviceId, body);
   }
 
   /**

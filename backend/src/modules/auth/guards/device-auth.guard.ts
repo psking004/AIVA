@@ -47,6 +47,13 @@ export class DeviceAuthGuard implements CanActivate {
       throw new ForbiddenException('Device identity required (missing x-device-id header)');
     }
 
+    // Device identity must match the identity bound into the signed token.
+    // The client-supplied header alone is never trusted.
+    if (payload.deviceId !== deviceId) {
+      this.logger.warn(`Security alert: device header mismatch for user ${payload.sub} (token-bound device differs from header)`);
+      throw new ForbiddenException('Device identity does not match token');
+    }
+
     // Verify device is registered and authorized
     const isDeviceAuthorized = await this.authService.validateDevice(payload.sub, deviceId);
     if (!isDeviceAuthorized) {

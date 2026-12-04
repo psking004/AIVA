@@ -15,6 +15,7 @@ import {
   UnauthorizedException,
   ForbiddenException,
   NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -26,6 +27,9 @@ export interface DeviceDto {
   deviceName: string;
   platform: 'windows' | 'android' | 'ios' | 'web';
 }
+
+export const JWT_ISSUER = 'aiva-backend';
+export const JWT_AUDIENCE = 'aiva-clients';
 
 @Injectable()
 export class AuthService {
@@ -290,7 +294,9 @@ export class AuthService {
   }
 
   /**
-   * Validate JWT access token
+   * Validate JWT access token.
+   * Requires: valid signature, expiry, issuer, audience, type=access and a device binding claim.
+   * AUTH_ALLOW_LEGACY_TOKENS=true skips issuer/audience only (migration window; default off).
    */
   async validateToken(token: string) {
     try {
@@ -298,7 +304,12 @@ export class AuthService {
       if (!secret) {
         throw new UnauthorizedException('JWT_SECRET is not configured');
       }
-      const payload = this.jwtService.verify(token, { secret });
+      const legacy = this.configService.get<string>('AUTH_ALLOW_LEGACY_TOKENS') === 'true';
+      const payload: any = legacy
+        ? this.jwtService.verify(token, { secret })
+        : this.jwtService.verify(token, { secret, issuer: JWT_ISSUER, audience: JWT_AUDIENCE });
+      if (payload?.type !== 'access') return null;
+      if (typeof payload.deviceId !== 'string' || !payload.deviceId) return null;
       return payload;
     } catch {
       return null;
@@ -317,17 +328,25 @@ export class AuthService {
       const refreshSecret =
         this.configService.get<string>('JWT_REFRESH_SECRET') || `${jwtSecret}-refresh`;
 
-      const payload = this.jwtService.verify(refreshToken, { secret: refreshSecret });
-      if (!payload || !payload.sub) {
+      const legacy = this.configService.get<string>('AUTH_ALLOW_LEGACY_TOKENS') === 'true';
+      const payload: any = legacy
+        ? this.jwtService.verify(refreshToken, { secret: refreshSecret })
+        : this.jwtService.verify(refreshToken, {
+            secret: refreshSecret,
+            issuer: JWT_ISSUER,
+            audience: JWT_AUDIENCE,
+          });
+      if (!payload || !payload.sub || payload.type !== 'refresh') {
         throw new UnauthorizedException('Invalid refresh token');
       }
 
-      // Check device authorization if provided
-      if (deviceId) {
-        const isDeviceValid = await this.validateDevice(payload.sub, deviceId);
-        if (!isDeviceValid) {
-          throw new ForbiddenException('Device is revoked or unauthorized');
-        }
+      // Fail closed: device identity is mandatory and must match the token's bound device.
+      if (!deviceId || typeof payload.deviceId !== 'string' || payload.deviceId !== deviceId) {
+        throw new ForbiddenException('Refresh token is not bound to this device');
+      }
+      const isDeviceValid = await this.validateDevice(payload.sub, deviceId);
+      if (!isDeviceValid) {
+        throw new ForbiddenException('Device is revoked or unauthorized');
       }
 
       const user = await this.prisma.user.findUnique({
@@ -348,6 +367,9 @@ export class AuthService {
    * Generate access and refresh token pair
    */
   private async generateTokens(userId: string, email: string, deviceId?: string) {
+    if (!deviceId) {
+      throw new BadRequestException('Device identity is required to issue tokens');
+    }
     const jwtSecret = this.configService.get<string>('JWT_SECRET');
     if (!jwtSecret) {
       throw new Error('JWT_SECRET environment variable is required');
@@ -364,6 +386,8 @@ export class AuthService {
       },
       {
         secret: jwtSecret,
+        issuer: JWT_ISSUER,
+        audience: JWT_AUDIENCE,
         expiresIn: '1h', // 1 hour short-lived access token
       },
     );
@@ -377,6 +401,8 @@ export class AuthService {
       },
       {
         secret: refreshSecret,
+        issuer: JWT_ISSUER,
+        audience: JWT_AUDIENCE,
         expiresIn: '30d', // 30 days refresh token
       },
     );

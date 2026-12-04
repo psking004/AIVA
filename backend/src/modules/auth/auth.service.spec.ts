@@ -65,6 +65,19 @@ async function main() {
   });
 
   const jwtService = new JwtService();
+  const DEV = { deviceId: 'dev-1', deviceName: 'Test Device', platform: 'android' };
+  const signAccess = (deviceId: string | undefined, extra: Record<string, any> = {}, opts: Record<string, any> = {}) =>
+    jwtService.sign(
+      { sub: 'owner-id', email: 'owner@aiva.local', type: 'access', ...(deviceId ? { deviceId } : {}), ...extra },
+      { secret: jwtSecret, issuer: 'aiva-backend', audience: 'aiva-clients', ...opts },
+    );
+  const devicePrisma = (revoked = false): any => ({
+    device: {
+      findUnique: async (a: any) => ({ deviceId: a.where.deviceId, userId: 'owner-id', revokedAt: revoked ? new Date() : null }),
+      create: async (a: any) => a.data,
+      update: async () => ({}),
+    },
+  });
 
   // Test 1: Single-Owner Registration Lock
   await runTest('1. Single-Owner: Blocks second registration attempt with 403 Forbidden', async () => {
@@ -97,10 +110,11 @@ async function main() {
           return { id: 'user-1', email: args.data.email, passwordHash: storedHash };
         },
       },
+      device: { findUnique: async () => null, create: async (a: any) => a.data },
     };
 
     const authService = new AuthService(mockPrisma, jwtService, config);
-    const result = await authService.register('owner@aiva.local', 'SuperSecurePass123!');
+    const result = await authService.register('owner@aiva.local', 'SuperSecurePass123!', undefined, undefined, DEV);
 
     assert(storedHash.startsWith('$2b$') || storedHash.startsWith('$2a$'), 'Must be a valid bcrypt hash');
     assert(storedHash !== 'SuperSecurePass123!', 'Password must not be stored in plaintext');
@@ -121,10 +135,11 @@ async function main() {
       session: {
         create: async () => ({ id: 'sess-1' }),
       },
+      device: { findUnique: async () => null, create: async (a: any) => a.data },
     };
 
     const authService = new AuthService(mockPrisma, jwtService, config);
-    const tokens = await authService.login('owner@aiva.local', 'CorrectPassword!');
+    const tokens = await authService.login('owner@aiva.local', 'CorrectPassword!', DEV);
 
     assert(tokens.accessToken !== undefined, 'accessToken should be returned');
     assert(tokens.refreshToken !== undefined, 'refreshToken should be returned');
@@ -137,6 +152,8 @@ async function main() {
     });
     assert(accessPayload.sub === 'owner-id', 'Access token subject mismatch');
     assert(accessPayload.type === 'access', 'Access token type mismatch');
+    assert(accessPayload.deviceId === 'dev-1', 'Access token must be bound to the device');
+    assert(accessPayload.iss === 'aiva-backend' && accessPayload.aud === 'aiva-clients', 'Access token must carry issuer/audience');
 
     // Verify Refresh Token signature with refresh secret
     const refreshPayload: any = jwtService.verify(tokens.refreshToken, {
@@ -195,10 +212,7 @@ async function main() {
     };
 
     const authService = new AuthService(mockPrisma, jwtService, config);
-    const validToken = jwtService.sign(
-      { sub: 'owner-id', email: 'owner@aiva.local', type: 'access' },
-      { secret: jwtSecret },
-    );
+    const validToken = signAccess('banned-phone');
 
     const guard = new DeviceAuthGuard(authService);
     const mockContext: ExecutionContext = {
@@ -227,10 +241,7 @@ async function main() {
   await runTest('6. DeviceAuthGuard rejects requests missing x-device-id header with 403 Forbidden', async () => {
     const mockPrisma: any = {};
     const authService = new AuthService(mockPrisma, jwtService, config);
-    const validToken = jwtService.sign(
-      { sub: 'owner-id', email: 'owner@aiva.local', type: 'access' },
-      { secret: jwtSecret },
-    );
+    const validToken = signAccess('some-device');
 
     const guard = new DeviceAuthGuard(authService);
     const mockContext: ExecutionContext = {
@@ -269,10 +280,7 @@ async function main() {
     };
 
     const authService = new AuthService(mockPrisma, jwtService, config);
-    const validToken = jwtService.sign(
-      { sub: 'owner-id', email: 'owner@aiva.local', type: 'access' },
-      { secret: jwtSecret },
-    );
+    const validToken = signAccess('trusted-windows-desktop');
 
     const guard = new DeviceAuthGuard(authService);
     const mockReq: any = {
@@ -291,6 +299,68 @@ async function main() {
     assert(allowed === true, 'Guard should allow request');
     assert(mockReq.user.id === 'owner-id', 'Request user context should be attached');
     assert(mockReq.deviceId === 'trusted-windows-desktop', 'Request device ID should be attached');
+  });
+
+  const ctxFor = (headers: any, req: any = {}): ExecutionContext =>
+    ({ switchToHttp: () => ({ getRequest: () => Object.assign(req, { headers }) }) }) as any;
+  const expectReject = async (fn: () => Promise<any>, label: string) => {
+    let threw = false;
+    try { await fn(); } catch { threw = true; }
+    assert(threw, label);
+  };
+
+  await runTest('9. Guard rejects device impersonation: x-device-id differs from token-bound device', async () => {
+    const authService = new AuthService(devicePrisma(), jwtService, config);
+    const guard = new DeviceAuthGuard(authService);
+    const token = signAccess('dev-1');
+    await expectReject(
+      () => guard.canActivate(ctxFor({ authorization: `Bearer ${token}`, 'x-device-id': 'dev-2' })),
+      'header spoofing must be rejected',
+    );
+  });
+
+  await runTest('10. Access validation rejects refresh tokens, tokens without device binding and tokens without issuer/audience', async () => {
+    const authService = new AuthService(devicePrisma(), jwtService, config);
+    const refreshAsAccess = jwtService.sign(
+      { sub: 'owner-id', type: 'refresh', deviceId: 'dev-1' },
+      { secret: jwtSecret, issuer: 'aiva-backend', audience: 'aiva-clients' },
+    );
+    assert((await authService.validateToken(refreshAsAccess)) === null, 'type=refresh must not be accepted as access');
+    assert((await authService.validateToken(signAccess(undefined))) === null, 'token without deviceId must be rejected');
+    const noClaims = jwtService.sign({ sub: 'owner-id', type: 'access', deviceId: 'dev-1' }, { secret: jwtSecret });
+    assert((await authService.validateToken(noClaims)) === null, 'token without iss/aud must be rejected');
+    const wrongIss = signAccess('dev-1', {}, { issuer: 'evil' });
+    assert((await authService.validateToken(wrongIss)) === null, 'wrong issuer must be rejected');
+    const expired = signAccess('dev-1', {}, { expiresIn: '-10s' });
+    assert((await authService.validateToken(expired)) === null, 'expired token must be rejected');
+    assert((await authService.validateToken(signAccess('dev-1'))) !== null, 'well-formed token must be accepted');
+  });
+
+  await runTest('11. Legacy tokens (no iss/aud) accepted only with explicit AUTH_ALLOW_LEGACY_TOKENS=true', async () => {
+    const legacyCfg = createMockConfig({ JWT_SECRET: jwtSecret, JWT_REFRESH_SECRET: jwtRefreshSecret, AUTH_ALLOW_LEGACY_TOKENS: 'true' });
+    const authService = new AuthService(devicePrisma(), jwtService, legacyCfg);
+    const legacy = jwtService.sign({ sub: 'owner-id', type: 'access', deviceId: 'dev-1' }, { secret: jwtSecret });
+    assert((await authService.validateToken(legacy)) !== null, 'legacy flag should allow migration window');
+    const tokenNoDevice = jwtService.sign({ sub: 'owner-id', type: 'access' }, { secret: jwtSecret });
+    assert((await authService.validateToken(tokenNoDevice)) === null, 'device binding is never optional');
+  });
+
+  await runTest('12. Refresh fails closed: missing device header, other device, access-token-as-refresh, revoked device', async () => {
+    const mockPrisma: any = { ...devicePrisma(), user: { findUnique: async () => ({ id: 'owner-id', email: 'owner@aiva.local' }) } };
+    const authService = new AuthService(mockPrisma, jwtService, config);
+    const pair = await (authService as any).generateTokens('owner-id', 'owner@aiva.local', 'dev-1');
+    await expectReject(() => authService.refreshToken(pair.refreshToken), 'refresh without device header must fail');
+    await expectReject(() => authService.refreshToken(pair.refreshToken, 'dev-2'), 'refresh from a different device must fail');
+    await expectReject(() => authService.refreshToken(pair.accessToken, 'dev-1'), 'access token must not work as refresh token');
+    const revoked = new AuthService({ ...devicePrisma(true), user: mockPrisma.user } as any, jwtService, config);
+    await expectReject(() => revoked.refreshToken(pair.refreshToken, 'dev-1'), 'revoked device must not refresh');
+    const ok = await authService.refreshToken(pair.refreshToken, 'dev-1');
+    assert(!!ok.accessToken, 'bound device may refresh');
+  });
+
+  await runTest('13. Token issuance refuses to mint tokens without a device identity', async () => {
+    const authService = new AuthService(devicePrisma(), jwtService, config);
+    await expectReject(() => (authService as any).generateTokens('owner-id', 'owner@aiva.local'), 'must require deviceId');
   });
 
   // Test 8: Feature Controllers pass authenticated req.user.id (not hardcoded user-id)
