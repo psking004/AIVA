@@ -58,7 +58,11 @@ export class ComputeSchedulerService {
       }
     }
 
-    const activeNodes = this.nodeService.listNodes().filter((n) => this.nodeService.isNodeAvailable(n.deviceId));
+    // A node is only eligible for Ollama work if it is available AND actually advertises
+    // at least one model. Never invent a model name for a node that did not report one.
+    const activeNodes = this.nodeService
+      .listNodes()
+      .filter((n) => this.nodeService.isNodeAvailable(n.deviceId) && (n.models?.length ?? 0) > 0);
     
     // Capability-based peer matching (prefer AI_POWER_NODE / CUDA for heavy tasks, CPU_LOCAL_NODE for lighter tasks)
     const powerNode = activeNodes.find(
@@ -80,7 +84,7 @@ export class ComputeSchedulerService {
           targetDeviceId: powerNode.deviceId,
           nodeRole: powerNode.nodeRole,
           provider: 'ollama',
-          model: powerNode.models?.[0] || 'qwen3.5:latest',
+          model: powerNode.models![0]!,
           routingReason: 'Privacy policy: Private workload routed to local AI Power Node.',
           isRemote: request.sourceDeviceId !== powerNode.deviceId,
           estimatedCost: 0,
@@ -94,7 +98,7 @@ export class ComputeSchedulerService {
           targetDeviceId: cpuNode.deviceId,
           nodeRole: cpuNode.nodeRole,
           provider: 'ollama',
-          model: cpuNode.models?.[0] || 'qwen3.5:latest',
+          model: cpuNode.models![0]!,
           routingReason: 'Privacy policy: Private workload routed to local CPU Node.',
           isRemote: request.sourceDeviceId !== cpuNode.deviceId,
           estimatedCost: 0,
@@ -126,7 +130,7 @@ export class ComputeSchedulerService {
           targetDeviceId: powerNode.deviceId,
           nodeRole: powerNode.nodeRole,
           provider: 'ollama',
-          model: powerNode.models?.[0] || 'qwen3.5:latest',
+          model: powerNode.models![0]!,
           routingReason: `${powerNode.nodeId} selected for explicit LOCAL_LLM capability.`,
           isRemote: request.sourceDeviceId !== powerNode.deviceId,
           estimatedCost: 0,
@@ -141,7 +145,7 @@ export class ComputeSchedulerService {
           targetDeviceId: cpuNode.deviceId,
           nodeRole: cpuNode.nodeRole,
           provider: 'ollama',
-          model: cpuNode.models?.[0] || 'qwen3:4b',
+          model: cpuNode.models![0]!,
           routingReason: `${cpuNode.nodeId} selected for explicit LOCAL_LLM capability.`,
           isRemote: request.sourceDeviceId !== cpuNode.deviceId,
           estimatedCost: 0,
@@ -163,7 +167,7 @@ export class ComputeSchedulerService {
           targetDeviceId: powerNode.deviceId,
           nodeRole: powerNode.nodeRole,
           provider: 'ollama',
-          model: powerNode.models?.[0] || 'qwen3.5:latest',
+          model: powerNode.models![0]!,
           routingReason: `Idle Resource Harvesting: Android heavy workload offloaded to underutilized ${powerNode.nodeId} (${powerNode.gpu?.deviceName || 'GPU'}).`,
           isRemote: true,
           estimatedCost: 0,
@@ -214,7 +218,7 @@ export class ComputeSchedulerService {
           targetDeviceId: powerNode.deviceId,
           nodeRole: powerNode.nodeRole,
           provider: 'ollama',
-          model: powerNode.models?.[0] || 'qwen3.5:latest',
+          model: powerNode.models![0]!,
           routingReason: `${powerNode.nodeId} (${powerNode.gpu?.deviceName || 'GPU'}) available for heavy inference.`,
           isRemote: request.sourceDeviceType === 'web' || request.sourceDeviceId !== powerNode.deviceId,
           estimatedCost: 0,
@@ -230,7 +234,7 @@ export class ComputeSchedulerService {
         targetDeviceId: cpuNode.deviceId,
         nodeRole: cpuNode.nodeRole,
         provider: 'ollama',
-        model: cpuNode.models?.[0] || 'qwen3.5:latest',
+        model: cpuNode.models![0]!,
         routingReason: `${cpuNode.nodeId} CPU Local Node available for lightweight task.`,
         isRemote: request.sourceDeviceId !== cpuNode.deviceId,
         estimatedCost: 0,

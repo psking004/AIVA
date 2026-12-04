@@ -134,6 +134,10 @@ export default function MobileHomeScreen() {
   useEffect(() => {
     if (Platform.OS === 'android') {
       resolveGatewayUrl().then(async (gwUrl) => {
+        if (!gwUrl) {
+          console.log('[AIVA Node] No task gateway reachable; Android runs standalone via cloud backend.');
+          return;
+        }
         try {
           const status = await androidNodeIdentityService.getPublicStatus();
           if (status?.registration_state !== 'REGISTERED') {

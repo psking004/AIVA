@@ -1,109 +1,101 @@
 /**
- * AIVA Fabric Subnet Auto-Discovery & Host Resolution Helper
- * 
- * Automatically resolves PC-B (:5050) across active subnets, Wi-Fi shifts,
- * and hotspot IP ranges (e.g. 10.16.177.x, 10.84.73.x, 192.168.1.x, 192.168.43.x).
+ * AIVA Fabric Host Resolution Helper
+ *
+ * Resolves the PC-B voice daemon (:5050) and the task gateway (:5051) without
+ * hardcoded LAN addresses. Candidates come from configuration only:
+ *
+ *   EXPO_PUBLIC_AIVA_PCB_URL        e.g. http://pc-b.local:5050
+ *   EXPO_PUBLIC_AIVA_GATEWAY_URL    e.g. http://pc-b.local:5051
+ *   EXPO_PUBLIC_AIVA_PCB_CANDIDATES / EXPO_PUBLIC_AIVA_GATEWAY_CANDIDATES
+ *                                   comma-separated extra base URLs
+ *
+ * plus the last URL that actually answered /health in this session.
+ *
+ * When nothing answers, the resolvers return an empty string. Callers must
+ * treat '' as "node unreachable" and fall back to the cloud backend
+ * (/ai/chat -> Gemini). Android never falls back to localhost Ollama.
  */
 
-const KNOWN_PCB_CANDIDATES = [
-  'http://10.168.140.59:5050',
-  'http://10.16.177.59:5050',
-  'http://10.84.73.59:5050',
-  'http://192.168.1.59:5050',
-  'http://192.168.43.59:5050',
-  'http://127.0.0.1:5050'
-];
+declare const process: any;
 
-const KNOWN_GATEWAY_CANDIDATES = [
-  'http://10.168.140.59:5051',
-  'http://10.16.177.59:5051',
-  'http://10.84.73.59:5051',
-  'http://192.168.1.59:5051',
-  'http://192.168.43.59:5051',
-  'http://127.0.0.1:5051'
-];
+const env = (name: string): string =>
+  (typeof process !== 'undefined' && process.env && process.env[name]) || '';
 
-let cachedPcbBaseUrl: string | null = 'http://10.168.140.59:5050';
-let cachedGatewayUrl: string | null = 'http://10.168.140.59:5051';
+const parseList = (raw: string): string[] =>
+  raw
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter((s) => /^https?:\/\//i.test(s));
 
-export async function resolvePcbBaseUrl(forceRefresh = false): Promise<string> {
-  if (cachedPcbBaseUrl && !forceRefresh) {
-    return cachedPcbBaseUrl;
-  }
+function candidatesFor(primaryEnv: string, listEnv: string, lastGood: string | null): string[] {
+  const out: string[] = [];
+  if (lastGood) out.push(lastGood);
+  const primary = env(primaryEnv).trim().replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(primary)) out.push(primary);
+  out.push(...parseList(env(listEnv)));
+  return Array.from(new Set(out));
+}
 
-  // Probe candidates with low-latency abort signal (800ms)
-  const probeCandidate = async (base: string): Promise<string | null> => {
-    try {
-      const controller = new AbortController();
-      const id = setTimeout(() => controller.abort(), 800);
-      const res = await fetch(`${base}/health`, { signal: controller.signal });
-      clearTimeout(id);
-      if (res.ok) {
-        return base;
-      }
-    } catch (_e) {}
-    return null;
-  };
+let cachedPcbBaseUrl: string | null = null;
+let cachedGatewayUrl: string | null = null;
 
+async function probe(base: string, timeoutMs = 1500): Promise<string | null> {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const winner = await Promise.any(
-      KNOWN_PCB_CANDIDATES.map((cand) =>
-        probeCandidate(cand).then((res) => {
-          if (!res) throw new Error('Not reachable');
-          return res;
+    const res = await fetch(`${base}/health`, { signal: controller.signal });
+    if (res.ok) return base;
+  } catch (_e) {
+    // unreachable
+  } finally {
+    clearTimeout(id);
+  }
+  return null;
+}
+
+async function resolveFirst(candidates: string[]): Promise<string> {
+  if (candidates.length === 0) return '';
+  try {
+    return await Promise.any(
+      candidates.map((c) =>
+        probe(c).then((r) => {
+          if (!r) throw new Error('unreachable');
+          return r;
         })
       )
     );
-    cachedPcbBaseUrl = winner;
-    console.log(`[Fabric Discovery] Resolved PC-B active host: ${winner}`);
-    return winner;
   } catch (_e) {
-    // Default to current active subnet host if discovery probes exhaust
-    const fallback = 'http://10.16.177.59:5050';
-    cachedPcbBaseUrl = fallback;
-    return fallback;
+    return '';
   }
+}
+
+export async function resolvePcbBaseUrl(forceRefresh = false): Promise<string> {
+  if (cachedPcbBaseUrl && !forceRefresh) return cachedPcbBaseUrl;
+  const winner = await resolveFirst(
+    candidatesFor('EXPO_PUBLIC_AIVA_PCB_URL', 'EXPO_PUBLIC_AIVA_PCB_CANDIDATES', cachedPcbBaseUrl)
+  );
+  cachedPcbBaseUrl = winner || null;
+  if (winner) console.log(`[Fabric Discovery] PC-B reachable: ${winner}`);
+  return winner;
 }
 
 export function getCachedPcbBaseUrl(): string {
-  return cachedPcbBaseUrl || 'http://10.168.140.59:5050';
+  return cachedPcbBaseUrl || '';
 }
 
 export async function resolveGatewayUrl(forceRefresh = false): Promise<string> {
-  if (cachedGatewayUrl && !forceRefresh) {
-    return cachedGatewayUrl;
-  }
-  const probeCandidate = async (base: string): Promise<string | null> => {
-    try {
-      const controller = new AbortController();
-      const id = setTimeout(() => controller.abort(), 800);
-      const res = await fetch(`${base}/health`, { signal: controller.signal });
-      clearTimeout(id);
-      if (res.ok) {
-        return base;
-      }
-    } catch (_e) {}
-    return null;
-  };
-
-  try {
-    const winner = await Promise.any(
-      KNOWN_GATEWAY_CANDIDATES.map((cand) =>
-        probeCandidate(cand).then((res) => {
-          if (!res) throw new Error('Not reachable');
-          return res;
-        })
-      )
-    );
-    cachedGatewayUrl = winner;
-    return winner;
-  } catch (_e) {
-    const fallback = 'http://10.168.140.59:5051';
-    cachedGatewayUrl = fallback;
-    return fallback;
-  }
+  if (cachedGatewayUrl && !forceRefresh) return cachedGatewayUrl;
+  const winner = await resolveFirst(
+    candidatesFor(
+      'EXPO_PUBLIC_AIVA_GATEWAY_URL',
+      'EXPO_PUBLIC_AIVA_GATEWAY_CANDIDATES',
+      cachedGatewayUrl
+    )
+  );
+  cachedGatewayUrl = winner || null;
+  return winner;
 }
 
 export function getCachedGatewayUrl(): string {
-  return cachedGatewayUrl || 'http://10.168.140.59:5051';
+  return cachedGatewayUrl || '';
 }

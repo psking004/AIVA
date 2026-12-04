@@ -24,13 +24,14 @@ export const DEFAULT_AIVA_URL =
 // Persistent Device Identifier for Android Client (iQOO Neo 10)
 export const DEFAULT_DEVICE_ID = 'device_android_iqoo_neo_10';
 
-export const INITIAL_ACCESS_TOKEN =
-  (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_AIVA_ACCESS_TOKEN) ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzZGFjZmI2YS0wNzQ5LTQxMDAtYjFhMy1iYjIwNTU4ZDI1MjIiLCJlbWFpbCI6ImJoYXJhdGhpcGExOTgxQGdtYWlsLmNvbSIsImRldmljZUlkIjoiZGV2aWNlX2FuZHJvaWRfaXFvb19uZW9fMTAiLCJ0eXBlIjoiYWNjZXNzIiwiaWF0IjoxNzk0MDMzMTg4LCJleHAiOjE3OTQwMzY3ODh9.h0g_vHCwF77ZuHHYHuxvEVx1kiWFdj_SLR27kitFG3c';
+// SECURITY: no credentials are embedded in source. Tokens come only from the
+// native secure store (persisted after login/device registration) or, for
+// developer builds, from EXPO_PUBLIC_* env vars that are never committed.
+export const INITIAL_ACCESS_TOKEN: string | null =
+  (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_AIVA_ACCESS_TOKEN) || null;
 
-export const INITIAL_REFRESH_TOKEN =
-  (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_AIVA_REFRESH_TOKEN) ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzZGFjZmI2YS0wNzQ5LTQxMDAtYjFhMy1iYjIwNTU4ZDI1MjIiLCJlbWFpbCI6ImJoYXJhdGhpcGExOTgxQGdtYWlsLmNvbSIsImRldmljZUlkIjoiZGV2aWNlX2FuZHJvaWRfaXFvb19uZW9fMTAiLCJ0eXBlIjoicmVmcmVzaCIsImlhdCI6MTc5NDAzMzE4OCwiZXhwIjoxNzk2NjI1MTg4fQ.e2-6KVrG-zSKSRyhrzH0RmbKwEG93KW7W7Bh4BDigbI';
+export const INITIAL_REFRESH_TOKEN: string | null =
+  (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_AIVA_REFRESH_TOKEN) || null;
 
 class AivaApiClient {
   private client: AxiosInstance;
