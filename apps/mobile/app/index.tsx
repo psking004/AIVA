@@ -37,6 +37,7 @@ import { AivaMobileFace } from '../src/components/aiva-mobile-face';
 import { ContextualSheet } from '../src/components/contextual-sheet';
 import { wakeWordService } from '../src/services/wakeword/wake-word.service';
 import { aivaClient } from '../src/services/api/aiva-client';
+import { AivaLoginScreen } from '../src/components/aiva-login-screen';
 import { aivaVoiceService, VoiceState } from '../src/services/voice/voice.service';
 import { resolvePcbBaseUrl } from '../src/services/remote/fabric-discovery';
 import {
@@ -130,6 +131,17 @@ export default function MobileHomeScreen() {
 
   // Local user approval state for incoming L2 tasks
   const [approvalRequest, setApprovalRequest] = useState<L2ApprovalRequest | null>(null);
+
+  // Authentication gate: fail closed until the Keystore vault yields credentials or the owner signs in.
+  const [authState, setAuthState] = useState<'checking' | 'signed_in' | 'signed_out'>('checking');
+  useEffect(() => {
+    const unsubscribe = aivaClient.onAuthChange((signedIn) => setAuthState(signedIn ? 'signed_in' : 'signed_out'));
+    aivaClient
+      .loadTokensFromDisk()
+      .then((hasTokens) => setAuthState(hasTokens ? 'signed_in' : 'signed_out'))
+      .catch(() => setAuthState('signed_out'));
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     if (Platform.OS === 'android') {
@@ -1072,6 +1084,13 @@ export default function MobileHomeScreen() {
 
   const isDormant = presenceState === 'DORMANT' && !sessionActive && voiceState !== 'SPEAKING' && voiceState !== 'LISTENING' && voiceState !== 'PROCESSING';
   const isAvatarVisible = sessionActive || presenceState === 'ACTIVE' || voiceState === 'SPEAKING' || voiceState === 'LISTENING' || voiceState === 'PROCESSING';
+
+  if (authState === 'checking') {
+    return <SafeAreaView style={styles.container} />;
+  }
+  if (authState === 'signed_out') {
+    return <AivaLoginScreen />;
+  }
 
   return (
     <SafeAreaView style={styles.container}>

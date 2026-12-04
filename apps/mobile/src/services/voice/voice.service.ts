@@ -475,6 +475,18 @@ class AivaVoiceService {
     return false;
   }
 
+  async clearTokens(): Promise<boolean> {
+    if (Platform.OS === 'android' && AivaVoiceModule?.clearTokens) {
+      try {
+        await AivaVoiceModule.clearTokens();
+        return true;
+      } catch (_e) {
+        return false;
+      }
+    }
+    return false;
+  }
+
   async getStoredTokens(): Promise<{ accessToken: string | null; refreshToken: string | null }> {
     if (Platform.OS === 'android' && AivaVoiceModule?.getStoredTokens) {
       try {

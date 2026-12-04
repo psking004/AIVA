@@ -24,19 +24,14 @@ export const DEFAULT_AIVA_URL =
 // Persistent Device Identifier for Android Client (iQOO Neo 10)
 export const DEFAULT_DEVICE_ID = 'device_android_iqoo_neo_10';
 
-// SECURITY: no credentials are embedded in source. Tokens come only from the
-// native secure store (persisted after login/device registration) or, for
-// developer builds, from EXPO_PUBLIC_* env vars that are never committed.
-export const INITIAL_ACCESS_TOKEN: string | null =
-  (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_AIVA_ACCESS_TOKEN) || null;
-
-export const INITIAL_REFRESH_TOKEN: string | null =
-  (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_AIVA_REFRESH_TOKEN) || null;
+// SECURITY: no credentials exist in source or in EXPO_PUBLIC_* variables (those are bundled into the
+// APK and are readable by anyone). Tokens are obtained only through login() and persisted only in the
+// Android Keystore-backed vault via the native module.
 
 class AivaApiClient {
   private client: AxiosInstance;
-  private accessToken: string | null = INITIAL_ACCESS_TOKEN;
-  private refreshToken: string | null = INITIAL_REFRESH_TOKEN;
+  private accessToken: string | null = null;
+  private refreshToken: string | null = null;
   private deviceId: string = DEFAULT_DEVICE_ID;
   private baseUrl: string = DEFAULT_AIVA_URL;
   private isInitialized = false;
@@ -97,7 +92,12 @@ class AivaApiClient {
               return this.client(originalRequest);
             }
           } catch (refreshErr: any) {
-            console.warn('[AIVA Client] Automatic token refresh failed:', refreshErr.message);
+            console.warn('[AIVA Client] Automatic token refresh failed (HTTP ' + (refreshErr?.response?.status ?? 'network') + ')');
+            // Revoked/invalid credentials: wipe them and fail closed. Network errors keep the tokens.
+            const st = refreshErr?.response?.status;
+            if (st === 401 || st === 403) {
+              await this.clearSession();
+            }
           }
         }
         return Promise.reject(error);
@@ -119,10 +119,8 @@ class AivaApiClient {
         if (stored.refreshToken) this.refreshToken = stored.refreshToken;
         console.log('[AIVA Client] Loaded stored credentials from native sandbox.');
         this.isInitialized = true;
+        this.notifyAuth();
         return true;
-      } else if (this.accessToken && this.refreshToken) {
-        // First boot: Persist initial seeds into native sandbox
-        await this.persistTokensToDisk();
       }
     } catch (err: any) {
       console.warn('[AIVA Client] Error reading tokens from native sandbox:', err.message);
@@ -145,6 +143,39 @@ class AivaApiClient {
     }
   }
 
+  private authListeners = new Set<(signedIn: boolean) => void>();
+
+  /** Subscribe to sign-in/sign-out transitions (e.g. to show the login screen). */
+  onAuthChange(cb: (signedIn: boolean) => void): () => void {
+    this.authListeners.add(cb);
+    return () => this.authListeners.delete(cb);
+  }
+
+  private notifyAuth() {
+    const signedIn = Boolean(this.accessToken);
+    this.authListeners.forEach((cb) => {
+      try { cb(signedIn); } catch (_e) { /* listener errors must not break auth */ }
+    });
+  }
+
+  /** Wipe in-memory and persisted credentials. */
+  async clearSession(): Promise<void> {
+    this.accessToken = null;
+    this.refreshToken = null;
+    try {
+      await aivaVoiceService.clearTokens();
+    } catch (_e) { /* best effort */ }
+    this.notifyAuth();
+  }
+
+  /** Server-side logout (best effort) followed by local credential wipe. */
+  async logout(): Promise<void> {
+    try {
+      if (this.accessToken) await this.client.post('/auth/logout', {}, { timeout: 5000 });
+    } catch (_e) { /* still wipe locally */ }
+    await this.clearSession();
+  }
+
   setBaseUrl(url: string) {
     this.baseUrl = url.replace(/\/+$/, '');
     this.client.defaults.baseURL = this.baseUrl;
@@ -158,6 +189,7 @@ class AivaApiClient {
     this.accessToken = accessToken;
     if (refreshToken) this.refreshToken = refreshToken;
     await this.persistTokensToDisk();
+    this.notifyAuth();
   }
 
   getTokens(): { accessToken: string | null; refreshToken: string | null } {
@@ -204,7 +236,11 @@ class AivaApiClient {
         return true;
       }
     } catch (e: any) {
-      console.warn('[AIVA Client] Proactive refresh error:', e.message);
+      console.warn('[AIVA Client] Proactive refresh error (HTTP ' + (e?.response?.status ?? 'network') + ')');
+      const st = e?.response?.status;
+      if (st === 401 || st === 403) {
+        await this.clearSession();
+      }
     }
     return false;
   }
@@ -267,6 +303,17 @@ class AivaApiClient {
   async sendChatMessage(message: string, conversationId?: string) {
     const t0 = Date.now();
     const requestId = `req_mob_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    if (!this.accessToken) {
+      // Fail closed: never send an unauthenticated chat request.
+      return {
+        success: false,
+        authRequired: true,
+        status: 401,
+        latencyMs: 0,
+        requestId,
+        response: 'Please sign in to AIVA first.',
+      };
+    }
     try {
       const response = await this.client.post(
         '/ai/chat',
@@ -407,13 +454,15 @@ class AivaApiClient {
   async probeLanPeer(ip: string, port: number = 10000): Promise<{ isReachable: boolean; latencyMs: number; error?: string }> {
     const t0 = Date.now();
     try {
-      await axios.get(`http://${ip}:${port}/ai/fabric/lan/ping`, {
+      // Never send the user's bearer token to an unverified LAN host. Reachability only:
+      // any HTTP answer below 500 (including 401 from the auth guard) proves the node is listening.
+      const res = await axios.get(`http://${ip}:${port}/ai/fabric/lan/ping`, {
         timeout: 1500,
-        headers: {
-          Authorization: `Bearer ${this.accessToken}`,
-          'x-device-id': this.deviceId,
-        },
+        validateStatus: () => true,
       });
+      if (res.status >= 500) {
+        return { isReachable: false, latencyMs: Date.now() - t0, error: `HTTP ${res.status}` };
+      }
       return { isReachable: true, latencyMs: Date.now() - t0 };
     } catch (err: any) {
       return { isReachable: false, latencyMs: Date.now() - t0, error: err.message };

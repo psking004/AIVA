@@ -1549,33 +1549,56 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
         promise.resolve(map)
     }
 
+    // Auth tokens live ONLY in the AndroidKeyStore-backed AES-256-GCM vault
+    // (AndroidKeyStoreManager). They are never written to plain SharedPreferences and never logged.
+    private val tokenVault by lazy { com.aiva.personal.ai.node.AndroidKeyStoreManager(reactContext) }
+
+    private fun purgeLegacyPlaintextTokens() {
+        try {
+            reactContext.getSharedPreferences("aiva_auth_prefs", Context.MODE_PRIVATE)
+                .edit().remove("access_token").remove("refresh_token").apply()
+        } catch (_: Exception) {
+        }
+    }
+
     @ReactMethod
     fun saveTokens(accessToken: String, refreshToken: String, promise: Promise) {
         try {
-            val prefs = reactContext.getSharedPreferences("aiva_auth_prefs", Context.MODE_PRIVATE)
-            prefs.edit()
-                .putString("access_token", accessToken)
-                .putString("refresh_token", refreshToken)
-                .apply()
+            tokenVault.storeSecret("auth_access_token", accessToken)
+            tokenVault.storeSecret("auth_refresh_token", refreshToken)
+            purgeLegacyPlaintextTokens()
             promise.resolve(true)
         } catch (e: Exception) {
-            promise.reject("STORAGE_ERROR", e.message)
+            // Fail closed: never fall back to plaintext storage.
+            promise.reject("STORAGE_ERROR", "Secure token storage unavailable")
         }
     }
 
     @ReactMethod
     fun getStoredTokens(promise: Promise) {
         try {
-            val prefs = reactContext.getSharedPreferences("aiva_auth_prefs", Context.MODE_PRIVATE)
-            val accessToken = prefs.getString("access_token", null)
-            val refreshToken = prefs.getString("refresh_token", null)
+            // Legacy plaintext tokens are discarded, not migrated: they may be exposed/revoked
+            // and the user must authenticate again.
+            purgeLegacyPlaintextTokens()
             val map = Arguments.createMap().apply {
-                putString("accessToken", accessToken)
-                putString("refreshToken", refreshToken)
+                putString("accessToken", tokenVault.getSecret("auth_access_token"))
+                putString("refreshToken", tokenVault.getSecret("auth_refresh_token"))
             }
             promise.resolve(map)
         } catch (e: Exception) {
-            promise.reject("STORAGE_ERROR", e.message)
+            promise.reject("STORAGE_ERROR", "Secure token storage unavailable")
+        }
+    }
+
+    @ReactMethod
+    fun clearTokens(promise: Promise) {
+        try {
+            tokenVault.removeSecret("auth_access_token")
+            tokenVault.removeSecret("auth_refresh_token")
+            purgeLegacyPlaintextTokens()
+            promise.resolve(true)
+        } catch (e: Exception) {
+            promise.reject("STORAGE_ERROR", "Secure token storage unavailable")
         }
     }
 
