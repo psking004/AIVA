@@ -68,6 +68,15 @@ function getWakeTelemetry() {
   return { ...telemetry };
 }
 
+function resetWakeTelemetry() {
+  telemetry = {
+    totalEvaluations: 0,
+    accepted: 0,
+    rejected: 0,
+    lastEventTime: 0,
+  };
+}
+
 function evaluateWakeWord(candidate) {
   if (typeof candidate === 'string') return ALLOWED_WAKE_PHRASES.has(normalizeKeyword(candidate));
   if (!candidate) return false;
@@ -82,6 +91,7 @@ module.exports = {
   isValidWakeEvent,
   shouldResumeWakeListener,
   getWakeTelemetry,
+  resetWakeTelemetry,
   ALLOWED_WAKE_PHRASES,
   MIN_WAKE_CONFIDENCE,
   ACOUSTIC_SETTLING_WINDOW_MS,

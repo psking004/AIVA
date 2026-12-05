@@ -2,7 +2,7 @@
  * Regression: fabric endpoints must bind node identity to the token-verified device
  * (req.deviceId), never to a client-supplied body field.
  */
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { AIController } from './ai.controller';
 import { ComputeNodeService } from './nodes/compute-node.service';
 
@@ -99,6 +99,58 @@ async function rejects(fn: () => Promise<any>): Promise<boolean> {
     await c.registerNode({ deviceId: 'dev-a' } as any, reg('dev-a', 'PC-A'));
     await c.updateTelemetry({ deviceId: 'dev-a' } as any, { nodeId: 'PC-A', cpuUtilizationPercent: 33 });
     assert(nodes.getNode('dev-a')!.cpu.utilizationPercent === 33, 'own telemetry should apply');
+  });
+
+  await test('remote/execute rejects spoofed sourceDeviceId and binds to req.deviceId', async () => {
+    let capturedSource: string | undefined;
+    const remoteAgentMock = {
+      executeRemoteCapability: async (req: any) => {
+        capturedSource = req.sourceDeviceId;
+        return { status: 'SUCCEEDED', requestId: req.requestId };
+      },
+    };
+    const nodes = new ComputeNodeService();
+    const c = new AIController({} as any, {} as any, {} as any, nodes, {} as any, remoteAgentMock as any, {} as any);
+
+    assert(
+      await rejects(() =>
+        c.executeRemoteCapability(
+          { deviceId: 'dev-a' } as any,
+          { sourceDeviceId: 'dev-b', targetNodeId: 'PC-A', capability: 'SYSTEM_INFO' } as any
+        )
+      ),
+      'spoofing sourceDeviceId must be rejected with ForbiddenException'
+    );
+
+    await c.executeRemoteCapability(
+      { deviceId: 'dev-a' } as any,
+      { targetNodeId: 'PC-A', capability: 'SYSTEM_INFO', requestId: 'r1' } as any
+    );
+    assert(capturedSource === 'dev-a', `expected sourceDeviceId bound to dev-a, got ${capturedSource}`);
+  });
+
+  await test('fabric/work/poll ignores unverified x-device-id header and throws ForbiddenException', async () => {
+    const { c } = controller();
+    let threwForbidden = false;
+    try {
+      await c.pollFabricWork({ headers: { 'x-device-id': 'dev-a' } } as any, { nodeId: 'PC-A' });
+    } catch (e) {
+      threwForbidden = e instanceof ForbiddenException;
+    }
+    assert(threwForbidden, 'pollFabricWork without req.deviceId must throw ForbiddenException');
+  });
+
+  await test('fabric/lan/probe rejects non-LAN / cloud-metadata SSRF targets', async () => {
+    const { c } = controller();
+    for (const targetIp of ['169.254.169.254', '8.8.8.8', 'localhost']) {
+      let threwBadReq = false;
+      try {
+        await c.probePeer({ targetIp, targetPort: 80 });
+      } catch (e) {
+        threwBadReq = e instanceof BadRequestException;
+      }
+      assert(threwBadReq, `probePeer must reject non-LAN IP ${targetIp} with BadRequestException`);
+    }
   });
 
   console.log(`\nTOTAL: ${total} | PASSED: ${passed} | FAILED: ${total - passed}`);

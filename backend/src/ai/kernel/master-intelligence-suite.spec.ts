@@ -275,6 +275,7 @@ async function runMasterIntelligenceSuite() {
       memory: { totalGb: 16, availableGb: 10, ramUsedGb: 6 },
       gpu: { hasCuda: false, deviceCount: 0, deviceName: 'Intel Iris', vramMb: 0, utilizationPercent: 0 },
       models: ['qwen3:4b'],
+      benchmark: { model: 'qwen3:4b', tokensPerSecond: 8, measuredAt: Date.now() },
       ttsEngines: ['kokoro'],
       capabilities: ['LOCAL_LLM', 'CPU_INFERENCE'],
       status: 'ONLINE',

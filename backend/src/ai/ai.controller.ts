@@ -12,6 +12,7 @@ import {
   Res,
   Optional,
   ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { AIVAService } from './aiva.service';
@@ -249,8 +250,20 @@ export class AIController {
       timeoutMs?: number;
     },
   ) {
-    const port = body.targetPort || 10000;
-    const timeout = body.timeoutMs || 1500;
+    const ip = typeof body?.targetIp === 'string' ? body.targetIp.trim() : '';
+    const isPrivateLanIp =
+      /^127\.0\.0\.1$/.test(ip) ||
+      /^10\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/.test(ip) ||
+      /^192\.168\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/.test(ip) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/.test(ip);
+    if (!isPrivateLanIp) {
+      throw new BadRequestException('targetIp must be a private LAN IPv4 address');
+    }
+    const port = body.targetPort ?? 10000;
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new BadRequestException('targetPort must be an integer between 1 and 65535');
+    }
+    const timeout = Math.min(Math.max(Number(body.timeoutMs) || 1500, 100), 5000);
     const t0 = Date.now();
 
     return new Promise((resolve) => {
@@ -354,26 +367,24 @@ export class AIController {
       nodeId: 'PC-A' | 'PC-B' | 'ANDROID' | 'CLOUD';
     },
   ) {
-    const deviceId =
-      req.deviceId ||
-      req.headers?.['x-device-id'];
+    const deviceId = req.deviceId;
 
     if (!deviceId) {
-      throw new Error('Authenticated device ID is required');
+      throw new ForbiddenException('Authenticated device ID is required');
     }
 
     if (!body?.nodeId) {
-      throw new Error('nodeId is required');
+      throw new BadRequestException('nodeId is required');
     }
 
     const node = this.computeNodeService.getNode(deviceId);
 
     if (!node) {
-      throw new Error('Device is not registered with the compute fabric');
+      throw new ForbiddenException('Device is not registered with the compute fabric');
     }
 
     if (node.nodeId !== body.nodeId) {
-      throw new Error('Authenticated device/node mismatch');
+      throw new ForbiddenException('Authenticated device/node mismatch');
     }
 
     if (node.status !== 'ONLINE') {
@@ -413,16 +424,14 @@ export class AIController {
       };
     },
   ) {
-    const deviceId =
-      req.deviceId ||
-      req.headers?.['x-device-id'];
+    const deviceId = req.deviceId;
 
     if (!deviceId) {
-      throw new Error('Authenticated device ID is required');
+      throw new ForbiddenException('Authenticated device ID is required');
     }
 
     if (!body?.requestId) {
-      throw new Error('requestId is required');
+      throw new BadRequestException('requestId is required');
     }
 
     const work = this.fabricDispatch.completeWork(
@@ -452,16 +461,14 @@ export class AIController {
       error: string;
     },
   ) {
-    const deviceId =
-      req.deviceId ||
-      req.headers?.['x-device-id'];
+    const deviceId = req.deviceId;
 
     if (!deviceId) {
-      throw new Error('Authenticated device ID is required');
+      throw new ForbiddenException('Authenticated device ID is required');
     }
 
     if (!body?.requestId) {
-      throw new Error('requestId is required');
+      throw new BadRequestException('requestId is required');
     }
 
     const work = this.fabricDispatch.failWork(
@@ -480,7 +487,13 @@ export class AIController {
   }
 
   @Post('remote/execute')
-  async executeRemoteCapability(@Body() body: RemoteExecutionRequest) {
-    return this.remoteAgent.executeRemoteCapability(body);
+  async executeRemoteCapability(@Request() req: any, @Body() body: RemoteExecutionRequest) {
+    if (!req.deviceId || (body?.sourceDeviceId && body.sourceDeviceId !== req.deviceId)) {
+      throw new ForbiddenException('Authenticated device cannot spoof sourceDeviceId');
+    }
+    return this.remoteAgent.executeRemoteCapability({
+      ...body,
+      sourceDeviceId: req.deviceId,
+    });
   }
 }
