@@ -1,6 +1,7 @@
 const fs = require("fs");
 const os = require("os");
 const readline = require("readline");
+const caps = require("./lib/node-capabilities");
 
 const BACKEND =
   process.env.AIVA_BACKEND_URL || "https://aiva-yitg.onrender.com";
@@ -250,9 +251,16 @@ async function authenticated(path, options = {}, tokens = activeTokens) {
   }
 }
 
-function registrationPayload() {
+async function registrationPayload() {
   const totalMemoryGb = os.totalmem() / 1024 / 1024 / 1024;
   const availableMemoryGb = os.freemem() / 1024 / 1024 / 1024;
+
+  // Real capability discovery (no hardcoded models, no assumed CUDA).
+  const models = await caps.discoverOllamaModels();
+  const gpu = caps.detectNvidiaGpu();
+  console.log(
+    `Ollama models: ${models.length ? models.join(", ") : "none"} | GPU: ${gpu.hasCuda ? gpu.deviceName + " " + gpu.vramMb + "MB" : "none detected"}`
+  );
 
   return {
     deviceId: DEVICE_ID,
@@ -274,25 +282,15 @@ function registrationPayload() {
       ),
     },
 
-    gpu: {
-      available: true,
-      vendor: "NVIDIA",
-      model: "NVIDIA GeForce RTX 3050",
-      vramGb: 8,
-    },
+    gpu,
 
-    models: [
-      "qwen3.5:latest",
-      "llama3:latest",
-      "sorc/qwen3.5-claude-4.6-opus-q4:latest",
-    ],
+    models,
 
     ttsEngines: [],
 
     capabilities: [
       "LOCAL_LLM",
-      "GPU_INFERENCE",
-      "CUDA",
+      ...(gpu.hasCuda ? ["GPU_INFERENCE", "CUDA"] : []),
       "REMOTE_CODING",
       "GENERAL_COMPUTE",
     ],
@@ -308,7 +306,7 @@ async function registerFabric(tokens) {
     "/ai/fabric/register",
     {
       method: "POST",
-      body: JSON.stringify(registrationPayload()),
+      body: JSON.stringify(await registrationPayload()),
     },
     tokens
   );

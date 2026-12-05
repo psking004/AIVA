@@ -37,6 +37,8 @@ export interface ComputeNodeRegistration {
     utilizationPercent?: number | undefined;
   };
   models: string[];
+  /** Node-measured inference benchmark. Required for CPU-only nodes to receive local inference. */
+  benchmark?: { model: string; tokensPerSecond: number; measuredAt: number } | undefined;
   ttsEngines: string[];
   capabilities: string[];
   workspaceRoots?: string[] | undefined;
@@ -73,6 +75,7 @@ export class ComputeNodeService {
   public registerNode(node: Omit<ComputeNodeRegistration, 'lastHeartbeat'>): ComputeNodeRegistration {
     const fullNode: ComputeNodeRegistration = {
       ...node,
+      benchmark: this.sanitizeBenchmark(node),
       lastHeartbeat: Date.now(),
     };
 
@@ -83,6 +86,20 @@ export class ComputeNodeService {
     );
 
     return fullNode;
+  }
+
+  /**
+   * A benchmark is only kept if it is well-formed, not from the future, and refers to a model
+   * the node actually advertises. Anything else is dropped (node then counts as "not benchmarked").
+   */
+  private sanitizeBenchmark(node: { benchmark?: any; models?: string[] }) {
+    const b = node.benchmark;
+    if (!b || typeof b !== 'object') return undefined;
+    const tps = Number(b.tokensPerSecond);
+    const at = Number(b.measuredAt);
+    if (!Number.isFinite(tps) || tps <= 0 || !Number.isFinite(at) || at > Date.now() + 60_000) return undefined;
+    if (typeof b.model !== 'string' || !(node.models || []).includes(b.model)) return undefined;
+    return { model: b.model, tokensPerSecond: tps, measuredAt: at };
   }
 
   /**

@@ -74,5 +74,47 @@ test('Android with both PCs offline routes to cloud Gemini, never Ollama', () =>
   assert(d.provider === 'gemini' && d.targetNode === 'CLOUD', `got ${d.provider}/${d.targetNode}`);
 });
 
+
+function pcB(bench?: { model: string; tokensPerSecond: number; measuredAt: number }, models = ['qwen3:4b']) {
+  return {
+    deviceId: 'device_pc_b_test',
+    deviceName: 'pc-b',
+    nodeId: 'PC-B' as const,
+    nodeRole: 'CPU_LOCAL_NODE' as const,
+    cpu: { model: 'i5', cores: 10, utilizationPercent: 10 },
+    memory: { totalGb: 16, availableGb: 10 },
+    gpu: { hasCuda: false, deviceCount: 0, deviceName: 'none', vramMb: 0, utilizationPercent: 0 },
+    models,
+    benchmark: bench,
+    ttsEngines: [],
+    capabilities: ['LIGHT_INFERENCE'],
+    status: 'ONLINE' as const,
+  };
+}
+const light = { type: 'LIGHT_INFERENCE' as const, sourceDeviceId: 'x', sourceDeviceType: 'desktop' as const, privacyLevel: 'STANDARD' as const };
+const route = (b?: any, models?: string[]) => {
+  const ns = new ComputeNodeService();
+  const s = new ComputeSchedulerService(ns, policy, config);
+  ns.registerNode(pcB(b, models));
+  return s.schedule(light);
+};
+
+test('PC-B without a benchmark does not get local inference', () => {
+  assert(route(undefined).targetNode === 'CLOUD', 'must go to cloud');
+});
+test('PC-B with a too-slow benchmark does not get local inference', () => {
+  assert(route({ model: 'qwen3:4b', tokensPerSecond: 1.5, measuredAt: Date.now() }).targetNode === 'CLOUD', 'slow -> cloud');
+});
+test('PC-B with a stale benchmark does not get local inference', () => {
+  assert(route({ model: 'qwen3:4b', tokensPerSecond: 12, measuredAt: Date.now() - 48 * 3600_000 }).targetNode === 'CLOUD', 'stale -> cloud');
+});
+test('PC-B benchmark for a model it does not advertise is discarded', () => {
+  assert(route({ model: 'qwen3:70b', tokensPerSecond: 50, measuredAt: Date.now() }).targetNode === 'CLOUD', 'unadvertised model -> cloud');
+});
+test('PC-B with a fresh passing benchmark gets local inference on the benchmarked model', () => {
+  const d = route({ model: 'qwen3:4b', tokensPerSecond: 9, measuredAt: Date.now() });
+  assert(d.targetNode === 'PC-B' && d.model === 'qwen3:4b', `got ${d.targetNode}/${d.model}`);
+});
+
 console.log(`\nTOTAL: ${total} | PASSED: ${passed} | FAILED: ${total - passed}`);
 if (passed !== total) process.exit(1);

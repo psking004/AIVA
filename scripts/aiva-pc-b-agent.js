@@ -1,6 +1,7 @@
 const fs = require("fs");
 const os = require("os");
 const readline = require("readline");
+const caps = require("./lib/node-capabilities");
 
 const BACKEND =
   process.env.AIVA_BACKEND_URL || "https://aiva-yitg.onrender.com";
@@ -247,9 +248,20 @@ async function authenticated(path, options = {}, tokens) {
   }
 }
 
-function registrationPayload() {
+async function registrationPayload() {
   const totalMemoryGb = os.totalmem() / 1024 / 1024 / 1024;
   const availableMemoryGb = os.freemem() / 1024 / 1024 / 1024;
+
+  // Real capability discovery: advertise only what Ollama actually has installed and
+  // what a real generation benchmark measured on THIS CPU.
+  const models = await caps.discoverOllamaModels();
+  const preferred = process.env.OLLAMA_MODEL && models.includes(process.env.OLLAMA_MODEL) ? process.env.OLLAMA_MODEL : models[0];
+  const benchmark = preferred ? await caps.benchmarkOllamaModel(preferred) : null;
+  console.log(
+    models.length
+      ? `Ollama models: ${models.join(", ")} | benchmark: ${benchmark ? benchmark.tokensPerSecond + " tok/s on " + benchmark.model : "unavailable"}`
+      : "No Ollama models found; PC-B will advertise none and receive no local inference."
+  );
 
   return {
     deviceId: DEVICE_ID,
@@ -280,7 +292,8 @@ function registrationPayload() {
       utilizationPercent: 0,
     },
 
-    models: ["qwen3:4b"],
+    models,
+    ...(benchmark ? { benchmark } : {}),
     ttsEngines: [],
 
     capabilities: [
@@ -301,7 +314,7 @@ async function registerFabric(tokens) {
     "/ai/fabric/register",
     {
       method: "POST",
-      body: JSON.stringify(registrationPayload()),
+      body: JSON.stringify(await registrationPayload()),
     },
     tokens
   );

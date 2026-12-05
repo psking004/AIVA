@@ -68,8 +68,16 @@ export class ComputeSchedulerService {
     const powerNode = activeNodes.find(
       (n) => (n.nodeRole === 'AI_POWER_NODE' || (n.gpu?.hasCuda && (n.gpu?.vramMb ?? 0) >= 4000) || n.nodeId === 'PC-A')
     );
+    // CPU-only nodes receive local inference ONLY with a fresh, passing, node-measured benchmark.
+    // Never treat CPU inference as GPU inference and never assume acceptable performance.
+    const minCpuTps = Number(this.configService.get('CPU_NODE_MIN_TOKENS_PER_SEC', 4)) || 4;
+    const maxBenchAgeMs = (Number(this.configService.get('CPU_NODE_BENCHMARK_MAX_AGE_HOURS', 24)) || 24) * 3600_000;
     const cpuNode = activeNodes.find(
-      (n) => (n.nodeRole === 'CPU_LOCAL_NODE' || n.nodeId === 'PC-B')
+      (n) =>
+        (n.nodeRole === 'CPU_LOCAL_NODE' || n.nodeId === 'PC-B') &&
+        !!n.benchmark &&
+        n.benchmark.tokensPerSecond >= minCpuTps &&
+        Date.now() - n.benchmark.measuredAt <= maxBenchAgeMs,
     );
 
     this.logger.debug(
@@ -98,7 +106,7 @@ export class ComputeSchedulerService {
           targetDeviceId: cpuNode.deviceId,
           nodeRole: cpuNode.nodeRole,
           provider: 'ollama',
-          model: cpuNode.models![0]!,
+          model: cpuNode.benchmark!.model,
           routingReason: 'Privacy policy: Private workload routed to local CPU Node.',
           isRemote: request.sourceDeviceId !== cpuNode.deviceId,
           estimatedCost: 0,
@@ -145,7 +153,7 @@ export class ComputeSchedulerService {
           targetDeviceId: cpuNode.deviceId,
           nodeRole: cpuNode.nodeRole,
           provider: 'ollama',
-          model: cpuNode.models![0]!,
+          model: cpuNode.benchmark!.model,
           routingReason: `${cpuNode.nodeId} selected for explicit LOCAL_LLM capability.`,
           isRemote: request.sourceDeviceId !== cpuNode.deviceId,
           estimatedCost: 0,
@@ -234,7 +242,7 @@ export class ComputeSchedulerService {
         targetDeviceId: cpuNode.deviceId,
         nodeRole: cpuNode.nodeRole,
         provider: 'ollama',
-        model: cpuNode.models![0]!,
+        model: cpuNode.benchmark!.model,
         routingReason: `${cpuNode.nodeId} CPU Local Node available for lightweight task.`,
         isRemote: request.sourceDeviceId !== cpuNode.deviceId,
         estimatedCost: 0,
