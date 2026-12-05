@@ -226,7 +226,38 @@ export class AIVAService {
 
     return response;
   }
+  // Idempotency: a retried request carrying the same client request id (same user) returns the
+  // original result instead of executing again or writing duplicate messages.
+  private readonly inflightChats = new Map<string, { at: number; promise: Promise<AIVAConversationResponse> }>();
+  private static readonly CHAT_DEDUPE_TTL_MS = 5 * 60 * 1000;
+
   async chat(
+    userId: string,
+    message: string,
+    conversationId?: string,
+    metadata?: Parameters<AIVAService['chatOnce']>[3],
+  ): Promise<AIVAConversationResponse> {
+    const rid = metadata?.requestId;
+    if (!rid) return this.chatOnce(userId, message, conversationId, metadata);
+
+    const now = Date.now();
+    for (const [k, v] of this.inflightChats) {
+      if (now - v.at > AIVAService.CHAT_DEDUPE_TTL_MS) this.inflightChats.delete(k);
+    }
+    const key = `${userId}:${rid}`;
+    const existing = this.inflightChats.get(key);
+    if (existing) {
+      this.logger.warn(`[DEDUPE] Duplicate chat request ${rid} suppressed`);
+      return existing.promise;
+    }
+    const promise = this.chatOnce(userId, message, conversationId, metadata);
+    this.inflightChats.set(key, { at: now, promise });
+    // Failures must stay retryable.
+    promise.catch(() => this.inflightChats.delete(key));
+    return promise;
+  }
+
+  private async chatOnce(
     userId: string,
     message: string,
     conversationId?: string,
@@ -285,7 +316,7 @@ export class AIVAService {
         });
 
         return {
-          conversationId: conversationId || 'conv_default',
+          conversationId: conversationId || '',
           response: fastPathResult.response,
           agentType: 'none',
           toolCalls: [{ name: fastPathResult.toolCalled, args: {} }],
@@ -298,6 +329,9 @@ export class AIVAService {
           target: fastPathResult.target,
         };
       }
+
+      // Canonical shared conversation (device-independent). Replaces client-fabricated ids.
+      conversationId = await this.memoryService.resolveConversation(userId, conversationId);
 
       // 1. Write user turn to memory layers
       trace.failure_stage = 'memory_write_user_turn';
@@ -359,7 +393,7 @@ export class AIVAService {
           requiresAgent: true,
           agentType: 'coding',
         };
-        response = await this.handleAgentRouting(userId, message, codingIntent, context, trace);
+        response = await this.handleAgentRouting(userId, message, codingIntent, context, trace, conversationId);
         trace.tool_execution = response.toolCalls?.length > 0 ? 'executed' : 'completed';
       } else {
         // Fallback to legacy intent classifier & agents
@@ -367,7 +401,7 @@ export class AIVAService {
         if (intent.requiresAgent) {
           trace.tool_selected = intent.agentType || 'none';
           trace.failure_stage = `agent_${intent.agentType}`;
-          response = await this.handleAgentRouting(userId, message, intent, context, trace);
+          response = await this.handleAgentRouting(userId, message, intent, context, trace, conversationId);
           trace.tool_execution = response.toolCalls?.length > 0 ? 'executed' : 'completed';
         } else {
           trace.failure_stage = 'direct_model_inference';
@@ -380,6 +414,7 @@ export class AIVAService {
             metadata?.sourceDeviceId,
             metadata?.provider,
             metadata?.model,
+            conversationId,
           );
         }
       }
@@ -440,6 +475,7 @@ export class AIVAService {
     intent: ClassifiedIntent,
     context: ConversationContext,
     _trace?: AivaBackendTrace,
+    conversationId?: string,
   ): Promise<AIVAConversationResponse> {
     this.logger.log(`Routing to agent: ${intent.agentType}`);
 
@@ -454,6 +490,7 @@ export class AIVAService {
 
     // Store conversation in persistent DB
     const cid =
+      conversationId ||
       agentResult.conversationId ||
       (await this.memoryService.getOrCreateConversation(userId));
 
@@ -507,6 +544,7 @@ export class AIVAService {
     sourceDeviceId?: string,
     provider?: string,
     model?: string,
+    conversationId?: string,
   ): Promise<AIVAConversationResponse> {
     // Build augmented prompt with all memory layers
     const augmentedPrompt = await this.memoryOrchestrator.buildPrompt(
@@ -690,7 +728,9 @@ export class AIVAService {
     }
 
     // Create conversation if needed
-    const conversationId = await this.memoryService.getOrCreateConversation(userId);
+    const resolvedConversationId =
+      conversationId || (await this.memoryService.getOrCreateConversation(userId));
+    conversationId = resolvedConversationId;
 
     // Store messages in persistent DB
     await this.memoryService.addMessage({

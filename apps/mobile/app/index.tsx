@@ -801,6 +801,11 @@ export default function MobileHomeScreen() {
         // Fallback to cloud chat if PC-B daemon is unreachable
         console.log('[EVIDENCE-6] Backend receives the request for query:', command);
         const res = await aivaClient.sendChatMessage(command, sessionIdRef.current);
+        // Adopt the server's canonical (shared, cross-device) conversation id.
+        const serverConversationId = (res as any)?.data?.conversationId;
+        if (typeof serverConversationId === 'string' && serverConversationId && serverConversationId !== 'conv_default') {
+          sessionIdRef.current = serverConversationId;
+        }
         if (!res.success) {
           console.warn('[AIVA Voice] Intelligence service error:', res.error);
           const safeFallback = "I'm having temporary trouble reaching the intelligence servers. Please try again in a moment.";

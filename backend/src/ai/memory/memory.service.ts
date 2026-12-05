@@ -57,6 +57,24 @@ export class MemoryService {
   }
 
   /**
+   * Resolve the canonical conversation for a request.
+   * - A client-supplied id is honoured only if it exists AND belongs to this user.
+   * - Anything else (missing, fabricated like "session_123", or someone else's) resolves to the
+   *   user's latest conversation, so every device converges on ONE shared server-side history.
+   * Clients must adopt the id returned in the response.
+   */
+  async resolveConversation(userId: string, requested?: string | null): Promise<string> {
+    if (requested && /^[0-9a-fA-F-]{36}$/.test(requested)) {
+      const owned = await this.prisma.conversation.findFirst({
+        where: { id: requested, userId },
+        select: { id: true },
+      });
+      if (owned) return owned.id;
+    }
+    return this.getOrCreateConversation(userId);
+  }
+
+  /**
    * Get conversation context (recent messages)
    */
   async getConversationContext(
@@ -65,11 +83,13 @@ export class MemoryService {
   ): Promise<ConversationContext> {
     const cid = conversationId || await this.getOrCreateConversation(userId);
 
-    const messages = await this.prisma.message.findMany({
-      where: { conversationId: cid },
-      orderBy: { createdAt: 'asc' },
+    // Newest N messages (not oldest), returned in chronological order.
+    const newest = await this.prisma.message.findMany({
+      where: { conversationId: cid, conversation: { userId } },
+      orderBy: { createdAt: 'desc' },
       take: this.CONTEXT_WINDOW,
     });
+    const messages = newest.reverse();
 
     return {
       messages: messages.map((m: Message) => ({
