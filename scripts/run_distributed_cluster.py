@@ -24,7 +24,9 @@ logger = logging.getLogger("ClusterRunner")
 
 def main():
     workspace = r"C:\AIVA_Workspace" if os.name == "nt" else os.path.expanduser("~/AIVA_Workspace")
-    token = os.environ.get("AIVA_CLUSTER_TOKEN", "aiva-cluster-secure-token-2026")
+    token = os.environ.get("AIVA_CLUSTER_TOKEN")
+    if not token:
+        sys.exit("AIVA_CLUSTER_TOKEN must be set")
 
     logger.info("Initializing AIVA Recovery 07 Distributed Execution Core...")
 

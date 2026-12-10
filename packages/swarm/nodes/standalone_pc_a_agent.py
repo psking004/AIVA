@@ -446,10 +446,12 @@ def main():
     parser = argparse.ArgumentParser(description="AIVA PC-A Node Agent")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--gateway", type=str, default="http://10.192.171.59:5051")
-    parser.add_argument("--token", type=str, default="aiva-cluster-secure-token-2026")
+    parser.add_argument("--token", type=str, default=os.environ.get("AIVA_CLUSTER_TOKEN"))
     parser.add_argument("--workspace", type=str, default=DEFAULT_WORKSPACE)
     args = parser.parse_args()
 
+    if not args.token:
+        parser.error("Cluster token required: pass --token or set AIVA_CLUSTER_TOKEN")
     agent = PCANodeAgent(port=args.port, gateway_url=args.gateway, token=args.token, workspace=args.workspace)
     handler = PCANodeAgentHandler
 

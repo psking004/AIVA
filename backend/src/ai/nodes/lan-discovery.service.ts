@@ -37,7 +37,10 @@ export class LanDiscoveryService implements OnModuleInit, OnModuleDestroy {
 
   private currentLanAddress: string | null = null;
   private readonly discoveryPort = 42424;
-  private readonly clusterSecret = process.env.AIVA_CLUSTER_SECRET || 'aiva-secure-local-cluster-key-2026';
+  // Production must provide AIVA_CLUSTER_SECRET; the dev-only fallback is never used there.
+  private readonly clusterSecret: string =
+    process.env.AIVA_CLUSTER_SECRET ||
+    (process.env.NODE_ENV === 'production' ? '' : 'aiva-dev-only-cluster-key-not-for-production');
   private readonly nodeId: NodeId = (process.env.AIVA_NODE_ID as NodeId) || 'PC-A';
   private readonly nodeRole: NodeRole = (process.env.AIVA_NODE_ROLE as NodeRole) || 'AI_POWER_NODE';
   private readonly deviceId: string = process.env.AIVA_DEVICE_ID || 'device_pc_a_rtx3050';
@@ -46,6 +49,10 @@ export class LanDiscoveryService implements OnModuleInit, OnModuleDestroy {
   constructor(@Optional() private readonly computeNodeService?: ComputeNodeService) {}
 
   onModuleInit() {
+    if (!this.clusterSecret) {
+      this.logger.error('[LAN DISCOVERY] AIVA_CLUSTER_SECRET is not set; LAN discovery disabled (fail closed).');
+      return;
+    }
     this.startDiscovery();
   }
 

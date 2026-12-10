@@ -15,10 +15,11 @@ if not exist "C:\AIVA_Workspace" (
 
 :: Prompt for cluster token if not set
 if "%AIVA_CLUSTER_TOKEN%"=="" (
-    set /p AIVA_CLUSTER_TOKEN="Enter Cluster Token [default: aiva-cluster-secure-token-2026]: "
+    set /p AIVA_CLUSTER_TOKEN="Enter Cluster Token: "
 )
 if "%AIVA_CLUSTER_TOKEN%"=="" (
-    set AIVA_CLUSTER_TOKEN=aiva-cluster-secure-token-2026
+    echo Cluster token is required. Set AIVA_CLUSTER_TOKEN and retry.
+    exit /b 1
 )
 
 echo Starting agent...

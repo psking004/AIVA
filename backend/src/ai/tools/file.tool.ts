@@ -8,6 +8,10 @@ export class FileTool {
   private readonly workspaceRoot = path.resolve(process.cwd());
 
   private resolveSafePath(targetPath: string): string {
+    // A Windows drive path on a non-Windows host would otherwise resolve under the workspace.
+    if (process.platform !== 'win32' && /^[a-zA-Z]:[\\/]/.test(targetPath || '')) {
+      throw new Error(`Security boundary violation: Foreign absolute path rejected: ${targetPath}`);
+    }
     const resolved = path.resolve(this.workspaceRoot, targetPath || '');
     const relative = path.relative(this.workspaceRoot, resolved);
     if (relative.startsWith('..') || path.isAbsolute(relative)) {

@@ -27,8 +27,16 @@ import { VoiceChamber } from '../components/voice-chamber';
 import { NexusHome } from '../components/nexus-home';
 
 import { aivaClient } from '@aiva/api-client';
+import { useRouter } from 'next/navigation';
 
 export default function AivaDesktopPage() {
+  const router = useRouter();
+  useEffect(() => {
+    if (!aivaClient.isAuthenticated()) {
+      router.replace('/login');
+    }
+  }, [router]);
+
   console.log('[AIVA PIPELINE] AivaDesktopPage rendering on client');
   const {
     faceState,

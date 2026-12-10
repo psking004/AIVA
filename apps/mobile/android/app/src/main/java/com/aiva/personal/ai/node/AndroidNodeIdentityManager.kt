@@ -42,7 +42,6 @@ class AndroidNodeIdentityManager(private val context: Context) {
     companion object {
         private const val TAG = "AivaNodeIdentity"
         const val DEFAULT_NODE_ID = "aiva-node-android"
-        const val DEFAULT_CLUSTER_TOKEN = "aiva-cluster-secure-token-2026"
         const val DEFAULT_PORT = 5052
         const val MAX_CLOCK_SKEW_SECONDS = 60.0
 
@@ -191,8 +190,8 @@ class AndroidNodeIdentityManager(private val context: Context) {
      */
     fun getDecryptedClusterToken(): String? {
         val stored = keyStoreManager.getSecret(KEY_CLUSTER_TOKEN)
-        if (!stored.isNullOrBlank()) return stored
-        return DEFAULT_CLUSTER_TOKEN
+        // Fail closed: no compiled-in fallback. The token arrives from the gateway at registration.
+        return if (stored.isNullOrBlank()) null else stored
     }
 
     /**

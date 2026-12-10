@@ -113,6 +113,15 @@ function resolveDefaultBaseURL(provided?: string): string {
   return 'http://localhost:4000';
 }
 
+
+export class AuthRequiredError extends Error {
+  readonly code = 'AUTH_REQUIRED';
+  constructor(message = 'AIVA owner sign-in required') {
+    super(message);
+    this.name = 'AuthRequiredError';
+  }
+}
+
 export class AivaClient {
   private client: AxiosInstance;
   private token: string | null = null;
@@ -202,6 +211,10 @@ export class AivaClient {
     } else {
       safeStorageRemove('aiva_access_token');
     }
+  }
+
+  isAuthenticated(): boolean {
+    return Boolean(this.token && !isJwtExpired(this.token));
   }
 
   getToken(): string | null {
@@ -421,65 +434,9 @@ export class AivaClient {
       return this.authPromise;
     }
 
-    this.authPromise = (async () => {
-      try {
-        console.log('[AIVA API] Authenticating session...');
-        try {
-          await this.login({
-            email: 'admin@aiva.local',
-            password: 'Password123!',
-          });
-          console.log('[AIVA API] Session authenticated successfully');
-          return;
-        } catch (firstErr: any) {
-          // If network glitch or 503/502 from cold start, wait 1000ms and retry login once
-          if (!firstErr.response || firstErr.response.status >= 500) {
-            console.log('[AIVA API] Backend warming up, retrying login in 1000ms...');
-            await new Promise((r) => setTimeout(r, 1000));
-            await this.login({
-              email: 'admin@aiva.local',
-              password: 'Password123!',
-            });
-            console.log('[AIVA API] Session authenticated on retry');
-            return;
-          }
-          throw firstErr;
-        }
-      } catch (loginErr: any) {
-        console.warn(
-          '[AIVA API] Login failed, attempting owner registration...',
-          loginErr?.response?.status || loginErr?.message
-        );
-        try {
-          await this.register({
-            email: 'admin@aiva.local',
-            password: 'Password123!',
-            firstName: 'AIVA',
-            lastName: 'Admin',
-          });
-          console.log('[AIVA API] Owner registration & login successful');
-        } catch (regErr: any) {
-          // If register failed because user already exists (409), attempt login one last time
-          if (regErr?.response?.status === 409) {
-            console.log('[AIVA API] User already exists (409), performing final login attempt...');
-            await this.login({
-              email: 'admin@aiva.local',
-              password: 'Password123!',
-            });
-            return;
-          }
-          console.error(
-            '[AIVA API] Authentication failed (login and register failed):',
-            regErr?.response?.status || regErr?.message
-          );
-          throw loginErr || regErr;
-        }
-      } finally {
-        this.authPromise = null;
-      }
-    })();
-
-    return this.authPromise;
+    // No hardcoded credentials: the owner must sign in through the login screen.
+    // Callers should catch AuthRequiredError and route the user to /login.
+    throw new AuthRequiredError();
   }
 
   setBaseURL(url: string) {

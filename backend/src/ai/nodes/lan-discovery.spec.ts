@@ -52,6 +52,7 @@ async function runLanDiscoveryTests() {
   }
 
   const clusterSecret = 'aiva-secure-local-cluster-key-2026';
+  process.env.AIVA_CLUSTER_SECRET = clusterSecret;
 
   // Test 1: Interface detection
   await test('1. Wi-Fi IPv4 interface detection filters virtual/internal adapters', () => {

@@ -95,23 +95,26 @@ export class ControlledCommandExecutor {
       return { approved: false, reason: 'Invalid directory path.' };
     }
 
+    // A Windows drive path (C:\\Windows) on a non-Windows host is not a relative
+    // path inside the workspace; reject it instead of resolving it under cwd.
+    if (process.platform !== 'win32' && /^[a-zA-Z]:[\\/]/.test(targetDir)) {
+      return { approved: false, reason: `Foreign absolute path "${targetDir}" is rejected on this host.` };
+    }
+
     const resolved = path.resolve(targetDir);
     const workspaceRoot = path.resolve(this.projectAwareness.getWorkspaceRoot());
     const tempRoot = path.resolve(os.tmpdir());
 
-    // Check directory traversal
-    if (targetDir.includes('..')) {
-      const normalized = path.normalize(targetDir);
-      if (!normalized.startsWith(workspaceRoot) && !normalized.startsWith(tempRoot)) {
-        return { approved: false, reason: 'Directory traversal escaping approved roots is strictly rejected.' };
-      }
-    }
+    // Containment via path.relative avoids prefix tricks like "<root>-evil".
+    const isWithin = (root: string, target: string): boolean => {
+      const rel = path.relative(
+        process.platform === 'win32' ? root.toLowerCase() : root,
+        process.platform === 'win32' ? target.toLowerCase() : target,
+      );
+      return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+    };
 
-    // Must be inside workspaceRoot or tempRoot
-    const insideWorkspace = resolved.toLowerCase().startsWith(workspaceRoot.toLowerCase());
-    const insideTemp = resolved.toLowerCase().startsWith(tempRoot.toLowerCase());
-
-    if (!insideWorkspace && !insideTemp) {
+    if (!isWithin(workspaceRoot, resolved) && !isWithin(tempRoot, resolved)) {
       return {
         approved: false,
         reason: `Working directory "${resolved}" is outside approved workspace and temporary directories.`,

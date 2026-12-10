@@ -87,7 +87,8 @@ class SwarmEventStream:
 
     def __init__(self, history_limit: int = 500, cluster_auth_token: Optional[str] = None):
         self.history_limit = history_limit
-        self.cluster_auth_token = cluster_auth_token or os.getenv("AIVA_CLUSTER_TOKEN", "aiva-secure-cluster-token-2026")
+        # No shared default: without a configured token, use a random per-process one (fails closed for peers).
+        self.cluster_auth_token = cluster_auth_token or os.getenv("AIVA_CLUSTER_TOKEN") or secrets.token_hex(32)
         self._history: deque[SwarmLifecycleEvent] = deque(maxlen=history_limit)
         self._subscribers: Set[queue.Queue[SwarmLifecycleEvent]] = set()
         self._lock = threading.Lock()

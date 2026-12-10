@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
+import { aivaClient } from '@aiva/api-client';
 
 interface LoginFormProps {
   onSuccess?: () => void;
@@ -27,10 +28,10 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     setError('');
 
     try {
-      // Simulated login - replace with actual API call
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-
-      // In production: await aivaClient.login({ email, password });
+      await aivaClient.login({ email: email.trim(), password });
+      if (!aivaClient.getToken()) {
+        throw new Error('No session token returned');
+      }
       onSuccess?.();
       router.push('/');
     } catch (err) {
