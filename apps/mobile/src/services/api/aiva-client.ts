@@ -47,6 +47,19 @@ class AivaApiClient {
       },
     });
 
+    // Cloud natural voice (POST /voice/speak) reads the live URL/token/device id through this provider.
+    // A setter (instead of voice.service importing this module) avoids a circular import.
+    aivaVoiceService.setCloudVoiceProvider(() =>
+      this.accessToken
+        ? {
+            url: this.baseUrl,
+            token: this.accessToken,
+            deviceId: this.deviceId,
+            refreshAuth: () => this.refreshTokens(),
+          }
+        : null
+    );
+
     // Attach Authorization header dynamically
     this.client.interceptors.request.use((config) => {
       if (this.accessToken) {
@@ -300,7 +313,11 @@ class AivaApiClient {
    * Send user voice transcript or text query to Private Cloud AIVA Brain
    * Route: POST /ai/chat
    */
-  async sendChatMessage(message: string, conversationId?: string) {
+  async sendChatMessage(
+    message: string,
+    conversationId?: string,
+    opts?: { inputMode?: 'voice' | 'text' }
+  ) {
     const t0 = Date.now();
     const requestId = `req_mob_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
     if (!this.accessToken) {
@@ -320,6 +337,8 @@ class AivaApiClient {
         {
           message,
           conversationId,
+          // 'voice' makes the backend answer in short, warm, spoken-style sentences.
+          ...(opts?.inputMode ? { inputMode: opts.inputMode } : {}),
         },
         {
           headers: {

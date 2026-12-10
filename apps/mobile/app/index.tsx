@@ -385,15 +385,13 @@ export default function MobileHomeScreen() {
       setLastResponseText(text);
 
       try {
-        const rawClauses = spokenClean.match(/[^.!?]+[.!?]+|[^.!?]+$/g);
-        const clauses = rawClauses && rawClauses.length > 0
-          ? rawClauses.map((c) => c.trim()).filter(Boolean)
-          : [spokenClean];
-
-        for (const clause of clauses) {
-          if (voiceStateRef.current === 'INTERRUPTED') break;
-          const ttsPromise = aivaVoiceService.speak(clause);
-          const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 35000));
+        // aivaVoiceService.speak() splits long replies into sentence chunks itself (first chunk plays
+        // immediately, the next is prefetched) and stays SPEAKING until the last chunk; stopSpeaking()
+        // cancels the remainder. Safety timeout scales with length.
+        if (voiceStateRef.current !== 'INTERRUPTED' && spokenClean) {
+          const ttsPromise = aivaVoiceService.speak(spokenClean);
+          const timeoutMs = Math.max(35000, spokenClean.length * 150);
+          const timeoutPromise = new Promise((resolve) => setTimeout(resolve, timeoutMs));
           await Promise.race([ttsPromise, timeoutPromise]);
         }
       } catch (err) {
@@ -424,7 +422,7 @@ export default function MobileHomeScreen() {
 
   // Unified voice command processor
   const handleProcessVoiceCommand = useCallback(
-    async (commandText: string) => {
+    async (commandText: string, inputMode: 'voice' | 'text' = 'voice') => {
       const clean = commandText.trim();
       if (!clean) return;
 
@@ -800,7 +798,7 @@ export default function MobileHomeScreen() {
 
         // Fallback to cloud chat if PC-B daemon is unreachable
         console.log('[EVIDENCE-6] Backend receives the request for query:', command);
-        const res = await aivaClient.sendChatMessage(command, sessionIdRef.current);
+        const res = await aivaClient.sendChatMessage(command, sessionIdRef.current, { inputMode });
         // Adopt the server's canonical (shared, cross-device) conversation id.
         const serverConversationId = (res as any)?.data?.conversationId;
         if (typeof serverConversationId === 'string' && serverConversationId && serverConversationId !== 'conv_default') {
@@ -1083,7 +1081,7 @@ export default function MobileHomeScreen() {
     setTextInput('');
     textInputRef.current = '';
     setShowTypingFallback(false);
-    await handleProcessVoiceCommand(text);
+    await handleProcessVoiceCommand(text, 'text');
     setIsSending(false);
   };
 

@@ -64,6 +64,80 @@ export interface VoiceError {
   message: string;
 }
 
+export interface CloudVoiceConfig {
+  /** AIVA backend base URL (POST {url}/voice/speak). */
+  url: string;
+  token: string;
+  deviceId: string;
+  /** Refresh the access token after a 401; resolves true when a new token is available. */
+  refreshAuth?: () => Promise<boolean>;
+}
+
+export type CloudVoiceProvider = () => CloudVoiceConfig | null;
+
+type ChunkPlaybackResult = { status: 'done' | 'cancelled' | 'failed'; nextIndex: number };
+
+const CHUNK_MORE_SUFFIX = '#more';
+const CLOUD_VOICE_BACKOFF_MS = 5 * 60 * 1000;
+const TAMIL_SCRIPT_RE = /[\u0B80-\u0BFF]/;
+export const SPEECH_CHUNK_THRESHOLD = 160;
+const SPEECH_CHUNK_MAX = 240;
+
+/**
+ * Split a reply into sentence chunks for low-latency TTS. Short replies (<= ~160 chars) stay whole.
+ * The first chunk is a single sentence so audio starts quickly; later short sentences are merged
+ * (up to ~240 chars) to keep the number of TTS requests down. Over-long sentences split at commas.
+ */
+export function splitIntoSpeechChunks(text: string, threshold = SPEECH_CHUNK_THRESHOLD, maxChunk = SPEECH_CHUNK_MAX): string[] {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  if (clean.length <= threshold) return [clean];
+
+  const sentences = (clean.match(/[^.!?।]+(?:[.!?।]+["'”’)\]]*|$)/g) || [clean])
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+  const pieces: string[] = [];
+  for (const sentence of sentences) {
+    if (sentence.length <= maxChunk) {
+      pieces.push(sentence);
+      continue;
+    }
+    // Long sentence: split on clause punctuation, then hard-wrap on spaces as a last resort.
+    let current = '';
+    for (const part of sentence.split(/(?<=[,;:])\s+/)) {
+      if ((current + ' ' + part).trim().length <= maxChunk) {
+        current = (current + ' ' + part).trim();
+        continue;
+      }
+      if (current) pieces.push(current);
+      current = part;
+      while (current.length > maxChunk) {
+        const cut = current.lastIndexOf(' ', maxChunk);
+        const at = cut > maxChunk / 2 ? cut : maxChunk;
+        pieces.push(current.slice(0, at).trim());
+        current = current.slice(at).trim();
+      }
+    }
+    if (current) pieces.push(current);
+  }
+
+  const chunks: string[] = [];
+  for (const piece of pieces) {
+    const last = chunks[chunks.length - 1];
+    // Keep chunk 0 as one sentence for fast first audio; merge later short pieces.
+    if (chunks.length > 1 && last !== undefined && (last + ' ' + piece).length <= maxChunk) {
+      chunks[chunks.length - 1] = `${last} ${piece}`;
+    } else if (chunks.length === 1 && last !== undefined && last.length < 25 && (last + ' ' + piece).length <= threshold) {
+      // A tiny opener ("Sure!") is merged with the next sentence.
+      chunks[0] = `${last} ${piece}`;
+    } else {
+      chunks.push(piece);
+    }
+  }
+  return chunks;
+}
+
 class AivaVoiceService {
   private currentState: VoiceState = 'IDLE';
   private currentUtteranceId: string | null = null;
@@ -80,6 +154,10 @@ class AivaVoiceService {
   private errorRecoveryTimer: ReturnType<typeof setTimeout> | null = null;
   private listenersAttached: boolean = false;
   private lastPartialTranscript: string = '';
+  private cloudVoiceProvider: CloudVoiceProvider | null = null;
+  /** Incremented per speak() and by stopSpeaking/bargeIn; stale chunk loops bail out when it changes. */
+  private speakGeneration = 0;
+  private cloudVoiceDisabledUntil = 0;
 
   constructor() {
     this.initNativeListeners();
@@ -193,6 +271,11 @@ class AivaVoiceService {
         this.ttsResolve = null;
         this.ttsReject = null;
       }
+    });
+
+    voiceEmitter.addListener('onTtsChunkDone', (data: any) => {
+      // Intermediate sentence chunk finished; more follow, so stay SPEAKING (no onTtsDone).
+      console.log('[AIVA Voice] Sentence chunk done:', data?.utteranceId);
     });
 
     voiceEmitter.addListener('onTtsError', (data: any) => {
@@ -340,33 +423,73 @@ class AivaVoiceService {
   }
 
   /**
-   * Speak text aloud through device speaker using neural Kokoro voice (af_bella @ 1.05) matching PC quality,
-   * with truthful fallback to local Android TTS if neural link is offline.
+   * Called by aiva-client (setter avoids a circular import): supplies the backend URL, access token
+   * and device id for cloud TTS (POST /voice/speak), plus an optional token refresh hook.
+   */
+  setCloudVoiceProvider(provider: CloudVoiceProvider | null) {
+    this.cloudVoiceProvider = provider;
+  }
+
+  /**
+   * Speak text aloud. Engine order:
+   *   1. Kokoro neural voice (af_bella @ 1.05) on PC-B over the LAN
+   *   2. Cloud natural voice via AIVA backend POST /voice/speak (Gemini TTS) — works away from home
+   *   3. Local Android TextToSpeech (truthful degraded fallback)
+   * Replies longer than ~160 chars are split into sentence chunks: the first chunk plays as soon as it
+   * is synthesised and later chunks follow in order (cloud chunks are prefetched while the previous
+   * one plays). State stays SPEAKING until the last chunk ends; stopSpeaking() cancels the rest.
+   * Tamil-script text skips Kokoro (English-only voice) and goes straight to cloud TTS.
    */
   async speak(text: string, options?: { forceFallback?: boolean }): Promise<void> {
     const clean = text?.trim();
     if (!clean) return;
 
     if (Platform.OS === 'android' && AivaVoiceModule) {
-      this.currentUtteranceId = `utt_${Date.now()}`;
+      const generation = ++this.speakGeneration;
+      const baseId = `utt_${Date.now()}`;
+      this.currentUtteranceId = baseId;
       this.setState('SPEAKING');
 
-      // 1. Primary Path: Neural Kokoro Voice (af_bella @ 1.05) streamed from PC-B
-      if (!options?.forceFallback && AivaVoiceModule.speakNeural) {
-        try {
-          const pcbUrl = await resolvePcbBaseUrl();
-          if (pcbUrl) {
-            console.log(`[AIVA Voice] Using Neural Voice af_bella @ 1.05 from ${pcbUrl}`);
-            await AivaVoiceModule.speakNeural(clean, pcbUrl, 'af_bella', 1.05, this.currentUtteranceId);
-            return;
+      const chunks = splitIntoSpeechChunks(clean);
+      let nextIndex = 0;
+
+      if (!options?.forceFallback) {
+        const hasTamilScript = TAMIL_SCRIPT_RE.test(clean);
+
+        // 1. Primary Path: Neural Kokoro Voice (af_bella @ 1.05) streamed from PC-B
+        if (!hasTamilScript && AivaVoiceModule.speakNeural) {
+          let pcbUrl: string | null = null;
+          try {
+            pcbUrl = await resolvePcbBaseUrl();
+          } catch {
+            pcbUrl = null;
           }
-        } catch (neuralErr: any) {
-          console.warn('[AIVA Voice] Neural voice service unreachable or error:', neuralErr?.message || neuralErr);
-          console.warn('[AIVA Voice] Truthful Fallback: Operating in degraded local system voice mode.');
+          if (generation !== this.speakGeneration) return;
+          if (pcbUrl) {
+            console.log(`[AIVA Voice] Using Neural Voice af_bella @ 1.05 from ${pcbUrl} (${chunks.length} chunk(s))`);
+            const url = pcbUrl;
+            const r = await this.playChunksSequentially(chunks, nextIndex, generation, baseId, 'KOKORO', (chunk, id) =>
+              AivaVoiceModule.speakNeural(chunk, url, 'af_bella', 1.05, id),
+            );
+            if (r.status !== 'failed') return;
+            nextIndex = r.nextIndex;
+            console.warn('[AIVA Voice] Neural voice failed; trying cloud voice.');
+          }
         }
+
+        // 2. Cloud natural voice (Gemini TTS through the AIVA backend)
+        if (generation !== this.speakGeneration) return;
+        const r = await this.playCloudChunks(chunks, nextIndex, generation, baseId);
+        if (r.status !== 'failed') return;
+        nextIndex = r.nextIndex;
+        console.warn('[AIVA Voice] Truthful Fallback: Operating in degraded local system voice mode.');
       }
 
-      // 2. Truthful Degraded Fallback: Local Android TextToSpeech
+      if (generation !== this.speakGeneration) return;
+      const remaining = chunks.slice(nextIndex).join(' ').trim() || clean;
+      this.setState('SPEAKING');
+
+      // 3. Truthful Degraded Fallback: Local Android TextToSpeech
       return new Promise<void>((resolve, reject) => {
         this.ttsResolve = resolve;
         this.ttsReject = reject;
@@ -381,7 +504,7 @@ class AivaVoiceService {
           }
         }, 15000);
 
-        AivaVoiceModule.speak(clean, this.currentUtteranceId!)
+        AivaVoiceModule.speak(remaining, baseId)
           .then(() => {
             // Note: onDone listener will trigger ttsResolve
           })
@@ -395,6 +518,145 @@ class AivaVoiceService {
           });
       });
     }
+  }
+
+  private chunkUtteranceId(baseId: string, index: number, isLast: boolean): string {
+    // Native keeps the speaking session open (no onTtsDone, wake word stays paused) for '#more' ids.
+    return isLast ? `${baseId}_c${index}` : `${baseId}_c${index}${CHUNK_MORE_SUFFIX}`;
+  }
+
+  /** Re-arm the SPEAKING watchdog per chunk so long multi-chunk replies are not force-reset mid-speech. */
+  private keepSpeakingAlive() {
+    if (this.currentState !== 'SPEAKING') this.setState('SPEAKING');
+    else this.armWatchdog(45000);
+  }
+
+  /** Play chunks one after another with a speak-and-wait native call (Kokoro, or cloud without prefetch). */
+  private async playChunksSequentially(
+    chunks: string[],
+    startIndex: number,
+    generation: number,
+    baseId: string,
+    label: string,
+    speakChunk: (chunk: string, utteranceId: string) => Promise<boolean | undefined>,
+  ): Promise<ChunkPlaybackResult> {
+    for (let i = startIndex; i < chunks.length; i++) {
+      if (generation !== this.speakGeneration) return { status: 'cancelled', nextIndex: i };
+      this.keepSpeakingAlive();
+      let finished: boolean | undefined;
+      try {
+        finished = await speakChunk(chunks[i], this.chunkUtteranceId(baseId, i, i === chunks.length - 1));
+      } catch (err: any) {
+        if (generation !== this.speakGeneration) return { status: 'cancelled', nextIndex: i };
+        console.warn(`[AIVA Voice] ${label} chunk ${i} failed:`, err?.code || err?.message || err);
+        return { status: 'failed', nextIndex: i };
+      }
+      // Native resolves false when playback was stopped early (barge-in / stopSpeaking).
+      if (finished === false || generation !== this.speakGeneration) return { status: 'cancelled', nextIndex: i + 1 };
+    }
+    return { status: 'done', nextIndex: chunks.length };
+  }
+
+  private getCloudVoiceConfig(): CloudVoiceConfig | null {
+    if (!this.cloudVoiceProvider) return null;
+    try {
+      const cfg = this.cloudVoiceProvider();
+      if (!cfg || !cfg.url || !cfg.token) return null;
+      return cfg;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Cloud TTS with next-chunk prefetch. Retries once after a token refresh on HTTP 401. */
+  private async playCloudChunks(
+    chunks: string[],
+    startIndex: number,
+    generation: number,
+    baseId: string,
+  ): Promise<ChunkPlaybackResult> {
+    const failed: ChunkPlaybackResult = { status: 'failed', nextIndex: startIndex };
+    if (Date.now() < this.cloudVoiceDisabledUntil) return failed;
+    if (!AivaVoiceModule.speakCloud && !AivaVoiceModule.prefetchCloud) return failed;
+    if (!this.getCloudVoiceConfig()) return failed;
+
+    const noteCloudError = (err: any) => {
+      const code = String(err?.code || '');
+      if (code === 'TTS_UNAVAILABLE') {
+        // Server has no TTS key or it is disabled: stop asking for a while.
+        this.cloudVoiceDisabledUntil = Date.now() + CLOUD_VOICE_BACKOFF_MS;
+      }
+      console.warn('[AIVA Voice] Cloud voice error:', code || err?.message || err);
+    };
+
+    const withAuthRetry = async <T,>(call: (cfg: CloudVoiceConfig) => Promise<T>): Promise<T> => {
+      const cfg = this.getCloudVoiceConfig();
+      if (!cfg) throw Object.assign(new Error('Cloud voice not configured'), { code: 'CLOUD_NOT_CONFIGURED' });
+      try {
+        return await call(cfg);
+      } catch (err: any) {
+        if (String(err?.code || '') === 'CLOUD_HTTP_401' && cfg.refreshAuth) {
+          const refreshed = await cfg.refreshAuth().catch(() => false);
+          const next = refreshed ? this.getCloudVoiceConfig() : null;
+          if (next) return call(next);
+        }
+        throw err;
+      }
+    };
+
+    // Older native builds without prefetch: sequential speakCloud.
+    if (!AivaVoiceModule.prefetchCloud || !AivaVoiceModule.playCachedAudio) {
+      console.log(`[AIVA Voice] Using cloud natural voice (${chunks.length - startIndex} chunk(s), sequential)`);
+      return this.playChunksSequentially(chunks, startIndex, generation, baseId, 'CLOUD', (chunk, id) =>
+        withAuthRetry<boolean | undefined>((cfg) => AivaVoiceModule.speakCloud(chunk, cfg.url, cfg.token, cfg.deviceId, id)).catch((err) => {
+          noteCloudError(err);
+          throw err;
+        }),
+      );
+    }
+
+    const prefetch = (i: number): Promise<string> => {
+      const p = withAuthRetry<string>((cfg) => AivaVoiceModule.prefetchCloud(chunks[i], cfg.url, cfg.token, cfg.deviceId));
+      p.catch(() => {}); // handled when awaited; avoid unhandled-rejection noise if abandoned
+      return p;
+    };
+    const discard = (p: Promise<string> | null) => {
+      p?.then((path) => AivaVoiceModule.discardCachedAudio?.(path)).catch(() => {});
+    };
+
+    console.log(`[AIVA Voice] Using cloud natural voice (${chunks.length - startIndex} chunk(s), prefetching)`);
+    let pending: Promise<string> | null = prefetch(startIndex);
+    for (let i = startIndex; i < chunks.length; i++) {
+      let path: string;
+      try {
+        path = await (pending as Promise<string>);
+      } catch (err: any) {
+        if (generation !== this.speakGeneration) return { status: 'cancelled', nextIndex: i };
+        noteCloudError(err);
+        return { status: 'failed', nextIndex: i };
+      }
+      if (generation !== this.speakGeneration) {
+        discard(Promise.resolve(path));
+        return { status: 'cancelled', nextIndex: i };
+      }
+      const isLast = i === chunks.length - 1;
+      pending = isLast ? null : prefetch(i + 1); // synthesise the next sentence while this one plays
+      this.keepSpeakingAlive();
+      let finished: boolean | undefined;
+      try {
+        finished = await AivaVoiceModule.playCachedAudio(path, this.chunkUtteranceId(baseId, i, isLast));
+      } catch (err: any) {
+        discard(pending);
+        if (generation !== this.speakGeneration) return { status: 'cancelled', nextIndex: i };
+        console.warn(`[AIVA Voice] Cloud chunk ${i} playback failed:`, err?.code || err?.message || err);
+        return { status: 'failed', nextIndex: i };
+      }
+      if (finished === false || generation !== this.speakGeneration) {
+        discard(pending);
+        return { status: 'cancelled', nextIndex: i + 1 };
+      }
+    }
+    return { status: 'done', nextIndex: chunks.length };
   }
 
   /**
@@ -416,6 +678,8 @@ class AivaVoiceService {
    * Immediately cancel any active speech playback (Barge-In)
    */
   async stopSpeaking(): Promise<boolean> {
+    // Cancel any remaining sentence chunks before stopping the native player.
+    this.speakGeneration++;
     if (Platform.OS === 'android' && AivaVoiceModule) {
       try {
         await AivaVoiceModule.stopSpeaking();
@@ -437,6 +701,7 @@ class AivaVoiceService {
    * Interrupt active speech and immediately begin listening to user's response
    */
   async bargeIn(): Promise<boolean> {
+    this.speakGeneration++;
     if (Platform.OS === 'android' && AivaVoiceModule) {
       try {
         this.setState('INTERRUPTED');

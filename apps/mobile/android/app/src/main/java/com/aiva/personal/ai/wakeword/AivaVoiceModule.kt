@@ -67,6 +67,10 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
         private const val TAG = "AivaVoiceModule"
         const val MODULE_NAME = "AivaVoiceModule"
         private const val ACOUSTIC_SETTLING_DELAY_MS = 600L
+        /** utteranceId suffix marking a non-final sentence chunk: keep the speaking session open after it. */
+        private const val CHUNK_MORE_SUFFIX = "#more"
+        private const val CLOUD_AUDIO_PREFIX = "aiva_cloud_"
+        private const val CLOUD_AUDIO_STALE_MS = 10 * 60 * 1000L
         const val ACTION_VOICE_COMMAND = "com.aiva.action.VOICE_COMMAND"
     }
 
@@ -81,6 +85,12 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
     private var lastTtsEndTime: Long = 0L
     private var voiceCommandReceiver: BroadcastReceiver? = null
     private var mediaPlayer: MediaPlayer? = null
+    /** Promise of the clip currently in playAudioFileInternal; settled (false) if playback is stopped early. */
+    private var pendingPlaybackPromise: Promise? = null
+    private var currentPlaybackFile: File? = null
+    /** Bumped by stopSpeaking/bargeIn so audio still being fetched is discarded instead of played. */
+    @Volatile
+    private var playbackGeneration = 0
     private val ttsExecutor = Executors.newSingleThreadExecutor()
     private val sttExecutor = Executors.newSingleThreadExecutor()
     private var hybridAudioRecord: AudioRecord? = null
@@ -787,6 +797,16 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
         } finally {
             mediaPlayer = null
         }
+        // A clip stopped before completion never fires its completion listener: settle its promise
+        // so JS awaiting speakNeural/speakCloud (and chunked playback) does not hang forever.
+        pendingPlaybackPromise?.let { p ->
+            pendingPlaybackPromise = null
+            try { p.resolve(false) } catch (_: Exception) {}
+        }
+        currentPlaybackFile?.let { f ->
+            currentPlaybackFile = null
+            try { f.delete() } catch (_: Exception) {}
+        }
         try {
             tts?.stop()
         } catch (_: Exception) {}
@@ -826,9 +846,20 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
         return result
     }
 
-    private fun playAudioFileInternal(audioFile: File, utteranceId: String, promise: Promise) {
+    private fun playAudioFileInternal(
+        audioFile: File,
+        utteranceId: String,
+        promise: Promise,
+        engine: String = "KOKORO_NEURAL",
+        voiceName: String = "af_bella",
+    ) {
+        // Resolves only after playback has really ended (completion listener + settling delay),
+        // or with false when stopped early (see stopCurrentPlayback).
+        val isIntermediateChunk = utteranceId.endsWith(CHUNK_MORE_SUFFIX)
         try {
             stopCurrentPlayback()
+            pendingPlaybackPromise = promise
+            currentPlaybackFile = audioFile
             val mp = MediaPlayer().apply {
                 setAudioAttributes(
                     AudioAttributes.Builder()
@@ -845,34 +876,50 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
                     player.start()
                     val params = Arguments.createMap().apply {
                         putString("utteranceId", utteranceId)
-                        putString("engine", "KOKORO_NEURAL")
-                        putString("voice", "af_bella")
+                        putString("engine", engine)
+                        putString("voice", voiceName)
                         putInt("durationMs", player.duration)
                         putArray("envelope", envelope)
                     }
                     sendEvent("onTtsStart", params)
                 }
                 setOnCompletionListener { player ->
-                    isSpeaking = false
-                    abandonAudioFocusInternal()
+                    if (pendingPlaybackPromise === promise) pendingPlaybackPromise = null
+                    if (currentPlaybackFile === audioFile) currentPlaybackFile = null
                     player.reset()
                     player.release()
                     mediaPlayer = null
                     try { audioFile.delete() } catch (_: Exception) {}
 
+                    if (isIntermediateChunk) {
+                        // More sentences follow: keep audio focus, keep wake word paused, no settling
+                        // delay, and do not emit onTtsDone (JS stays SPEAKING until the last chunk).
+                        val params = Arguments.createMap().apply {
+                            putString("utteranceId", utteranceId)
+                            putString("engine", engine)
+                        }
+                        sendEvent("onTtsChunkDone", params)
+                        promise.resolve(true)
+                        return@setOnCompletionListener
+                    }
+
+                    isSpeaking = false
+                    abandonAudioFocusInternal()
                     mainHandler.postDelayed({
                         if (!isListening) {
                             resumeWakeWordService()
                         }
                         val params = Arguments.createMap().apply {
                             putString("utteranceId", utteranceId)
-                            putString("engine", "KOKORO_NEURAL")
+                            putString("engine", engine)
                         }
                         sendEvent("onTtsDone", params)
                         promise.resolve(true)
                     }, ACOUSTIC_SETTLING_DELAY_MS)
                 }
                 setOnErrorListener { player, what, extra ->
+                    if (pendingPlaybackPromise === promise) pendingPlaybackPromise = null
+                    if (currentPlaybackFile === audioFile) currentPlaybackFile = null
                     isSpeaking = false
                     abandonAudioFocusInternal()
                     player.reset()
@@ -893,6 +940,8 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
             mp.prepareAsync()
         } catch (e: Exception) {
             Log.e(TAG, "playAudioFileInternal error: ${e.message}")
+            if (pendingPlaybackPromise === promise) pendingPlaybackPromise = null
+            if (currentPlaybackFile === audioFile) currentPlaybackFile = null
             try { audioFile.delete() } catch (_: Exception) {}
             promise.reject("PLAYBACK_INIT_FAILED", e.message ?: "Failed to initialize playback")
         }
@@ -907,6 +956,7 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
         }
 
         stopCurrentPlayback()
+        val generation = playbackGeneration
 
         ttsExecutor.execute {
             var tempFile: File? = null
@@ -954,7 +1004,13 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
 
                 val audioFile = tempFile
                 mainHandler.post {
-                    playAudioFileInternal(audioFile, utteranceId, promise)
+                    if (generation != playbackGeneration) {
+                        // Stopped / barged-in while synthesising: drop the audio.
+                        try { audioFile.delete() } catch (_: Exception) {}
+                        promise.resolve(false)
+                    } else {
+                        playAudioFileInternal(audioFile, utteranceId, promise)
+                    }
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Neural TTS fetch failed: ${e.message}")
@@ -964,6 +1020,154 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
                 }
             }
         }
+    }
+
+    // ── Cloud TTS (AIVA backend POST /voice/speak → Gemini TTS) ────────────────────────────────
+    // Natural voice when PC-B (Kokoro) is unreachable, e.g. away from home.
+
+    private class CloudTtsException(val code: String, message: String) : Exception(message)
+
+    private fun cloudSpeakEndpoint(url: String): String {
+        val trimmed = url.trimEnd('/')
+        return if (trimmed.endsWith("/voice/speak")) trimmed else "$trimmed/voice/speak"
+    }
+
+    private fun purgeStaleCloudAudio() {
+        try {
+            val now = System.currentTimeMillis()
+            reactContext.cacheDir.listFiles()?.forEach { f ->
+                if (f.name.startsWith(CLOUD_AUDIO_PREFIX) && now - f.lastModified() > CLOUD_AUDIO_STALE_MS) {
+                    f.delete()
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    /** Blocking: call from ttsExecutor. Returns a WAV file in cacheDir or throws CloudTtsException. */
+    private fun fetchCloudWav(text: String, url: String, bearer: String, deviceId: String): File {
+        purgeStaleCloudAudio()
+        var conn: HttpURLConnection? = null
+        var tempFile: File? = null
+        try {
+            conn = URL(cloudSpeakEndpoint(url)).openConnection() as HttpURLConnection
+            conn.requestMethod = "POST"
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.setRequestProperty("Accept", "audio/wav")
+            if (bearer.isNotEmpty()) conn.setRequestProperty("Authorization", "Bearer $bearer")
+            if (deviceId.isNotEmpty()) conn.setRequestProperty("x-device-id", deviceId)
+            conn.setRequestProperty("x-client-platform", "android")
+            conn.connectTimeout = 5000
+            conn.readTimeout = 20000
+            conn.doOutput = true
+
+            val payloadBytes = JSONObject().apply { put("text", text) }
+                .toString().toByteArray(Charsets.UTF_8)
+            conn.setFixedLengthStreamingMode(payloadBytes.size)
+            conn.outputStream.use { os ->
+                os.write(payloadBytes)
+                os.flush()
+            }
+
+            val responseCode = conn.responseCode
+            if (responseCode != 200) {
+                // Body is our own JSON {code, message}; never contains secrets.
+                val body = try { conn.errorStream?.bufferedReader()?.use { it.readText() } } catch (_: Exception) { null }
+                val code = try { body?.let { JSONObject(it).optString("code", "") } } catch (_: Exception) { null }
+                throw CloudTtsException(
+                    if (!code.isNullOrEmpty()) code else "CLOUD_HTTP_$responseCode",
+                    "Cloud voice returned HTTP $responseCode",
+                )
+            }
+
+            val file = File.createTempFile(CLOUD_AUDIO_PREFIX, ".wav", reactContext.cacheDir)
+            tempFile = file
+            conn.inputStream.use { input ->
+                FileOutputStream(file).use { output -> input.copyTo(output) }
+            }
+            if (file.length() <= 44L) {
+                throw CloudTtsException("CLOUD_EMPTY_AUDIO", "Cloud voice returned no audio")
+            }
+            return file
+        } catch (e: CloudTtsException) {
+            tempFile?.delete()
+            throw e
+        } catch (e: Exception) {
+            tempFile?.delete()
+            throw CloudTtsException("CLOUD_FETCH_FAILED", e.message ?: "Failed to fetch cloud audio")
+        } finally {
+            try { conn?.disconnect() } catch (_: Exception) {}
+        }
+    }
+
+    @ReactMethod
+    fun speakCloud(text: String, url: String, bearer: String, deviceId: String, utteranceId: String, promise: Promise) {
+        val clean = text.trim()
+        if (clean.isEmpty()) {
+            promise.resolve(true)
+            return
+        }
+        val generation = playbackGeneration
+        ttsExecutor.execute {
+            try {
+                val audioFile = fetchCloudWav(clean, url, bearer, deviceId)
+                mainHandler.post {
+                    if (generation != playbackGeneration) {
+                        try { audioFile.delete() } catch (_: Exception) {}
+                        promise.resolve(false)
+                    } else {
+                        playAudioFileInternal(audioFile, utteranceId, promise, "GEMINI_CLOUD", "cloud")
+                    }
+                }
+            } catch (e: CloudTtsException) {
+                Log.w(TAG, "Cloud TTS failed: ${e.code}")
+                mainHandler.post { promise.reject(e.code, e.message ?: "Cloud voice failed") }
+            }
+        }
+    }
+
+    /** Fetch cloud audio without playing it (sentence-chunk prefetch). Resolves the cached file path. */
+    @ReactMethod
+    fun prefetchCloud(text: String, url: String, bearer: String, deviceId: String, promise: Promise) {
+        val clean = text.trim()
+        if (clean.isEmpty()) {
+            promise.reject("CLOUD_EMPTY_TEXT", "Nothing to synthesise")
+            return
+        }
+        ttsExecutor.execute {
+            try {
+                val audioFile = fetchCloudWav(clean, url, bearer, deviceId)
+                mainHandler.post { promise.resolve(audioFile.absolutePath) }
+            } catch (e: CloudTtsException) {
+                Log.w(TAG, "Cloud TTS prefetch failed: ${e.code}")
+                mainHandler.post { promise.reject(e.code, e.message ?: "Cloud voice failed") }
+            }
+        }
+    }
+
+    /** Play a file previously returned by prefetchCloud. Resolves true when finished, false if stopped. */
+    @ReactMethod
+    fun playCachedAudio(path: String, utteranceId: String, promise: Promise) {
+        val file = File(path)
+        val cacheRoot = reactContext.cacheDir.absolutePath
+        if (!file.absolutePath.startsWith(cacheRoot) || !file.name.startsWith(CLOUD_AUDIO_PREFIX) || !file.exists()) {
+            promise.reject("CACHED_AUDIO_MISSING", "Cached audio not found")
+            return
+        }
+        mainHandler.post {
+            playAudioFileInternal(file, utteranceId, promise, "GEMINI_CLOUD", "cloud")
+        }
+    }
+
+    /** Delete a prefetched file that will not be played (e.g. after barge-in). */
+    @ReactMethod
+    fun discardCachedAudio(path: String, promise: Promise) {
+        try {
+            val file = File(path)
+            if (file.absolutePath.startsWith(reactContext.cacheDir.absolutePath) && file.name.startsWith(CLOUD_AUDIO_PREFIX)) {
+                file.delete()
+            }
+        } catch (_: Exception) {}
+        promise.resolve(true)
     }
 
     @ReactMethod
@@ -1023,6 +1227,7 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
     fun stopSpeaking(promise: Promise) {
         mainHandler.post {
             try {
+                playbackGeneration++
                 stopCurrentPlayback()
                 lastTtsEndTime = SystemClock.uptimeMillis()
                 sendEvent("onTtsInterrupted", Arguments.createMap())
@@ -1037,6 +1242,7 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
     fun bargeIn(promise: Promise) {
         mainHandler.post {
             try {
+                playbackGeneration++
                 if (isSpeaking || mediaPlayer?.isPlaying == true || (tts != null && tts!!.isSpeaking)) {
                     stopCurrentPlayback()
                     lastTtsEndTime = SystemClock.uptimeMillis()

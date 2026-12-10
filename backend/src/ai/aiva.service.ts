@@ -271,6 +271,7 @@ export class AIVAService {
       model?: string | undefined;
       clientPlatform?: string | undefined;
       sourceDeviceId?: string | undefined;
+      inputMode?: 'voice' | 'text' | undefined;
     },
   ): Promise<AIVAConversationResponse> {
     const startTime = Date.now();
@@ -415,6 +416,7 @@ export class AIVAService {
             metadata?.provider,
             metadata?.model,
             conversationId,
+            metadata?.inputMode,
           );
         }
       }
@@ -545,11 +547,15 @@ export class AIVAService {
     provider?: string,
     model?: string,
     conversationId?: string,
+    inputMode?: 'voice' | 'text' | undefined,
   ): Promise<AIVAConversationResponse> {
     // Build augmented prompt with all memory layers
     const augmentedPrompt = await this.memoryOrchestrator.buildPrompt(
       userId,
       message,
+      undefined,
+      undefined,
+      { inputMode },
     );
 
     // Convert to AI provider message format

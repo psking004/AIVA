@@ -19,7 +19,7 @@ import { AIVAService } from './aiva.service';
 import { ModelRouterService } from './router/model-router.service';
 import { MemoryOrchestrator } from './memory/memory-orchestrator.service';
 import { DeviceAuthGuard } from '../modules/auth/guards/device-auth.guard';
-import { IsString, IsOptional, IsObject } from 'class-validator';
+import { IsString, IsOptional, IsObject, IsIn } from 'class-validator';
 
 import { ComputeNodeService, type ComputeNodeRegistration } from './nodes/compute-node.service';
 import { ComputeSchedulerService, WorkloadRequest } from './nodes/compute-scheduler.service';
@@ -46,6 +46,11 @@ export class ChatRequestDto {
   @IsOptional()
   @IsString()
   model?: string;
+
+  /** 'voice' when the message is a spoken transcript; enables the VOICE MODE prompt section. */
+  @IsOptional()
+  @IsIn(['voice', 'text'])
+  inputMode?: 'voice' | 'text';
 
   @IsOptional()
   @IsObject()
@@ -100,6 +105,7 @@ export class AIController {
       model,
       clientPlatform,
       sourceDeviceId: deviceId,
+      inputMode: body.inputMode === 'voice' ? 'voice' : 'text',
     });
   }
 
