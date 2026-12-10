@@ -67,6 +67,7 @@ export class MemoryOrchestrator {
     userInput: string,
     userName?: string,
     preferences?: Record<string, unknown>,
+    promptOptions?: { inputMode?: 'voice' | 'text' | undefined },
   ): Promise<AugmentedPrompt> {
     this.logger.debug(`Building augmented prompt for user ${userId}: "${userInput.substring(0, 50)}..."`);
 
@@ -84,7 +85,9 @@ export class MemoryOrchestrator {
 
     // ── Step 4: Build context block & personalized system prompt ────
     const longTermContext = longTermResults.length > 0 ? this.longTermMemory.formatForPrompt(longTermResults) : undefined;
-    const systemPrompt = buildPersonalizedPrompt(userName, preferences, longTermContext);
+    const systemPrompt = buildPersonalizedPrompt(userName, preferences, longTermContext, {
+      inputMode: promptOptions?.inputMode,
+    });
 
     const messages: Array<{ role: string; content: string }> = [
       { role: 'system', content: systemPrompt },

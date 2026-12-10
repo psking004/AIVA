@@ -21,6 +21,7 @@ import { CacheModule } from './cache/cache.module';
 import { RedisThrottlerStorageService } from './cache/redis-throttler-storage.service';
 
 import { HealthModule } from './modules/health/health.module';
+import { CloudVoiceModule } from './modules/voice/voice.module';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { HealthModule } from './modules/health/health.module';
     CalendarModule,
     EmailModule,
     AnalyticsModule,
+    CloudVoiceModule,
   ],
   providers: [
     {
