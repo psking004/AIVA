@@ -136,6 +136,47 @@ if (fs.existsSync(ENV_FILE_PATH)) {
   } catch (_) {}
 }
 
+// Per-PC local config files (owner drops them in %APPDATA%\AIVA; nothing secret is baked
+// into the installer). Env vars always win; files are only read when the env var is missing.
+//   device.key  -> AIVA_DEVICE_KEY   (first non-empty line, trimmed)
+//   server.url  -> AIVA_BACKEND_URL  (optional)
+//   node.role   -> AIVA_NODE_ROLE    (optional: "A"/"PC-A" or "B"/"PC-B"; default is auto-detect by GPU)
+const AIVA_CONFIG_DIR = path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'AIVA');
+function readLocalConfigLine(name) {
+  for (const dir of [AIVA_CONFIG_DIR, USER_DATA_DIR]) {
+    try {
+      const file = path.join(dir, name);
+      if (!fs.existsSync(file)) continue;
+      const raw = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+      const line = raw.split(/\r?\n/).map((l) => l.trim()).find((l) => l.length > 0);
+      if (line) return line;
+    } catch (_) {}
+  }
+  return '';
+}
+if (!(process.env.AIVA_DEVICE_KEY || '').trim()) {
+  const fileKey = readLocalConfigLine('device.key');
+  if (fileKey) {
+    process.env.AIVA_DEVICE_KEY = fileKey;
+    console.log('[CONFIG] Device key loaded from device.key file');
+  }
+}
+if (!(process.env.AIVA_BACKEND_URL || '').trim()) {
+  const fileUrl = readLocalConfigLine('server.url');
+  if (/^https?:\/\//i.test(fileUrl)) process.env.AIVA_BACKEND_URL = fileUrl.replace(/\/+$/, '');
+}
+if (!(process.env.AIVA_NODE_ROLE || '').trim()) {
+  const fileRole = readLocalConfigLine('node.role');
+  if (fileRole) process.env.AIVA_NODE_ROLE = fileRole;
+}
+// Optional manual role override; returns 'AI_POWER_NODE' | 'CPU_LOCAL_NODE' | null (auto).
+function getNodeRoleOverride() {
+  const v = (process.env.AIVA_NODE_ROLE || '').trim().toUpperCase().replace(/[\s_]/g, '-');
+  if (['A', 'PC-A', 'PCA', 'AI-POWER-NODE', 'GPU'].includes(v)) return 'AI_POWER_NODE';
+  if (['B', 'PC-B', 'PCB', 'CPU-LOCAL-NODE', 'CPU'].includes(v)) return 'CPU_LOCAL_NODE';
+  return null;
+}
+
 // Ensure directories exist
 if (!fs.existsSync(USER_DATA_DIR)) {
   try { fs.mkdirSync(USER_DATA_DIR, { recursive: true }); } catch (_) {}
@@ -729,7 +770,7 @@ function detectHardware() {
     logEvent('warn', 'GPU CimInstance query warning: ' + e.message);
   }
 
-  const role = hasCuda ? 'AI_POWER_NODE' : 'CPU_LOCAL_NODE';
+  const role = getNodeRoleOverride() || (hasCuda ? 'AI_POWER_NODE' : 'CPU_LOCAL_NODE');
   const capabilities = hasCuda
     ? ['LOCAL_LLM', 'GPU_INFERENCE', 'CUDA', 'REMOTE_CODING', 'GENERAL_COMPUTE']
     : ['LOCAL_LLM', 'CPU_INFERENCE', 'REMOTE_CODING', 'GENERAL_COMPUTE'];
@@ -790,6 +831,17 @@ function loadOrCreateDeviceIdentity(hardware) {
     try {
       const id = JSON.parse(fs.readFileSync(IDENTITY_FILE, 'utf8'));
       logEvent('info', 'Loaded persistent AIVA device identity from AppData', { deviceId: id.device_id, nodeId: id.node_id });
+      return id;
+    } catch (_) {}
+  }
+
+  // Older builds stored data under %APPDATA%\@aiva\desktop (before productName was set): keep that identity.
+  const LEGACY_IDENTITY_FILE = path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), '@aiva', 'desktop', 'device_identity.json');
+  if (LEGACY_IDENTITY_FILE !== IDENTITY_FILE && fs.existsSync(LEGACY_IDENTITY_FILE)) {
+    try {
+      const id = JSON.parse(fs.readFileSync(LEGACY_IDENTITY_FILE, 'utf8'));
+      fs.writeFileSync(IDENTITY_FILE, JSON.stringify(id, null, 2), 'utf8');
+      logEvent('info', 'Imported device identity from previous AIVA data folder', { deviceId: id.device_id, nodeId: id.node_id });
       return id;
     } catch (_) {}
   }
@@ -947,7 +999,7 @@ async function refreshToken() {
 async function authenticateWithDeviceKey() {
   const deviceKey = (process.env.AIVA_DEVICE_KEY || '').trim();
   if (!deviceKey || !deviceIdentity) {
-    if (!deviceKey) logEvent('warn', 'AIVA_DEVICE_KEY not set; this PC is not paired with the AIVA server.');
+    if (!deviceKey) logEvent('warn', 'AIVA_DEVICE_KEY not set and no %APPDATA%\\AIVA\\device.key file; this PC is not paired with the AIVA server.');
     return false;
   }
   try {

@@ -2,12 +2,17 @@ const fs = require("fs");
 const os = require("os");
 const readline = require("readline");
 const caps = require("./lib/node-capabilities");
+const localConfig = require("./lib/aiva-local-config");
+
+// Device key / server URL may come from %APPDATA%\AIVA\device.key and server.url
+// when the env vars are missing. Nothing secret is baked into the build.
+localConfig.applyLocalConfig();
 
 const BACKEND =
   process.env.AIVA_BACKEND_URL || "https://aiva-yitg.onrender.com";
 
-const IDENTITY_FILE = ".aiva_node_identity.json";
-const TOKEN_FILE = ".aiva_pc_a_tokens.json";
+const { identityFile: IDENTITY_FILE, tokenFile: TOKEN_FILE } =
+  localConfig.resolveIdentity("PC-A", [".aiva_node_identity.json"], ".aiva_pc_a_tokens.json");
 
 function loadIdentity() {
   if (!fs.existsSync(IDENTITY_FILE)) {
@@ -149,7 +154,7 @@ async function login() {
   const deviceKey = (process.env.AIVA_DEVICE_KEY || "").trim();
   if (!deviceKey) {
     throw new Error(
-      "AIVA_DEVICE_KEY is not set; PC-A is not paired with the AIVA server."
+      "AIVA_DEVICE_KEY is not set and %APPDATA%\\AIVA\\device.key is missing; PC-A is not paired with the AIVA server."
     );
   }
 

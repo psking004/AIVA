@@ -1,0 +1,84 @@
+name: Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/natural-voice]
+    paths:
+      - 'apps/desktop/**'
+      - 'scripts/aiva-pc-*'
+      - 'scripts/lib/aiva-local-config.js'
+      - 'scripts/lib/node-capabilities.js'
+      - '.github/workflows/windows-exe.yml'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      # No code signing: unsigned installer (Windows SmartScreen will warn on first run).
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # Device keys are NEVER baked into these builds. Each PC reads its own key from
+      # env AIVA_DEVICE_KEY or %APPDATA%\AIVA\device.key at runtime.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v2
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build desktop NSIS installer
+        working-directory: apps/desktop
+        shell: bash
+        run: |
+          pnpm build:renderer
+          pnpm exec electron-builder --win nsis --x64 --publish never
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aiva-desktop-windows
+          path: apps/desktop/dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Package PC agents as standalone exe (@yao-pkg/pkg)
+        shell: bash
+        run: |
+          mkdir -p dist-agents
+          pnpm dlx @yao-pkg/pkg@6.26.3 scripts/aiva-pc-a-agent.js --targets node22-win-x64 --output dist-agents/aiva-pc-a-agent.exe
+          pnpm dlx @yao-pkg/pkg@6.26.3 scripts/aiva-pc-b-agent.js --targets node22-win-x64 --output dist-agents/aiva-pc-b-agent.exe
+          ls -la dist-agents
+
+      - name: Smoke test agent exes (no key -> must refuse to pair, no network)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $fake = Join-Path $env:RUNNER_TEMP 'aiva-appdata'
+          New-Item -ItemType Directory -Force -Path $fake | Out-Null
+          $env:APPDATA = $fake
+          Remove-Item Env:AIVA_DEVICE_KEY -ErrorAction SilentlyContinue
+          Set-Location $env:RUNNER_TEMP
+          foreach ($n in @('a', 'b')) {
+            $exe = Join-Path $env:GITHUB_WORKSPACE "dist-agents/aiva-pc-$n-agent.exe"
+            $out = Join-Path $env:RUNNER_TEMP "agent-$n.out"
+            $err = Join-Path $env:RUNNER_TEMP "agent-$n.err"
+            $p = Start-Process -FilePath $exe -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+            if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "aiva-pc-$n-agent.exe did not exit" }
+            $text = (Get-Content $out -Raw) + (Get-Content $err -Raw)
+            Write-Host $text
+            if ($text -notmatch 'not paired') { throw "aiva-pc-$n-agent.exe did not reach the device-key check" }
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aiva-pc-agents-windows
+          path: |
+            dist-agents/aiva-pc-a-agent.exe
+            dist-agents/aiva-pc-b-agent.exe
+          if-no-files-found: error
+          retention-days: 14
