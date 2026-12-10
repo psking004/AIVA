@@ -21,6 +21,9 @@ jobs:
       # Device keys are NEVER baked into these builds. Each PC reads its own key from
       # env AIVA_DEVICE_KEY or %APPDATA%\AIVA\device.key at runtime.
     steps:
+      # The repo has Android resource files whose paths exceed Windows' 260-char limit.
+      - name: Enable long paths for git
+        run: git config --system core.longpaths true
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v2
         with:
