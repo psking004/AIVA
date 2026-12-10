@@ -898,9 +898,9 @@ async function apiRequest(endpoint, options = {}) {
   }
 
   // Handle Token Refresh on 401
-  if (res.status === 401 && authTokens?.refreshToken && !options._isRetry) {
+  if (res.status === 401 && !options._isRetry && endpoint !== '/auth/device-token') {
     logEvent('warn', 'Access token expired. Refreshing token...');
-    const refreshed = await refreshToken();
+    const refreshed = (await refreshToken()) || (await authenticateWithDeviceKey());
     if (refreshed) {
       return apiRequest(endpoint, { ...options, _isRetry: true });
     }
@@ -938,6 +938,45 @@ async function refreshToken() {
     }
   } catch (err) {
     logEvent('error', 'Token refresh failed: ' + err.message);
+  }
+  return false;
+}
+
+// Device-key authentication (no human login). The PC's key comes from env AIVA_DEVICE_KEY
+// (matching AIVA_DEVICE_KEY_PCA / AIVA_DEVICE_KEY_PCB on the server).
+async function authenticateWithDeviceKey() {
+  const deviceKey = (process.env.AIVA_DEVICE_KEY || '').trim();
+  if (!deviceKey || !deviceIdentity) {
+    if (!deviceKey) logEvent('warn', 'AIVA_DEVICE_KEY not set; this PC is not paired with the AIVA server.');
+    return false;
+  }
+  try {
+    const res = await fetch(`${BACKEND_URL.replace(/\/$/, '')}/auth/device-token`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-device-id': deviceIdentity.device_id,
+        'x-client-platform': 'windows',
+      },
+      body: JSON.stringify({
+        deviceId: deviceIdentity.device_id,
+        deviceKey,
+        deviceName: deviceIdentity.hostname || os.hostname(),
+        platform: 'windows',
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.accessToken && data.refreshToken) {
+        saveTokens(data);
+        logEvent('info', 'Device authenticated with AIVA server using device key');
+        return true;
+      }
+    }
+    logEvent('error', `Device-key authentication rejected (HTTP ${res.status}); device not paired with AIVA server`);
+  } catch (err) {
+    logEvent('error', 'Device-key authentication failed: ' + err.message);
   }
   return false;
 }
@@ -2685,7 +2724,7 @@ app.whenReady().then(async () => {
   if (authTokens) {
     logEvent('info', 'Found existing AIVA authorization tokens in local store');
   } else {
-    logEvent('warn', 'No stored authorization tokens found. User login required.');
+    logEvent('warn', 'No stored authorization tokens found. Authenticating with device key...');
   }
 
   // 4. Configure auto-start
@@ -2695,12 +2734,14 @@ app.whenReady().then(async () => {
   createWindow();
   createTray();
 
-  // 6. Connect & Register with backend (in background so local voice starts immediately)
-  if (authTokens?.accessToken) {
-    registerDeviceAndFabric().catch((regErr) => {
-      logEvent('warn', 'Background fabric registration notice: ' + regErr.message);
-    });
-  }
+  // 6. Connect & Register with backend (in background so local voice starts immediately).
+  // No human login: fall back to the device key when there are no stored tokens.
+  (async () => {
+    if (!authTokens?.accessToken) await authenticateWithDeviceKey();
+    if (authTokens?.accessToken) await registerDeviceAndFabric();
+  })().catch((regErr) => {
+    logEvent('warn', 'Background fabric registration notice: ' + regErr.message);
+  });
 
   // 7. Start local voice & wake-word daemons immediately (Local-first architecture)
   try {

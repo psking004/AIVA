@@ -92,6 +92,11 @@ android {
         versionName "1.0.2"
 
         buildConfigField("boolean", "REACT_NATIVE_UNSTABLE_USE_RUNTIME_SCHEDULER_ALWAYS", (findProperty("reactNative.unstable_useRuntimeSchedulerAlways") ?: true).toString())
+
+        // AIVA device key (no human login): injected at build time from the Gradle property or
+        // env var AIVA_DEVICE_KEY, never committed. Empty when absent -> app shows "not paired".
+        def aivaDeviceKey = (findProperty("AIVA_DEVICE_KEY") ?: System.getenv("AIVA_DEVICE_KEY") ?: "").toString().trim()
+        buildConfigField("String", "AIVA_DEVICE_KEY", "\"" + aivaDeviceKey.replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
     }
     signingConfigs {
         debug {

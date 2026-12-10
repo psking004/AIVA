@@ -25,6 +25,7 @@ import android.speech.tts.UtteranceProgressListener
 import android.telephony.SmsManager
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.aiva.personal.ai.BuildConfig
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -1778,6 +1779,12 @@ class AivaVoiceModule(private val reactContext: ReactApplicationContext) :
             // Fail closed: never fall back to plaintext storage.
             promise.reject("STORAGE_ERROR", "Secure token storage unavailable")
         }
+    }
+
+    /** Build-time AIVA device key (BuildConfig.AIVA_DEVICE_KEY); empty string when the APK was built without one. */
+    @ReactMethod
+    fun getDeviceKey(promise: Promise) {
+        promise.resolve(BuildConfig.AIVA_DEVICE_KEY)
     }
 
     @ReactMethod

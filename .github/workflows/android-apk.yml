@@ -32,7 +32,11 @@ jobs:
         working-directory: apps/mobile/android
         env:
           NODE_ENV: production
+          # Per-device key for the owner's phone (no human login). Optional: when the secret is
+          # missing the build still succeeds and the app shows "Device not paired with AIVA server".
+          AIVA_DEVICE_KEY: ${{ secrets.AIVA_DEVICE_KEY_PHONE }}
         run: |
+          if [ -z "$AIVA_DEVICE_KEY" ]; then echo "::warning::AIVA_DEVICE_KEY_PHONE secret not set; APK will run unpaired."; fi
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4

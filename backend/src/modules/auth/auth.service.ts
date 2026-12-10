@@ -16,11 +16,13 @@ import {
   ForbiddenException,
   NotFoundException,
   BadRequestException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../database/prisma.service';
 import * as bcrypt from 'bcrypt';
+import { loadDeviceKeys, matchDeviceKey } from './device-keys';
 
 export interface DeviceDto {
   deviceId: string;
@@ -139,6 +141,66 @@ export class AuthService {
       device: registeredDevice,
       ...tokens,
     };
+  }
+
+  /**
+   * Device-key authentication (no human login).
+   * A trusted device (owner's phone, PC-A, PC-B) presents its pre-shared key and
+   * receives the same device-bound access/refresh pair that login returns.
+   * Fails closed when no device keys are configured.
+   */
+  async authenticateDevice(
+    deviceId: string,
+    deviceKey: string,
+    meta?: { deviceName?: string | undefined; platform?: string | undefined },
+  ) {
+    const { entries, warnings } = loadDeviceKeys((k) => this.configService.get<string>(k));
+    warnings.forEach((w) => this.logger.warn(`[device-token] ${w}`));
+
+    if (entries.length === 0) {
+      this.logger.error('[device-token] No AIVA device keys configured; device authentication disabled (fail closed).');
+      throw new ServiceUnavailableException('Device authentication is not configured on this server');
+    }
+
+    const id = typeof deviceId === 'string' ? deviceId.trim() : '';
+    const key = typeof deviceKey === 'string' ? deviceKey.trim() : '';
+    const entry = id && key ? matchDeviceKey(entries, id, key) : null;
+    if (!entry) {
+      this.logger.warn(`Security alert: device-token rejected for device "${id.slice(0, 64)}"`);
+      throw new UnauthorizedException('Device not paired with AIVA server');
+    }
+
+    const user = await this.ensureOwnerUser();
+    const platform = entry.platform;
+    const deviceName = (meta?.deviceName || '').trim().slice(0, 100) || entry.deviceName;
+    // Upsert + authorize; throws Forbidden if the device was revoked.
+    const device = await this.registerDevice(user.id, id, deviceName, platform);
+
+    const tokens = await this.generateTokens(user.id, user.email, id);
+    await this.prisma.session.create({
+      data: {
+        userId: user.id,
+        token: this.hashToken(tokens.accessToken),
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      },
+    });
+
+    this.logger.log(`Device authenticated by key: ${deviceName} (${entry.role}, ID: ${id})`);
+    return { user: this.sanitizeUser(user), device, ...tokens };
+  }
+
+  /**
+   * The single AIVA owner. Uses the existing owner if present; otherwise creates a
+   * passwordless owner (AIVA_OWNER_EMAIL or owner@aiva.local) so device keys alone
+   * can bootstrap the system.
+   */
+  private async ensureOwnerUser() {
+    const existing = await this.prisma.user.findFirst({ orderBy: { createdAt: 'asc' } });
+    if (existing) return existing;
+    const email = this.configService.get<string>('AIVA_OWNER_EMAIL') || 'owner@aiva.local';
+    const created = await this.prisma.user.create({ data: { email, passwordHash: null } });
+    this.logger.log(`AIVA owner initialized for device-key auth: ${email}`);
+    return created;
   }
 
   /**

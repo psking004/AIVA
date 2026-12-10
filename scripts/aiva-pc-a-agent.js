@@ -141,36 +141,35 @@ function loadTokens() {
   }
 }
 
+// No human login: authenticate with this PC's device key (env AIVA_DEVICE_KEY,
+// matching AIVA_DEVICE_KEY_PCA on the server) at POST /auth/device-token.
 async function login() {
-  console.log("\n=== PC-A OWNER AUTHENTICATION ===");
+  console.log("\n=== PC-A DEVICE AUTHENTICATION ===");
 
-  const email = await ask("Owner email: ");
-  const password = await ask("Owner password: ", true);
-
-  if (!email || !password) {
-    throw new Error("Email and password are required.");
+  const deviceKey = (process.env.AIVA_DEVICE_KEY || "").trim();
+  if (!deviceKey) {
+    throw new Error(
+      "AIVA_DEVICE_KEY is not set; PC-A is not paired with the AIVA server."
+    );
   }
 
-  const result = await request("/auth/login", {
+  const result = await request("/auth/device-token", {
     method: "POST",
     body: JSON.stringify({
-      email,
-      password,
-      device: {
-        deviceId: DEVICE_ID,
-        deviceName: DEVICE_NAME,
-        platform: "windows",
-      },
+      deviceId: DEVICE_ID,
+      deviceKey,
+      deviceName: DEVICE_NAME,
+      platform: "windows",
     }),
   });
 
   if (!result.accessToken || !result.refreshToken) {
-    throw new Error("Login succeeded but no tokens were returned.");
+    throw new Error("Device authentication succeeded but no tokens were returned.");
   }
 
   saveTokens(result);
 
-  console.log("✓ Owner authentication successful");
+  console.log("✓ PC-A device authentication successful");
 
   return result;
 }
@@ -562,7 +561,7 @@ async function main() {
         await registerDevice(tokens.accessToken);
       } catch {
         console.log(
-          "Stored authentication expired/revoked; logging in again."
+          "Stored authentication expired/revoked; re-authenticating with device key."
         );
 
         tokens = await login();

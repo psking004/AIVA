@@ -24,9 +24,12 @@ export const DEFAULT_AIVA_URL =
 // Persistent Device Identifier for Android Client (iQOO Neo 10)
 export const DEFAULT_DEVICE_ID = 'device_android_iqoo_neo_10';
 
-// SECURITY: no credentials exist in source or in EXPO_PUBLIC_* variables (those are bundled into the
-// APK and are readable by anyone). Tokens are obtained only through login() and persisted only in the
-// Android Keystore-backed vault via the native module.
+// SECURITY: no credentials exist in source or in EXPO_PUBLIC_* variables. There is no human login:
+// the APK carries a per-device key injected at build time (BuildConfig.AIVA_DEVICE_KEY, from the
+// AIVA_DEVICE_KEY Gradle property / env var), which authenticateDevice() trades at POST /auth/device-token
+// for a device-bound token pair. Tokens are persisted only in the Android Keystore-backed vault.
+
+export type DevicePairingStatus = 'unknown' | 'paired' | 'not_paired' | 'offline';
 
 class AivaApiClient {
   private client: AxiosInstance;
@@ -55,7 +58,7 @@ class AivaApiClient {
             url: this.baseUrl,
             token: this.accessToken,
             deviceId: this.deviceId,
-            refreshAuth: () => this.refreshTokens(),
+            refreshAuth: async () => (await this.refreshTokens()) || this.authenticateDevice(),
           }
         : null
     );
@@ -113,6 +116,14 @@ class AivaApiClient {
             }
           }
         }
+        // No usable refresh token: silently re-authenticate with the device key once, then retry.
+        if (error.response?.status === 401 && !originalRequest._deviceRetry) {
+          originalRequest._deviceRetry = true;
+          if (await this.authenticateDevice()) {
+            originalRequest.headers.Authorization = `Bearer ${this.accessToken}`;
+            return this.client(originalRequest);
+          }
+        }
         return Promise.reject(error);
       }
     );
@@ -156,9 +167,90 @@ class AivaApiClient {
     }
   }
 
+  private pairingStatus: DevicePairingStatus = 'unknown';
+  private pairingListeners = new Set<(status: DevicePairingStatus) => void>();
+  private deviceAuthInFlight: Promise<boolean> | null = null;
+
+  /** Subscribe to device pairing status (drives the non-blocking "not paired" banner). */
+  onPairingChange(cb: (status: DevicePairingStatus) => void): () => void {
+    this.pairingListeners.add(cb);
+    cb(this.pairingStatus);
+    return () => this.pairingListeners.delete(cb);
+  }
+
+  getPairingStatus(): DevicePairingStatus {
+    return this.pairingStatus;
+  }
+
+  private setPairingStatus(status: DevicePairingStatus) {
+    if (this.pairingStatus === status) return;
+    this.pairingStatus = status;
+    this.pairingListeners.forEach((cb) => {
+      try { cb(status); } catch (_e) { /* listener errors must not break auth */ }
+    });
+  }
+
+  /**
+   * Silent device-key authentication (no human login). Trades the build-time device key for a
+   * device-bound token pair at POST /auth/device-token. Concurrent callers share one request.
+   */
+  async authenticateDevice(): Promise<boolean> {
+    if (this.deviceAuthInFlight) return this.deviceAuthInFlight;
+    this.deviceAuthInFlight = (async () => {
+      const deviceKey = await aivaVoiceService.getDeviceKey();
+      if (!deviceKey) {
+        console.warn('[AIVA Client] No device key in this build; device is not paired with AIVA server.');
+        this.setPairingStatus('not_paired');
+        return false;
+      }
+      try {
+        const res = await axios.post(
+          `${this.baseUrl}/auth/device-token`,
+          { deviceId: this.deviceId, deviceKey, deviceName: 'iQOO Neo 10', platform: 'android' },
+          { headers: { 'x-device-id': this.deviceId, 'x-client-platform': 'android' }, timeout: 15000 }
+        );
+        if (res.data?.accessToken) {
+          await this.setTokens(res.data.accessToken, res.data.refreshToken);
+          this.setPairingStatus('paired');
+          console.log('[AIVA Client] Device authenticated with AIVA server.');
+          return true;
+        }
+        this.setPairingStatus('not_paired');
+      } catch (e: any) {
+        const st = e?.response?.status;
+        console.warn('[AIVA Client] Device authentication failed (HTTP ' + (st ?? 'network') + ')');
+        this.setPairingStatus(st ? 'not_paired' : 'offline');
+      }
+      return false;
+    })();
+    try {
+      return await this.deviceAuthInFlight;
+    } finally {
+      this.deviceAuthInFlight = null;
+    }
+  }
+
+  /**
+   * Ensure the app holds valid credentials without any user interaction:
+   * stored tokens -> refresh -> device key.
+   */
+  async ensureAuthenticated(): Promise<boolean> {
+    const hasTokens = await this.loadTokensFromDisk();
+    if (hasTokens && this.refreshToken) {
+      if (await this.refreshTokens()) {
+        this.setPairingStatus('paired');
+        return true;
+      }
+    }
+    if (await this.authenticateDevice()) return true;
+    // Offline but holding tokens from earlier: keep using them; requests retry auth on 401.
+    if (this.accessToken && this.pairingStatus === 'offline') return true;
+    return false;
+  }
+
   private authListeners = new Set<(signedIn: boolean) => void>();
 
-  /** Subscribe to sign-in/sign-out transitions (e.g. to show the login screen). */
+  /** Subscribe to sign-in/sign-out transitions. */
   onAuthChange(cb: (signedIn: boolean) => void): () => void {
     this.authListeners.add(cb);
     return () => this.authListeners.delete(cb);
@@ -256,38 +348,6 @@ class AivaApiClient {
       }
     }
     return false;
-  }
-
-  /**
-   * Authenticate mobile client with owner credentials
-   */
-  async login(email: string, password: string) {
-    try {
-      const response = await this.client.post('/auth/login', {
-        email,
-        password,
-        device: {
-          deviceId: this.deviceId,
-          deviceName: 'iQOO Neo 10',
-          platform: 'android',
-        },
-      });
-
-      if (response.data?.accessToken) {
-        await this.setTokens(response.data.accessToken, response.data.refreshToken);
-        await this.registerDevice();
-      }
-
-      return {
-        success: true,
-        data: response.data,
-      };
-    } catch (error: any) {
-      return {
-        success: false,
-        error: error.response?.data?.message || error.message,
-      };
-    }
   }
 
   /**

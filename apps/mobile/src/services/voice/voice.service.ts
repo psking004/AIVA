@@ -752,6 +752,19 @@ class AivaVoiceService {
     return false;
   }
 
+  /** Build-time device key baked into the APK (BuildConfig.AIVA_DEVICE_KEY); null when absent. */
+  async getDeviceKey(): Promise<string | null> {
+    if (Platform.OS === 'android' && AivaVoiceModule?.getDeviceKey) {
+      try {
+        const key = await AivaVoiceModule.getDeviceKey();
+        return typeof key === 'string' && key.trim() ? key.trim() : null;
+      } catch (_e) {
+        return null;
+      }
+    }
+    return null;
+  }
+
   async getStoredTokens(): Promise<{ accessToken: string | null; refreshToken: string | null }> {
     if (Platform.OS === 'android' && AivaVoiceModule?.getStoredTokens) {
       try {

@@ -24,6 +24,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { UsersService } from './users.service';
 import { DeviceAuthGuard } from './guards/device-auth.guard';
@@ -78,6 +79,24 @@ export class LoginDto {
   device?: DeviceDtoClass;
 }
 
+export class DeviceTokenDto {
+  @IsString()
+  @MinLength(1)
+  deviceId!: string;
+
+  @IsString()
+  @MinLength(1)
+  deviceKey!: string;
+
+  @IsOptional()
+  @IsString()
+  deviceName?: string;
+
+  @IsOptional()
+  @IsString()
+  platform?: string;
+}
+
 export class RefreshDto {
   @IsString()
   refreshToken!: string;
@@ -111,6 +130,19 @@ export class AuthController {
       if (err instanceof UnauthorizedException || err.status === 401 || err.statusCode === 401) throw err;
       throw new HttpException({ error: 'AuthError', message: err.message || 'Login failed', details: err.toString() }, err.status || err.statusCode || 500);
     }
+  }
+
+  /**
+   * Device-key authentication: a trusted device (phone, PC-A, PC-B) trades its
+   * pre-shared key for a device-bound token pair. No email/password involved.
+   */
+  @Post('device-token')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  async deviceToken(@Body() body: DeviceTokenDto) {
+    return this.authService.authenticateDevice(body.deviceId, body.deviceKey, {
+      deviceName: body.deviceName,
+      platform: body.platform,
+    });
   }
 
   /**

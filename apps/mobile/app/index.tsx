@@ -36,8 +36,7 @@ import {
 import { AivaMobileFace } from '../src/components/aiva-mobile-face';
 import { ContextualSheet } from '../src/components/contextual-sheet';
 import { wakeWordService } from '../src/services/wakeword/wake-word.service';
-import { aivaClient } from '../src/services/api/aiva-client';
-import { AivaLoginScreen } from '../src/components/aiva-login-screen';
+import { aivaClient, DevicePairingStatus } from '../src/services/api/aiva-client';
 import { aivaVoiceService, VoiceState } from '../src/services/voice/voice.service';
 import { resolvePcbBaseUrl } from '../src/services/remote/fabric-discovery';
 import {
@@ -132,14 +131,11 @@ export default function MobileHomeScreen() {
   // Local user approval state for incoming L2 tasks
   const [approvalRequest, setApprovalRequest] = useState<L2ApprovalRequest | null>(null);
 
-  // Authentication gate: fail closed until the Keystore vault yields credentials or the owner signs in.
-  const [authState, setAuthState] = useState<'checking' | 'signed_in' | 'signed_out'>('checking');
+  // Device-key auth (no human login): authenticate silently in the background; never block the UI.
+  const [pairingStatus, setPairingStatus] = useState<DevicePairingStatus>('unknown');
   useEffect(() => {
-    const unsubscribe = aivaClient.onAuthChange((signedIn) => setAuthState(signedIn ? 'signed_in' : 'signed_out'));
-    aivaClient
-      .loadTokensFromDisk()
-      .then((hasTokens) => setAuthState(hasTokens ? 'signed_in' : 'signed_out'))
-      .catch(() => setAuthState('signed_out'));
+    const unsubscribe = aivaClient.onPairingChange(setPairingStatus);
+    aivaClient.ensureAuthenticated().catch(() => {});
     return unsubscribe;
   }, []);
 
@@ -1088,16 +1084,20 @@ export default function MobileHomeScreen() {
   const isDormant = presenceState === 'DORMANT' && !sessionActive && voiceState !== 'SPEAKING' && voiceState !== 'LISTENING' && voiceState !== 'PROCESSING';
   const isAvatarVisible = sessionActive || presenceState === 'ACTIVE' || voiceState === 'SPEAKING' || voiceState === 'LISTENING' || voiceState === 'PROCESSING';
 
-  if (authState === 'checking') {
-    return <SafeAreaView style={styles.container} />;
-  }
-  if (authState === 'signed_out') {
-    return <AivaLoginScreen />;
-  }
-
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+
+      {/* Non-blocking device pairing status (no login fields) */}
+      {pairingStatus === 'not_paired' ? (
+        <TouchableOpacity
+          onPress={() => aivaClient.ensureAuthenticated().catch(() => {})}
+          style={styles.pairingBanner}
+          accessibilityRole="button"
+        >
+          <Text style={styles.pairingBannerText}>Device not paired with AIVA server · tap to retry</Text>
+        </TouchableOpacity>
+      ) : null}
 
       {/* 1. Subtle Clock (Top-Right) */}
       <View style={styles.topBar}>
@@ -1199,6 +1199,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingVertical: 12,
+  },
+  pairingBanner: {
+    alignSelf: 'center',
+    marginTop: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 12,
+    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.35)',
+  },
+  pairingBannerText: {
+    fontSize: 11,
+    color: '#FBBF24',
+    letterSpacing: 0.3,
   },
   topBar: {
     width: '100%',
